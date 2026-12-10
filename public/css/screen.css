@@ -754,7 +754,7 @@ html.is-reduced .dg.is-drop {
   vertical-align: -0.05em;
 }
 
-/* Berpi, el logo que rebota (transición «dvd» de fx.js). Un negro cacao propio sobre el lienzo de las demás. */
+/* Burpy, el logo que rebota (transición «dvd» de fx.js). Un negro cacao propio sobre el lienzo de las demás. */
 .dvd {
   position: absolute;
   inset: 0;
@@ -771,17 +771,17 @@ html.is-reduced .dg.is-drop {
   left: 0;
   top: 0;
   width: calc(var(--u) * 24);
-  height: calc(var(--u) * 28);
+  height: calc(var(--u) * 31);
 }
 .dvd-logo svg {
   display: block;
   width: 100%;
-  height: calc(var(--u) * 24);
+  height: calc(var(--u) * 27);
   shape-rendering: crispEdges;
 }
-/* Solo el cuerpo cambia de color en cada pared; la cresta y los ojos quedan como son. */
+/* Solo el cuerpo cambia de color en cada pared; las llamas, los ojos y la barriga quedan como son. */
 .dvd-logo .px-B {
-  fill: var(--berpi, var(--mascot));
+  fill: var(--burpy, var(--mascot));
 }
 .dvd-name {
   display: block;

@@ -146,7 +146,7 @@ Un negro con un grado de calor, blanco para casi todo y un solo ámbar con traba
 
 ### Tertiary
 - **Terracota de la mascota** (`oklch(70% 0.13 45)`): el sprite de la mascota de Claude y el bando B de los duelos de desempate. No se usa en texto, bordes, filas ni estados.
-- **Tintes de personaje** (oro `oklch(80% 0.13 92)` con su claro `oklch(92% 0.09 98)` y su oscuro `oklch(60% 0.11 80)`, morado de Thanos `oklch(60% 0.19 305)`, rojo de objeto `oklch(62% 0.19 27)` y el gris de tinta 3): solo dentro de los dibujos de los sucesos y de Berpi (copa, guantelete, hongo, ambulancia, matamoscas, Claude morado, cuerpo de Berpi). Son colores de cosas, como la terracota: no se usan en texto, bordes, filas ni estados. El oro no es el ámbar: es más verde y más claro, y nunca pinta una cifra.
+- **Tintes de personaje** (oro `oklch(80% 0.13 92)` con su claro `oklch(92% 0.09 98)` y su oscuro `oklch(60% 0.11 80)`, morado de Thanos `oklch(60% 0.19 305)`, rojo de objeto `oklch(62% 0.19 27)` y el gris de tinta 3): solo dentro de los dibujos de los sucesos y de Burpy (copa, guantelete, hongo, ambulancia, matamoscas, Claude morado, cuerpo de Burpy). Son colores de cosas, como la terracota: no se usan en texto, bordes, filas ni estados. El oro no es el ámbar: es más verde y más claro, y nunca pinta una cifra.
 - **Rojo y verde de Navidad** (`oklch(62% 0.19 27)` y `oklch(68% 0.15 150)`): solo decoración navideña dibujada en pixeles (luces de la guirnalda, regalos, confeti, gorro, abetos y bufandas de los duelos). Nunca en texto, filas, bordes ni estados, y nunca para decir "ok" o "error".
 
 ### Neutral
@@ -165,7 +165,7 @@ Un negro con un grado de calor, blanco para casi todo y un solo ámbar con traba
 
 **The Mascot Only Rule.** La terracota existe para sprites: la mascota de Claude y el bando B de un duelo. Si aparece en un botón, un borde o un texto, está mal usada.
 
-**The Character Ink Rule.** El oro, el morado y el rojo de objeto viven en la capa `.props` y en el recuadro de Berpi, y solo como relleno de píxeles de un personaje o de una cosa. Se declaran en `base.css` como `--gold`, `--thanos` y `--prop-red`, y cada letra de color del arte (`O`, `H`, `K`, `P`, `T`, `X`) se pinta en `screen.css`. Las letras `S`, `N`, `L`, `D` e `Y` son de los duelos (`duel.css` se carga después y las pisaría): no se reutilizan. Las gemas del guantelete llevan también los tintes de Navidad porque son piedras, no estado.
+**The Character Ink Rule.** El oro, el morado y el rojo de objeto viven en la capa `.props` y en el recuadro de Burpy, y solo como relleno de píxeles de un personaje o de una cosa. Se declaran en `base.css` como `--gold`, `--thanos` y `--prop-red`, y cada letra de color del arte (`O`, `H`, `K`, `P`, `T`, `X`) se pinta en `screen.css`. Las letras `S`, `N`, `L`, `D` e `Y` son de los duelos (`duel.css` se carga después y las pisaría): no se reutilizan. Las gemas del guantelete llevan también los tintes de Navidad porque son piedras, no estado.
 
 **The Decoration Only Rule.** El rojo y el verde de Navidad son decoración y se apagan con un interruptor (`Ambiente > Navidad`). Si llevan información, están mal usados.
 
@@ -231,7 +231,7 @@ Signature component. Una ventana de tres filas con una tira de nombres que solo 
 ### Transición entre escenas
 Ocho efectos de pixel y consola, elegidos al azar sin repetir el anterior: `polvo` (disolución), `escalera` (bloques en diagonal), `lluvia` (columnas que caen), `volcado` (filas de hexadecimal), `barras` (glitch), `consola` (se escribe `$ git checkout <escena>`), `tubo` (se apaga como un monitor CRT) y `dvd`. Los siete primeros cubren la pantalla en unos 380ms, cambian la escena y la revelan en unos 420ms, sobre un lienzo de 128×72 píxeles ampliado sin suavizado y con la paleta del sistema. No se usan con movimiento reducido. En `?fx=<id>` se fuerza uno para pruebas.
 
-**`dvd`** es la excepción larga (7 a 8 segundos) y por eso pesa 0.6 frente a 1: no sale antes de la escena Sorteo ni en la vista previa de `/control`. Un polvo de píxeles deja el escenario en negro cacao y Berpi (16×16 píxeles de 1.5u, con su nombre en Press Start 2P debajo) rebota por él a 38 a 66u por segundo, en pasos de medio píxel. En cada pared cambia el color del cuerpo (terracota, morado, rojo de objeto, gris), la pared destella 220ms y el contador `rebotes 0x04` sube. El recorrido se calcula con `bounce.js`: se desdoblan las paredes y se elige un tiempo en el que los dos ejes llegan a un extremo a la vez, así que **siempre termina en una esquina** (no hay probabilidad de fallar). En la esquina suena un jingle de logro de 8 bits, un destello suave de 400ms, confeti pixel y una placa con `LOGRO DESBLOQUEADO` en Press Start 2P y `esquina perfecta · 0x04 rebotes` en VT323, todo en blanco: el ámbar sigue siendo solo para lo que cambió. Un segundo y medio después cambia la escena y se destapa con otro polvo de píxeles.
+**`dvd`** es la excepción larga (7 a 8 segundos) y por eso pesa 0.6 frente a 1: no sale antes de la escena Sorteo ni en la vista previa de `/control`. Un polvo de píxeles deja el escenario en negro cacao y Burpy (16×18 píxeles de 1.5u: cuerpo naranja, dos antenas de punta amarilla, llama en la frente, ojos enojados de iris rojo, aletas y llama crema en la barriga; con su nombre en Press Start 2P debajo) rebota por él a 38 a 66u por segundo, en pasos de medio píxel. En cada pared cambia el color del cuerpo (terracota, morado, rojo de objeto, gris), la pared destella 220ms y el contador `rebotes 0x04` sube. El recorrido se calcula con `bounce.js`: se desdoblan las paredes y se elige un tiempo en el que los dos ejes llegan a un extremo a la vez, así que **siempre termina en una esquina** (no hay probabilidad de fallar). En la esquina suena un jingle de logro de 8 bits, un destello suave de 400ms, confeti pixel y una placa con `LOGRO DESBLOQUEADO` en Press Start 2P y `esquina perfecta · 0x04 rebotes` en VT323, todo en blanco: el ámbar sigue siendo solo para lo que cambió. Un segundo y medio después cambia la escena y se destapa con otro polvo de píxeles.
 
 ### Inputs
 Fondo `raise`, borde de 1px en `line-strong`, sin radio, `1rem`. Etiqueta arriba en tinta 2. Los paneles con formulario marcan cambios sin guardar. Enfoque: contorno blanco visible de 2px.
@@ -315,7 +315,7 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 - **Do** mantener la mascota pequeña, en el pie y fuera de las transiciones y de las ruletas.
 - **Do** que un suceso largo solo ocurra en el contador, que se corte si cambia la escena y que deje la capa `.props` como la encontró.
 - **Do** dar a cada personaje de un suceso el espacio de su silueta (la multitud a 20 o 26u entre centros): si dos Claudes se tocan, se funden en una barra naranja y no se entienden.
-- **Do** que el rebote de Berpi se calcule (`bounce.js`) y termine en una esquina exacta; la esquina no se deja a la suerte.
+- **Do** que el rebote de Burpy se calcule (`bounce.js`) y termine en una esquina exacta; la esquina no se deja a la suerte.
 - **Do** probar cualquier escena nueva a 1920×1080 y a 1280×1024 antes de dársela al operador.
 
 ### Don't:

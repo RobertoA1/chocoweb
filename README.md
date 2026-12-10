@@ -67,7 +67,7 @@ El azar sale del servidor (`crypto.randomInt`). Las pantallas solo animan el res
 - El marco superior es un prompt de git: `main/chocoweb # <nombre del evento>`.
 - El contador ocupa toda la escena con días, horas, minutos y segundos. Las cifras caen en pasos cuando cambian, y minutos, horas y días tienen un efecto más fuerte cada uno.
 - Entre escenas hay una transición al azar (`polvo`, `escalera`, `lluvia`, `volcado`, `barras`, `consola`, `tubo` y `dvd`) que no repite la anterior. Para ensayar una abre `/pantalla?fx=consola`.
-- **`dvd`**: Berpi, la babosa de fuego de Bajoterra, rebota por la pantalla negra como el logo de un reproductor. Cambia de color en cada pared y el contador de rebotes sube en hexadecimal. Termina siempre en una esquina (el recorrido se calcula para que llegue, nunca es suerte), suena un jingle de logro de 8 bits, aparece «LOGRO DESBLOQUEADO» y recién ahí cambia la escena. Dura entre 7 y 8 segundos, por eso es rara (pesa 0,6 frente a 1 de las otras), no se sortea cuando la escena que viene es el **Sorteo** y no corre en la vista previa de `/control`. Para verla abre `/pantalla?fx=dvd` y cambia de escena.
+- **`dvd`**: Burpy, la babosa de fuego de Bajoterra (naranja, con antenas, ojos enojados y una llama en la barriga), rebota por la pantalla negra como el logo de un reproductor. Cambia de color en cada pared y el contador de rebotes sube en hexadecimal. Termina siempre en una esquina (el recorrido se calcula para que llegue, nunca es suerte), suena un jingle de logro de 8 bits, aparece «LOGRO DESBLOQUEADO» y recién ahí cambia la escena. Dura entre 7 y 8 segundos, por eso es rara (pesa 0,6 frente a 1 de las otras), no se sortea cuando la escena que viene es el **Sorteo** y no corre en la vista previa de `/control`. Para verla abre `/pantalla?fx=dvd` y cambia de escena.
 - El sonido es WebAudio sin archivos y tiene dos canales que se encienden por separado. **Música**: espera tranquila de 76 BPM, que baja mientras giran las ruletas. En la escena **Sorteo** suena música alegre de fiesta (132 BPM, do mayor, estilo juego de mesa de consola), que se calla durante un duelo, porque cada duelo trae su propia música dramática (vaqueros con guitarra y silbido, samurái con koto y taiko, tanques con marcha militar, magos con arpa y coro, bolas de nieve con cascabeles y campanas, sumo con taikos). Prioridad: cuenta final > fiesta > calma. **Efectos**: transiciones, cambios del contador, ruletas (un clic por cada fila que pasa, que sube de tono al frenar), mascota, duelos y el tictac de los segundos.
 - **Cuenta final**: cuando faltan 5 minutos o menos para la hora de inicio, la música pasa a ser tensa y rápida (de 128 a 172 BPM) y cada segundo suena como efecto. Al llegar a cero suena una fanfarria y vuelve la calma. Para ensayarlo en `/control` pon la hora de inicio unos 5 minutos hacia adelante.
 - **Mascota**: una criatura pixel naranja cruza el pie de la pantalla de vez en cuando (más seguido y corriendo en la cuenta final). A veces lleva gorro de Navidad. No sale con movimiento reducido. Para verla enseguida abre `/pantalla?mascot=now`.
@@ -99,8 +99,8 @@ public/        Lo que se sirve al navegador, sin paso de build
   js/skits.js   Los siete sucesos largos (guiones)
   js/stagehand.js El tramoyista de cada suceso: actores, objetos, esperas y limpieza
   js/cast.js    Actores (Claude, Codex, profesora, Papá Noel) que caminan, saltan y llevan cosas
-  js/skit-art.js Dibujos de los sucesos y de Berpi, en ASCII
-  js/bounce.js  El rebote de Berpi: cuentas puras que garantizan la esquina
+  js/skit-art.js Dibujos de los sucesos y de Burpy, en ASCII
+  js/bounce.js  El rebote de Burpy: cuentas puras que garantizan la esquina
   js/noel.js    Nieve y guirnalda
   js/duels.js   Los seis duelos de desempate (guiones animados)
   js/duel-art.js Luchadores y objetos de los duelos, en ASCII
@@ -120,7 +120,7 @@ PRODUCT.md     Qué es el producto y para quién
 npm test
 ```
 
-Cubren el sorteo (sin repetidos, equipos, presentes, reparto parejo, desempates), el flujo de ganador y deshacer, la autenticación, que lo que hace `/control` llegue a `/pantalla`, los ajustes de sonido y las partituras (cuenta final, fiesta y las seis de los duelos), el arte de los duelos y su duración, el arte de los sucesos (medidas, letras de color y que no choquen con las de los duelos), que cada suceso y cada sonido que pide existan, y el rebote de Berpi (siempre termina en una esquina exacta, no se sale de la caja ni toca una esquina antes de tiempo).
+Cubren el sorteo (sin repetidos, equipos, presentes, reparto parejo, desempates), el flujo de ganador y deshacer, la autenticación, que lo que hace `/control` llegue a `/pantalla`, los ajustes de sonido y las partituras (cuenta final, fiesta y las seis de los duelos), el arte de los duelos y su duración, el arte de los sucesos (medidas, letras de color y que no choquen con las de los duelos), que cada suceso y cada sonido que pide existan, y el rebote de Burpy (siempre termina en una esquina exacta, no se sale de la caja ni toca una esquina antes de tiempo).
 
 ## Seguridad
 

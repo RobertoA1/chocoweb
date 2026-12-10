@@ -62,8 +62,8 @@ public/
   js/skits.js        Los siete sucesos largos (copa, fuerzitas, zancudo, meet, thanos, noel, clase), un guion cada uno
   js/stagehand.js    El tramoyista de un suceso: actores, objetos, esperas, limpieza (ABORT)
   js/cast.js         Actores (Claude, Codex, profesora, Papá Noel) que caminan, saltan y llevan cosas
-  js/skit-art.js     Dibujos de los sucesos y de Berpi, en ASCII (datos puros)
-  js/bounce.js       El rebote de Berpi (transición `dvd`): cuentas puras que garantizan la esquina
+  js/skit-art.js     Dibujos de los sucesos y de Burpy, en ASCII (datos puros)
+  js/bounce.js       El rebote de Burpy (transición `dvd`): cuentas puras que garantizan la esquina
   css/duel.css, base.css, login.css; fonts/ (Press Start 2P y VT323)
   control.html, control/assets/control.js y control.css   El panel de /control
 test/         draw, store, server, score y skits (node:test)
@@ -94,7 +94,7 @@ test/         draw, store, server, score y skits (node:test)
 - Los actores de un suceso miden 1.5u por píxel (`K` en `skits.js`); la multitud necesita 20 a 26u entre centros o los Claudes se funden en una barra naranja. Mira cada suceso en sus dos sentidos (`dir` es al azar).
 - Letras de color del arte en `skit-art.js`: `B` terracota, `I`/`W` blanco, `R`/`G` Navidad, `O`/`H`/`K` oro, `P` morado, `T` gris, `X` rojo de objeto. **`S`, `N`, `L`, `D` e `Y` son de `duel.css`** (se carga después y pisa): no las uses. `test/skits.test.js` lo comprueba.
 - Cada nombre que un guion pasa a `S.sfx()` debe existir en `fx.skit()` de `sound.js` (hay una prueba). Los destellos de pantalla completa no pasan de dos por segundo.
-- `dvd` (en `fx.js`) es la única transición larga: `bounce.js` calcula un recorrido que termina siempre en una esquina. Si tocas velocidades, duración o el tamaño del recuadro de Berpi (`LOGO` en `fx.js`: 24u×28u), corre `npm test` (comprueba esquina exacta, límites y rango de duración). Se salta cuando la escena que viene es `sorteo` y en la vista previa.
+- `dvd` (en `fx.js`) es la única transición larga: `bounce.js` calcula un recorrido que termina siempre en una esquina. Si tocas velocidades, duración o el tamaño del recuadro de Burpy (`LOGO` en `fx.js`: 24u×31u), corre `npm test` (comprueba esquina exacta, límites y rango de duración). Se salta cuando la escena que viene es `sorteo` y en la vista previa.
 
 ### Sonido
 

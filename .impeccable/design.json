@@ -421,7 +421,7 @@
       {
         "name": "scene-transition",
         "value": "380ms cubre + 420ms revela (dvd: 7 a 8 s)",
-        "purpose": "Ocho efectos de pixel y consola al azar, sin repetir el anterior. Siete duran menos de un segundo; `dvd` (Berpi rebotando hasta caer en una esquina exacta, con jingle de logro y placa «LOGRO DESBLOQUEADO») dura 7 a 8 s, pesa 0.6, no sale antes del Sorteo ni en la vista previa. No se usan con movimiento reducido."
+        "purpose": "Ocho efectos de pixel y consola al azar, sin repetir el anterior. Siete duran menos de un segundo; `dvd` (Burpy rebotando hasta caer en una esquina exacta, con jingle de logro y placa «LOGRO DESBLOQUEADO») dura 7 a 8 s, pesa 0.6, no sale antes del Sorteo ni en la vista previa. No se usan con movimiento reducido."
       },
       {
         "name": "mascot-walk",
@@ -461,7 +461,7 @@
       {
         "name": "dvd-bounce",
         "value": "38 a 66u/s en x, 24 a 50u/s en y, 4.8 a 6 s, pasos de 0.5u",
-        "purpose": "Berpi rebota por el escenario negro con un recorrido calculado en bounce.js: los dos ejes llegan a un extremo a la vez, así que siempre cae en una esquina. Cada pared cambia el color del cuerpo y destella; la esquina trae jingle, un destello de 400ms al 40 %, confeti y una placa."
+        "purpose": "Burpy rebota por el escenario negro con un recorrido calculado en bounce.js: los dos ejes llegan a un extremo a la vez, así que siempre cae en una esquina. Cada pared cambia el color del cuerpo y destella; la esquina trae jingle, un destello de 400ms al 40 %, confeti y una placa."
       }
     ],
     "breakpoints": [
@@ -572,7 +572,7 @@
       },
       {
         "name": "The Character Ink Rule",
-        "body": "El oro, el morado de Thanos y el rojo de objeto viven en la capa `.props` y en el recuadro de Berpi, solo como relleno de píxeles de un personaje o de una cosa. Nunca en texto, bordes, filas ni estado. Las letras `S`, `N`, `L`, `D` e `Y` son de los duelos y no se reutilizan.",
+        "body": "El oro, el morado de Thanos y el rojo de objeto viven en la capa `.props` y en el recuadro de Burpy, solo como relleno de píxeles de un personaje o de una cosa. Nunca en texto, bordes, filas ni estado. Las letras `S`, `N`, `L`, `D` e `Y` son de los duelos y no se reutilizan.",
         "section": "colors"
       },
       {
@@ -645,7 +645,7 @@
       "Do que el marco que late en el cara a cara siga el mismo ritmo que el latido de la música del duelo.",
       "Do que un suceso largo solo ocurra en el contador, se corte si cambia la escena y deje la capa de personajes como la encontró.",
       "Do dar a cada personaje de un suceso el espacio de su silueta (20 a 26u entre centros): si dos Claudes se tocan se funden en una barra naranja.",
-      "Do que el rebote de Berpi se calcule en bounce.js y termine en una esquina exacta; la esquina no se deja a la suerte."
+      "Do que el rebote de Burpy se calcule en bounce.js y termine en una esquina exacta; la esquina no se deja a la suerte."
     ],
     "donts": [
       "Don't usar sombras, degradados, texto con degradado, vidrio ni radios mayores que 0.",

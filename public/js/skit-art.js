@@ -2,7 +2,7 @@
 // no toca el DOM, así que se prueba con node.
 //
 // Letras nuevas (las de sprites.js siguen valiendo: B terracota, I y W blanco, R y G de Navidad):
-//   O oro      H oro claro   K oro oscuro     (trofeo, guantelete, patines, llama de Berpi)
+//   O oro      H oro claro   K oro oscuro     (trofeo, guantelete, patines, llamas de Burpy)
 //   P morado (Claude Thanos)   T gris (tinta 3)   X rojo de objeto (ambulancia, hongo)
 // Las letras S, N, L, D e Y las usan los duelos con otros colores: aquí no se tocan.
 //
@@ -329,26 +329,30 @@ export const SLEIGHS = {
   regalos: { a: sleigh('regalos', 'a'), b: sleigh('regalos', 'b') },
 };
 
-// ---------- Berpi, el logo que rebota ----------
-// Una babosa pequeña y redonda, de cresta de fuego, ojos grandes y la boca abierta. 16×14, mira a la derecha.
+// ---------- Burpy, el logo que rebota ----------
+// Burpy, la babosa de fuego de Bajoterra: cuerpo naranja y alto, dos antenas largas de punta amarilla, una llama
+// en la frente, ojos enojados de iris rojo (la pupila es un hueco: deja ver el fondo), media sonrisa, aletas a
+// los lados y la llama crema en la barriga. 16×18. La B es el cuerpo: fx.js la tiñe en cada rebote.
 
-export const BERPI = [
-  '......H...H.....',
-  '.....HOH.HOH....',
-  '....HOOHHOOOH...',
-  '....OOOOOOOOO...',
-  '.....OOOOOOO....',
-  '...BBBBBBBBBBB..',
-  '..BBBBBBBBBBBBB.',
-  '.BBWWWWBBWWWWBB.',
-  '.BBWKKWBBWKKWBB.',
-  '.BBWKKWBBWKKWBBB',
-  '.BBWWWWBBWWWWBB.',
-  'BBBBBBBBBBBBBBB.',
-  'BBBBBWWWWWWBBBB.',
-  '.BBBBWKKKKWBBB..',
-  '..BBBBWWWWBBB...',
-  '...BBBBBBBBB....',
+export const BURPY = [
+  '..H..........H..',
+  '...B........B...',
+  '....B......B....',
+  '....BBBBBBBB....',
+  '...BBBBOOBBBB...',
+  '..BBBBOHHOBBBB..',
+  '..BWWWBOOBWWWB..',
+  '..BWX.WBBW.XWB..',
+  '..BBWWWBBWWWBB..',
+  '..BBB.BBBB.BBB..',
+  '..BBBB....BBBB..',
+  '...BBBBBBBBBB...',
+  '...BBBBOOBBBB...',
+  '.B.BBBOHHOBBB.B.',
+  '.BBBBOHHHHOBBBB.',
+  '..BBOHHHHHHOBB..',
+  '..BBOHHHHHHOBB..',
+  '..BBOHHHHHHOBB..',
 ];
 
-export const ART = { TEACHER, SANTA, ARMS_UP, TROPHY, MOSQUITO, SWATTER, RAID, AMBULANCE, MUSHROOM, GAUNTLET, DESK, TABLE, ARMS, REINDEER, SLEIGHS, BERPI };
+export const ART = { TEACHER, SANTA, ARMS_UP, TROPHY, MOSQUITO, SWATTER, RAID, AMBULANCE, MUSHROOM, GAUNTLET, DESK, TABLE, ARMS, REINDEER, SLEIGHS, BURPY };

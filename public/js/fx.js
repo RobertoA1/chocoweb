@@ -4,12 +4,12 @@
 // Cinco dibujan en un lienzo de 128x72 píxeles escalado sin suavizar, una escribe en consola y otra (apagón
 // de tubo) aplasta la propia escena. Ninguna de esas siete pasa de un segundo.
 //
-// La excepción es «dvd»: Berpi rebota por la pantalla como el logo de un reproductor hasta caer en una
+// La excepción es «dvd»: Burpy rebota por la pantalla como el logo de un reproductor hasta caer en una
 // esquina (el recorrido se calcula en bounce.js para que siempre llegue), suena el logro y entonces cambia
 // la escena. Dura de 7 a 8 segundos, así que es rara, no sale antes del sorteo y no sale en la vista previa.
 
 import { svgInner, size } from './sprites.js';
-import { BERPI } from './skit-art.js';
+import { BURPY } from './skit-art.js';
 import { planBounce, bounceAt, wallsAt } from './bounce.js';
 import { burst, unitPx } from './particles.js';
 
@@ -245,12 +245,12 @@ export function createTransitions({ stage, host, canvas, boot, preview = false, 
   }
 
 
-  // ---------- Berpi, el logo que rebota ----------
-  // Colores del cuerpo de Berpi, uno por rebote: solo tintas de personaje, nunca las de estado.
-  const BERPI_BODY = ['var(--mascot)', 'var(--thanos)', 'var(--prop-red)', 'var(--ink-3)'];
-  const LOGO = { w: 24, h: 28 }; // en u: sprite de 24x24 (16 píxeles de 1.5u) y el nombre debajo
+  // ---------- Burpy, el logo que rebota ----------
+  // Colores del cuerpo de Burpy, uno por rebote: solo tintas de personaje, nunca las de estado.
+  const BURPY_BODY = ['var(--mascot)', 'var(--thanos)', 'var(--prop-red)', 'var(--ink-3)'];
+  const LOGO = { w: 24, h: 31 }; // en u: sprite de 24x27 (16x18 píxeles de 1.5u) y el nombre debajo
   const STAGE = { w: 192, h: 108 };
-  const berpiSize = size(BERPI);
+  const burpySize = size(BURPY);
   const hex2 = (n) => '0x' + n.toString(16).toUpperCase().padStart(2, '0');
   const snap = (v) => Math.round(v * 2) / 2; // medio píxel de sprite: el logo se mueve a saltitos, no a deslizones
 
@@ -267,7 +267,7 @@ export function createTransitions({ stage, host, canvas, boot, preview = false, 
     dvd.innerHTML =
       '<p class="dvd-count">rebotes 0x00</p>' +
       ['l', 'r', 't', 'b'].map((side) => `<i class="dvd-wall is-${side}"></i>`).join('') +
-      `<div class="dvd-logo"><svg viewBox="0 0 ${berpiSize.w} ${berpiSize.h}" aria-hidden="true">${svgInner(BERPI)}</svg><span class="dvd-name">BERPI</span></div>` +
+      `<div class="dvd-logo"><svg viewBox="0 0 ${burpySize.w} ${burpySize.h}" aria-hidden="true">${svgInner(BURPY)}</svg><span class="dvd-name">BURPY</span></div>` +
       '<div class="dvd-toast" hidden><b>LOGRO DESBLOQUEADO</b><span></span></div>' +
       '<i class="dvd-flash"></i>';
     dvd.hidden = false;
@@ -298,7 +298,7 @@ export function createTransitions({ stage, host, canvas, boot, preview = false, 
       const side = w.x !== seenX ? (at.x < plan.bw / 2 ? 'l' : 'r') : at.y < plan.bh / 2 ? 't' : 'b';
       seenX = w.x;
       seen = n;
-      logo.style.setProperty('--berpi', BERPI_BODY[n % BERPI_BODY.length]);
+      logo.style.setProperty('--burpy', BURPY_BODY[n % BURPY_BODY.length]);
       count.textContent = `rebotes ${hex2(n)}`;
       walls[side].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'steps(3, end)' });
       hooks.bounce?.(n);

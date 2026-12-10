@@ -51,7 +51,7 @@ test('los cuadros de un mismo dibujo comparten medidas, para que no salte al ani
 
 test('las piezas que se montan unas sobre otras tienen las medidas que el guion supone', () => {
   assert.deepEqual(dims(ART.TROPHY), { h: 28, w: 15 });
-  assert.deepEqual(dims(ART.BERPI), { h: 16, w: 16 }, 'fx.js dibuja a Berpi en un recuadro de 24u: 16 píxeles de 1.5u');
+  assert.deepEqual(dims(ART.BURPY), { h: 18, w: 16 }, 'fx.js dibuja a Burpy en un recuadro de 24u×31u: 16×18 píxeles de 1.5u y el nombre debajo');
   assert.deepEqual(dims(ART.ARMS.mid), { h: 8, w: 14 });
   assert.deepEqual(dims(ART.ARMS_UP), { h: 4, w: 16 }, 'los brazos en alto cubren el ancho de Claude');
   assert.deepEqual(dims(ART.SLEIGHS.santa.a), { h: 19, w: 52 });
@@ -84,7 +84,7 @@ function seeded(seed) {
     return s / 4294967296;
   };
 }
-const BOX = { bw: 192 - 24, bh: 108 - 28 }; // escenario menos el recuadro de Berpi (24u x 28u)
+const BOX = { bw: 192 - 24, bh: 108 - 31 }; // escenario menos el recuadro de Burpy (24u x 31u)
 
 test('el rebote siempre termina en una esquina exacta', () => {
   for (let seed = 1; seed <= 400; seed++) {

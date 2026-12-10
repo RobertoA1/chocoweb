@@ -61,7 +61,7 @@ FINISH: "unreviewed and undocumented is unfinished; this build ends with the fin
 ## Ronda 7 (pedida por el usuario)
 
 - Siete sucesos largos en el contador, con personajes a 1.5u por píxel y sus propios tintes (oro, morado, rojo de objeto; solo en sprites): `copa`, `fuerzitas` (pulso, brazo roto, ambulancia), `zancudo` (persecución en dos tiempos con matamoscas o Raid), `meet` (protesta con carteles «QUIERO MI MEET»), `thanos` (Claude morado, hongo, guantelete, chasquido), `noel` (trineos, solo con Navidad) y `clase` (carteles «COMEDOR»). Duran 10 a 22 s, se cortan si cambia la escena y no se pisan con una mascota. `?gag=<id>` fuerza uno.
-- Transición `dvd`: Berpi (babosa de fuego de Bajoterra, en lugar del logo del reproductor) rebota por un escenario negro, cambia de color en cada pared y termina siempre en una esquina (cálculo en `bounce.js`); suena un jingle de logro de 8 bits, aparece «LOGRO DESBLOQUEADO» y recién entonces cambia la escena. 7 a 8 s, peso 0.6, nunca antes del Sorteo ni en la vista previa. `?fx=dvd` la fuerza.
+- Transición `dvd`: Burpy (babosa de fuego de Bajoterra, en lugar del logo del reproductor) rebota por un escenario negro, cambia de color en cada pared y termina siempre en una esquina (cálculo en `bounce.js`); suena un jingle de logro de 8 bits, aparece «LOGRO DESBLOQUEADO» y recién entonces cambia la escena. 7 a 8 s, peso 0.6, nunca antes del Sorteo ni en la vista previa. `?fx=dvd` la fuerza.
 - Sonido: `fx.skit(<nombre>)` cubre los momentos de los sucesos; `fx.corner()` y `fx.bounce(n)` son de la transición. Medidos con un analizador (ningún pico pasa de 0.37, el jingle de esquina y la fanfarria de la copa rondan 0.04 de RMS); no se han escuchado.
 
 ## Open decisions
