@@ -26,6 +26,7 @@ function setLink(status) {
 function drawFrame() {
   $('#event-name').textContent = state.event.name;
   $('#rev').textContent = `rev ${hex(state.rev)}`;
+  $('#sample').hidden = !state.meta.sample;
 }
 
 function tickClock() {
@@ -295,8 +296,9 @@ function sorteo(root) {
 
     const lay = layoutFor(g);
     const chosen = new Set(d.players.map((p) => p.participantId));
-    let fillers = st.participants.filter((p) => p.present && !chosen.has(p.id)).map((p) => ({ text: p.name }));
-    if (fillers.length < 4) fillers = st.participants.filter((p) => p.present).map((p) => ({ text: p.name }));
+    const asItem = (p) => ({ text: p.name, addr: hex(p.id) });
+    let fillers = st.participants.filter((p) => p.present && !chosen.has(p.id)).map(asItem);
+    if (fillers.length < 4) fillers = st.participants.filter((p) => p.present).map(asItem);
 
     body.style.setProperty('--gcols', String(lay.gcols));
     body.style.setProperty('--rows', String(lay.rows));
@@ -323,7 +325,7 @@ function sorteo(root) {
       for (const p of members) {
         const reel = createReel({
           kind: 'player',
-          target: { text: p.name },
+          target: { text: p.name, addr: hex(p.participantId) },
           fillers,
           durationMs: SPIN.player + SPIN.stagger * p.slot,
           data: { pid: p.participantId, team: p.team ?? '' },

@@ -31,7 +31,7 @@ Todo el estado (participantes, puntos, itinerario, juegos, premios) se guarda en
 
 ## Antes del evento
 
-La primera vez, el servidor arranca con datos de ejemplo y `/control` muestra un aviso amarillo. Reemplázalos en la pestaña **Datos**:
+La primera vez, el servidor arranca con datos de ejemplo y `/control` muestra un aviso ámbar y `/pantalla` dice «datos de ejemplo» abajo. Reemplázalos en la pestaña **Datos**:
 
 1. **Contador**: nombre del evento y hora de inicio.
 2. **Datos > Participantes**: pega los nombres, uno por línea.
@@ -45,7 +45,7 @@ Abre `/pantalla` en el equipo del proyector, ponla a pantalla completa (F11) y n
 
 En `/control`, a la izquierda ves lo que ve la sala y cinco botones para cambiar la escena. Las teclas `1` a `5` hacen lo mismo.
 
-**Sorteo** (pestaña Sorteo), en dos pasos:
+**Sorteo** (pestaña Sorteo), en tres pasos:
 
 1. *Sortear juego*: gira la ruleta del juego, al azar o uno elegido a mano.
 2. *Sortear jugadores*: giran las ruletas de los jugadores, una por puesto. Si el juego es por equipos, salen agrupadas por equipo. Nadie se repite dentro de la misma partida.

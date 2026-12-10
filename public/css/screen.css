@@ -64,6 +64,10 @@ html.is-preview body {
   font-size: var(--t-meta);
   color: var(--ink-3);
 }
+.foot .sample {
+  color: var(--changed);
+  font-weight: 700;
+}
 .link[data-state="down"] {
   color: var(--bad);
 }
@@ -430,7 +434,7 @@ html.is-preview body {
 }
 .reel[data-state="spinning"] .win,
 .reel[data-state="idle"] .win {
-  mask-image: linear-gradient(to bottom, transparent 0, #000 24%, #000 76%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, black 24%, black 76%, transparent 100%);
 }
 .reel .win::after {
   content: "";
@@ -484,6 +488,23 @@ html.is-preview body {
   white-space: nowrap;
 }
 
+.reel--player .cell {
+  position: relative;
+}
+.reel--player .addr {
+  display: none;
+  position: absolute;
+  right: calc(var(--u) * 1.2);
+  bottom: calc(var(--u) * 0.5);
+  font-size: calc(var(--u) * 1.9);
+  color: var(--ink-3);
+}
+.groups[data-rows="1"] .reel--player .addr {
+  display: block;
+}
+.reel--player[data-state="landed"] .cell.is-target .addr {
+  color: var(--on-cursor-2);
+}
 .reel--player .name {
   display: flex;
   flex-direction: column;

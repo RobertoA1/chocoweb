@@ -1,0 +1,407 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T05:19:01Z",
+  "title": "Design System: Chocoweb",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Negro cacao",
+        "canonical": "oklch(14.5% 0.012 55)",
+        "tonalRamp": [
+          "oklch(15% 0.006 55)",
+          "oklch(27% 0.012 55)",
+          "oklch(39% 0.012 55)",
+          "oklch(51% 0.012 55)",
+          "oklch(63% 0.012 55)",
+          "oklch(75% 0.012 55)",
+          "oklch(87% 0.012 55)",
+          "oklch(95% 0.006 55)"
+        ]
+      },
+      "raise": {
+        "role": "neutral",
+        "displayName": "Cacao elevado",
+        "canonical": "oklch(19.5% 0.018 52)",
+        "tonalRamp": [
+          "oklch(15% 0.009 52)",
+          "oklch(27% 0.018 52)",
+          "oklch(39% 0.018 52)",
+          "oklch(51% 0.018 52)",
+          "oklch(63% 0.018 52)",
+          "oklch(75% 0.018 52)",
+          "oklch(87% 0.018 52)",
+          "oklch(95% 0.009 52)"
+        ]
+      },
+      "raise-2": {
+        "role": "neutral",
+        "displayName": "Cacao elevado 2",
+        "canonical": "oklch(25% 0.022 50)",
+        "tonalRamp": [
+          "oklch(15% 0.011 50)",
+          "oklch(27% 0.022 50)",
+          "oklch(39% 0.022 50)",
+          "oklch(51% 0.022 50)",
+          "oklch(63% 0.022 50)",
+          "oklch(75% 0.022 50)",
+          "oklch(87% 0.022 50)",
+          "oklch(95% 0.011 50)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Línea",
+        "canonical": "oklch(34% 0.016 55)",
+        "tonalRamp": [
+          "oklch(15% 0.008 55)",
+          "oklch(27% 0.016 55)",
+          "oklch(39% 0.016 55)",
+          "oklch(51% 0.016 55)",
+          "oklch(63% 0.016 55)",
+          "oklch(75% 0.016 55)",
+          "oklch(87% 0.016 55)",
+          "oklch(95% 0.008 55)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Línea fuerte",
+        "canonical": "oklch(52% 0.016 55)",
+        "tonalRamp": [
+          "oklch(15% 0.008 55)",
+          "oklch(27% 0.016 55)",
+          "oklch(39% 0.016 55)",
+          "oklch(51% 0.016 55)",
+          "oklch(63% 0.016 55)",
+          "oklch(75% 0.016 55)",
+          "oklch(87% 0.016 55)",
+          "oklch(95% 0.008 55)"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Blanco cursor",
+        "canonical": "oklch(98.5% 0.004 85)",
+        "tonalRamp": [
+          "oklch(15% 0.002 85)",
+          "oklch(27% 0.004 85)",
+          "oklch(39% 0.004 85)",
+          "oklch(51% 0.004 85)",
+          "oklch(63% 0.004 85)",
+          "oklch(75% 0.004 85)",
+          "oklch(87% 0.004 85)",
+          "oklch(95% 0.002 85)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Tinta 2",
+        "canonical": "oklch(86% 0.008 75)",
+        "tonalRamp": [
+          "oklch(15% 0.004 75)",
+          "oklch(27% 0.008 75)",
+          "oklch(39% 0.008 75)",
+          "oklch(51% 0.008 75)",
+          "oklch(63% 0.008 75)",
+          "oklch(75% 0.008 75)",
+          "oklch(87% 0.008 75)",
+          "oklch(95% 0.004 75)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Tinta 3",
+        "canonical": "oklch(72% 0.01 70)",
+        "tonalRamp": [
+          "oklch(15% 0.005 70)",
+          "oklch(27% 0.01 70)",
+          "oklch(39% 0.01 70)",
+          "oklch(51% 0.01 70)",
+          "oklch(63% 0.01 70)",
+          "oklch(75% 0.01 70)",
+          "oklch(87% 0.01 70)",
+          "oklch(95% 0.005 70)"
+        ]
+      },
+      "cursor": {
+        "role": "primary",
+        "displayName": "Cursor",
+        "canonical": "oklch(98.5% 0.004 85)",
+        "tonalRamp": [
+          "oklch(15% 0.002 85)",
+          "oklch(27% 0.004 85)",
+          "oklch(39% 0.004 85)",
+          "oklch(51% 0.004 85)",
+          "oklch(63% 0.004 85)",
+          "oklch(75% 0.004 85)",
+          "oklch(87% 0.004 85)",
+          "oklch(95% 0.002 85)"
+        ]
+      },
+      "on-cursor": {
+        "role": "neutral",
+        "displayName": "Texto sobre cursor",
+        "canonical": "oklch(14.5% 0.012 55)",
+        "tonalRamp": [
+          "oklch(15% 0.006 55)",
+          "oklch(27% 0.012 55)",
+          "oklch(39% 0.012 55)",
+          "oklch(51% 0.012 55)",
+          "oklch(63% 0.012 55)",
+          "oklch(75% 0.012 55)",
+          "oklch(87% 0.012 55)",
+          "oklch(95% 0.006 55)"
+        ]
+      },
+      "on-cursor-2": {
+        "role": "neutral",
+        "displayName": "Texto 2 sobre cursor",
+        "canonical": "oklch(36% 0.014 55)",
+        "tonalRamp": [
+          "oklch(15% 0.007 55)",
+          "oklch(27% 0.014 55)",
+          "oklch(39% 0.014 55)",
+          "oklch(51% 0.014 55)",
+          "oklch(63% 0.014 55)",
+          "oklch(75% 0.014 55)",
+          "oklch(87% 0.014 55)",
+          "oklch(95% 0.007 55)"
+        ]
+      },
+      "changed": {
+        "role": "secondary",
+        "displayName": "Ámbar del byte cambiado",
+        "canonical": "oklch(84% 0.15 78)",
+        "tonalRamp": [
+          "oklch(15% 0.075 78)",
+          "oklch(27% 0.15 78)",
+          "oklch(39% 0.15 78)",
+          "oklch(51% 0.15 78)",
+          "oklch(63% 0.15 78)",
+          "oklch(75% 0.15 78)",
+          "oklch(87% 0.15 78)",
+          "oklch(95% 0.075 78)"
+        ]
+      },
+      "on-changed": {
+        "role": "neutral",
+        "displayName": "Texto sobre ámbar",
+        "canonical": "oklch(18% 0.03 60)",
+        "tonalRamp": [
+          "oklch(15% 0.015 60)",
+          "oklch(27% 0.03 60)",
+          "oklch(39% 0.03 60)",
+          "oklch(51% 0.03 60)",
+          "oklch(63% 0.03 60)",
+          "oklch(75% 0.03 60)",
+          "oklch(87% 0.03 60)",
+          "oklch(95% 0.015 60)"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Verde de estado",
+        "canonical": "oklch(82% 0.16 155)",
+        "tonalRamp": [
+          "oklch(15% 0.08 155)",
+          "oklch(27% 0.16 155)",
+          "oklch(39% 0.16 155)",
+          "oklch(51% 0.16 155)",
+          "oklch(63% 0.16 155)",
+          "oklch(75% 0.16 155)",
+          "oklch(87% 0.16 155)",
+          "oklch(95% 0.08 155)"
+        ]
+      },
+      "bad": {
+        "role": "status",
+        "displayName": "Rojo de error",
+        "canonical": "oklch(76% 0.16 25)",
+        "tonalRamp": [
+          "oklch(15% 0.08 25)",
+          "oklch(27% 0.16 25)",
+          "oklch(39% 0.16 25)",
+          "oklch(51% 0.16 25)",
+          "oklch(63% 0.16 25)",
+          "oklch(75% 0.16 25)",
+          "oklch(87% 0.16 25)",
+          "oklch(95% 0.08 25)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "El contador. Un solo uso por pantalla."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Nombre del evento, del juego o de la escena."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Líneas de apoyo, como la hora de inicio."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Filas de itinerario, leaderboard, premios y nombres en las ruletas."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Marco superior e inferior, direcciones, rev y etiquetas de unidad."
+      },
+      "control-body": {
+        "displayName": "Control body",
+        "purpose": "Texto de /control, en rem."
+      },
+      "control-heading": {
+        "displayName": "Control heading",
+        "purpose": "Encabezado de panel en /control."
+      },
+      "control-lead": {
+        "displayName": "Control lead",
+        "purpose": "Puntajes y nombres destacados en /control."
+      },
+      "control-small": {
+        "displayName": "Control small",
+        "purpose": "Ayudas, etiquetas y botones chicos en /control."
+      },
+      "control-readout": {
+        "displayName": "Control readout",
+        "purpose": "Reloj del contador en /control."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 0.84, 0.24, 1)",
+        "purpose": "Hover y cambios de estado en /control."
+      },
+      {
+        "name": "reel-fall",
+        "value": "cubic-bezier(0.14, 0.82, 0.2, 1)",
+        "purpose": "Caída de las ruletas, solo de arriba hacia abajo. 4200ms el juego, 3600ms los jugadores, escalonado 520ms."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "control-narrow",
+        "value": "62rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Contorno de 1px, sin radio. Acción secundaria en /control.",
+      "html": "<div class=\"ds-s\"><button class=\"ds-btn\">Sortear otro juego</button></div>",
+      "css": "*{box-sizing:border-box}.ds-s{--ground:oklch(14.5% 0.012 55);--ink:oklch(98.5% 0.004 85);--ink-2:oklch(86% 0.008 75);--ink-3:oklch(72% 0.01 70);--line:oklch(34% 0.016 55);--line-strong:oklch(52% 0.016 55);--cursor:oklch(98.5% 0.004 85);--on-cursor:oklch(14.5% 0.012 55);--on-cursor-2:oklch(36% 0.014 55);--changed:oklch(84% 0.15 78);--on-changed:oklch(18% 0.03 60);background:var(--ground);color:var(--ink);font-family:'JetBrains Mono',ui-monospace,monospace;padding:12px}.ds-btn{min-height:2.5rem;padding:.45rem 1rem;background:transparent;color:var(--ink);border:1px solid var(--line-strong);border-radius:0;font:inherit;cursor:pointer}.ds-btn:hover{background:oklch(25% 0.022 50);border-color:var(--ink-2)}.ds-btn:focus-visible{outline:2px solid var(--ink)}"
+    },
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal: invierte a blanco con texto cacao.",
+      "html": "<div class=\"ds-s\"><button class=\"ds-btn-p\">Guardar</button></div>",
+      "css": "*{box-sizing:border-box}.ds-s{--ground:oklch(14.5% 0.012 55);--ink:oklch(98.5% 0.004 85);--ink-2:oklch(86% 0.008 75);--ink-3:oklch(72% 0.01 70);--line:oklch(34% 0.016 55);--line-strong:oklch(52% 0.016 55);--cursor:oklch(98.5% 0.004 85);--on-cursor:oklch(14.5% 0.012 55);--on-cursor-2:oklch(36% 0.014 55);--changed:oklch(84% 0.15 78);--on-changed:oklch(18% 0.03 60);background:var(--ground);color:var(--ink);font-family:'JetBrains Mono',ui-monospace,monospace;padding:12px}.ds-btn-p{min-height:2.5rem;padding:.45rem 1rem;background:var(--cursor);color:var(--on-cursor);border:1px solid var(--cursor);border-radius:0;font:inherit;font-weight:700;cursor:pointer}.ds-btn-p:hover{background:var(--ink-2);border-color:var(--ink-2)}.ds-btn-p:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "button",
+      "description": "Campo de texto con etiqueta arriba.",
+      "html": "<div class=\"ds-s\"><label class=\"ds-f\"><span>Nombre del evento</span><input class=\"ds-i\" value=\"Chocolatada de Sistemas\"></label></div>",
+      "css": "*{box-sizing:border-box}.ds-s{--ground:oklch(14.5% 0.012 55);--ink:oklch(98.5% 0.004 85);--ink-2:oklch(86% 0.008 75);--ink-3:oklch(72% 0.01 70);--line:oklch(34% 0.016 55);--line-strong:oklch(52% 0.016 55);--cursor:oklch(98.5% 0.004 85);--on-cursor:oklch(14.5% 0.012 55);--on-cursor-2:oklch(36% 0.014 55);--changed:oklch(84% 0.15 78);--on-changed:oklch(18% 0.03 60);background:var(--ground);color:var(--ink);font-family:'JetBrains Mono',ui-monospace,monospace;padding:12px}.ds-f{display:grid;gap:.4rem;color:var(--ink-2);max-width:22rem}.ds-i{background:oklch(19.5% 0.018 52);color:var(--ink);border:1px solid var(--line-strong);border-radius:0;padding:.55rem .75rem;font:inherit}.ds-i:focus-visible{outline:2px solid var(--ink);border-color:var(--ink)}"
+    },
+    {
+      "name": "Fila de lista",
+      "kind": "custom",
+      "refersTo": "row-cursor",
+      "description": "Itinerario o leaderboard: dirección, contenido y etiqueta. La actual se invierte.",
+      "html": "<div class=\"ds-s\"><ul class=\"ds-l\"><li class=\"ds-r is-p\"><span>0x01</span><b>Bienvenida</b><em>listo</em></li><li class=\"ds-r is-c\"><span>0x02</span><b>Chocolatada</b><em>ahora</em></li><li class=\"ds-r\"><span>0x03</span><b>Juegos</b><em>sigue</em></li></ul></div>",
+      "css": "*{box-sizing:border-box}.ds-s{--ground:oklch(14.5% 0.012 55);--ink:oklch(98.5% 0.004 85);--ink-2:oklch(86% 0.008 75);--ink-3:oklch(72% 0.01 70);--line:oklch(34% 0.016 55);--line-strong:oklch(52% 0.016 55);--cursor:oklch(98.5% 0.004 85);--on-cursor:oklch(14.5% 0.012 55);--on-cursor-2:oklch(36% 0.014 55);--changed:oklch(84% 0.15 78);--on-changed:oklch(18% 0.03 60);background:var(--ground);color:var(--ink);font-family:'JetBrains Mono',ui-monospace,monospace;padding:12px}.ds-l{list-style:none;margin:0;padding:0}.ds-r{display:grid;grid-template-columns:4rem 1fr auto;gap:1rem;padding:.7rem 1rem;border-bottom:1px solid var(--line)}.ds-r span{color:var(--ink-3)}.ds-r em{font-style:normal;color:var(--ink-2)}.ds-r.is-p{color:var(--ink-3)}.ds-r.is-p b{font-weight:400}.ds-r.is-c{background:var(--cursor);color:var(--on-cursor)}.ds-r.is-c span,.ds-r.is-c em{color:var(--on-cursor-2)}"
+    },
+    {
+      "name": "Puntaje cambiado",
+      "kind": "custom",
+      "refersTo": "row-changed",
+      "description": "Valor que acaba de moverse en el leaderboard.",
+      "html": "<div class=\"ds-s\"><div class=\"ds-pt\"><span>+4</span><b>12</b></div></div>",
+      "css": "*{box-sizing:border-box}.ds-s{--ground:oklch(14.5% 0.012 55);--ink:oklch(98.5% 0.004 85);--ink-2:oklch(86% 0.008 75);--ink-3:oklch(72% 0.01 70);--line:oklch(34% 0.016 55);--line-strong:oklch(52% 0.016 55);--cursor:oklch(98.5% 0.004 85);--on-cursor:oklch(14.5% 0.012 55);--on-cursor-2:oklch(36% 0.014 55);--changed:oklch(84% 0.15 78);--on-changed:oklch(18% 0.03 60);background:var(--ground);color:var(--ink);font-family:'JetBrains Mono',ui-monospace,monospace;padding:12px}.ds-pt{display:inline-flex;gap:.75rem;align-items:baseline;padding:.3rem .75rem;background:var(--changed);color:var(--on-changed)}.ds-pt b{font-size:1.6rem}"
+    },
+    {
+      "name": "Ruleta",
+      "kind": "custom",
+      "refersTo": "row-cursor",
+      "description": "Signature: tres filas, el resultado cae al medio y se invierte.",
+      "html": "<div class=\"ds-s\"><div class=\"ds-reel\"><div class=\"ds-c\"><b>Joaquín</b><span>Torres</span></div><div class=\"ds-c is-t\"><b>Adrián</b><span>Flores</span><i>0x000E</i></div><div class=\"ds-c\"><b>Gabriel</b><span>Castro</span></div></div></div>",
+      "css": "*{box-sizing:border-box}.ds-s{--ground:oklch(14.5% 0.012 55);--ink:oklch(98.5% 0.004 85);--ink-2:oklch(86% 0.008 75);--ink-3:oklch(72% 0.01 70);--line:oklch(34% 0.016 55);--line-strong:oklch(52% 0.016 55);--cursor:oklch(98.5% 0.004 85);--on-cursor:oklch(14.5% 0.012 55);--on-cursor-2:oklch(36% 0.014 55);--changed:oklch(84% 0.15 78);--on-changed:oklch(18% 0.03 60);background:var(--ground);color:var(--ink);font-family:'JetBrains Mono',ui-monospace,monospace;padding:12px}.ds-reel{width:16rem;display:grid}.ds-c{position:relative;display:grid;padding:.7rem 1rem;height:4.4rem;color:var(--ink-3);border-bottom:1px solid var(--line)}.ds-c b{font-size:1.5rem}.ds-c span{font-size:1.1rem}.ds-c i{position:absolute;right:.6rem;bottom:.3rem;font-style:normal;font-size:.75rem;color:var(--on-cursor-2)}.ds-c.is-t{background:var(--cursor);color:var(--on-cursor)}"
+    },
+    {
+      "name": "Aviso de datos de ejemplo",
+      "kind": "custom",
+      "refersTo": "row-changed",
+      "description": "Línea ámbar de 1px y texto ámbar sobre cacao.",
+      "html": "<div class=\"ds-s\"><div class=\"ds-n\"><span>Estás viendo datos de ejemplo.</span><button class=\"ds-nb\">Ir a Datos</button></div></div>",
+      "css": "*{box-sizing:border-box}.ds-s{--ground:oklch(14.5% 0.012 55);--ink:oklch(98.5% 0.004 85);--ink-2:oklch(86% 0.008 75);--ink-3:oklch(72% 0.01 70);--line:oklch(34% 0.016 55);--line-strong:oklch(52% 0.016 55);--cursor:oklch(98.5% 0.004 85);--on-cursor:oklch(14.5% 0.012 55);--on-cursor-2:oklch(36% 0.014 55);--changed:oklch(84% 0.15 78);--on-changed:oklch(18% 0.03 60);background:var(--ground);color:var(--ink);font-family:'JetBrains Mono',ui-monospace,monospace;padding:12px}.ds-n{display:flex;gap:1rem;align-items:center;padding:.6rem 1rem;border-bottom:1px solid var(--changed);color:var(--changed)}.ds-nb{background:transparent;color:var(--changed);border:1px solid var(--changed);border-radius:0;font:inherit;padding:.3rem .75rem;cursor:pointer}.ds-nb:hover{background:var(--changed);color:var(--on-changed)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El volcado de memoria",
+    "overview": "Una sala a media luz, un proyector y un volcado de memoria: direcciones a la izquierda, contenido en el medio, y una fila invertida que marca dónde está el cursor. Todo se lee como datos que alguien dejó ordenados en columnas. El negro es cacao y no azul, el blanco es el texto, y lo demás se resuelve con líneas de un píxel.",
+    "keyCharacteristics": [
+      "Una sola familia, JetBrains Mono, en pesos 400 a 700. La jerarquía sale del tamaño y del peso, no de cambiar de fuente.",
+      "Fondo negro cacao y texto blanco. Los dos grises de texto siguen pasando 7:1 sobre el fondo.",
+      "Cero radios, cero sombras. Las superficies se separan con líneas de 1px.",
+      "Lo actual se invierte: la fila del cursor es blanca con texto oscuro.",
+      "Los números llevan formato de dirección (`0x0004`, `rev 0x0013`) donde ordenan algo, no como adorno."
+    ],
+    "rules": [
+      {
+        "name": "The Changed Byte Rule",
+        "body": "El ámbar significa \"esto cambió\". Si un elemento ámbar no cambió, está mal usado.",
+        "section": "colors"
+      },
+      {
+        "name": "The Inverted Cursor Rule",
+        "body": "Una sola cosa por lista está invertida: la fila actual. Si hay dos filas blancas, ninguna indica nada.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status Only Rule",
+        "body": "Verde y rojo no aparecen fuera de estado de conexión y errores.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "No se agrega una segunda fuente. Si algo necesita énfasis, sube de peso o de tamaño.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Shadow Rule",
+        "body": "Ningún `box-shadow`, ningún `backdrop-filter`. Si algo necesita destacarse, se invierte o se subraya con una línea.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar JetBrains Mono en todo, con `font-feature-settings: \"zero\"` y ligaduras apagadas.",
+      "Do invertir la fila actual con `cursor` y `on-cursor`, una por lista.",
+      "Do mostrar direcciones hexadecimales (`0x0004`) solo donde identifican un elemento real, y `rev` en el marco inferior.",
+      "Do mantener tinta 3 como el gris más claro bajo: `oklch(72% 0.01 70)` sobre `oklch(14.5% 0.012 55)` pasa 7:1.",
+      "Do probar cualquier escena nueva a 1920×1080 y a 1280×1024 antes de dársela al operador."
+    ],
+    "donts": [
+      "Don't usar sombras, degradados, texto con degradado, vidrio ni radios mayores que 0.",
+      "Don't pintar en ámbar nada que no haya cambiado.",
+      "Don't usar verde fósforo, matriz de lluvia de caracteres ni otro adorno de película de hackers.",
+      "Don't poner luces, marcos dorados ni destellos en la ruleta: se mueve de arriba hacia abajo y frena.",
+      "Don't usar glifos o iconos Unicode como decoración, ni etiquetas pequeñas sobre los títulos (kickers).",
+      "Don't mostrar la dirección en la ruleta de jugadores cuando hay más de una fila de equipos: no cabe a una distancia que se lea.",
+      "Don't repetir un jugador dentro de la misma partida; la regla vive en el servidor y la pantalla solo anima el resultado."
+    ]
+  }
+}

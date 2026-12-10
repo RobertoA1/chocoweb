@@ -281,7 +281,7 @@ function panelLeaderboard() {
       <label class="field" style="flex:1;min-width:12rem"><span>Buscar participante</span>
         <input type="search" data-filter value="${ui.filter}" placeholder="Nombre" autocomplete="off"></label>
     </div>
-    <ol class="dump">${rows.map(({ p, rank: r }) => html`<li class="row has-ops ${p.present ? '' : 'is-dim'}" style="grid-template-columns:3.4rem minmax(0,1fr) auto auto"><span class="addr">${String(r).padStart(2, '0')}</span><span class="what"><b>${p.name}</b>${p.present ? '' : html`<small>ausente</small>`}</span><span class="pts">${p.points}</span><span class="ops"><button class="btn btn-sm" data-act="pts" data-id="${p.id}" data-d="-1" aria-label="Restar 1 a ${p.name}">−1</button><button class="btn btn-sm" data-act="pts" data-id="${p.id}" data-d="1" aria-label="Sumar 1 a ${p.name}">+1</button><button class="btn btn-sm" data-act="pts" data-id="${p.id}" data-d="5" aria-label="Sumar 5 a ${p.name}">+5</button></span></li>`)}</ol>
+    <ol class="dump">${rows.map(({ p, rank: r }) => html`<li class="row has-ops ${p.present ? '' : 'is-dim'}"><span class="addr">${String(r).padStart(2, '0')}</span><span class="what"><b>${p.name}</b>${p.present ? '' : html`<small>ausente</small>`}</span><span class="pts">${p.points}</span><span class="ops"><button class="btn btn-sm" data-act="pts" data-id="${p.id}" data-d="-1" aria-label="Restar 1 a ${p.name}">−1</button><button class="btn btn-sm" data-act="pts" data-id="${p.id}" data-d="1" aria-label="Sumar 1 a ${p.name}">+1</button><button class="btn btn-sm" data-act="pts" data-id="${p.id}" data-d="5" aria-label="Sumar 5 a ${p.name}">+5</button></span></li>`)}</ol>
     ${rows.length ? '' : html`<p class="empty">Nadie coincide con la búsqueda.</p>`}
     <div class="toolbar">
       <button class="btn" data-act="undo" ${last ? '' : 'disabled'}>${last ? `Deshacer: ${last.label}` : 'Nada que deshacer'}</button>
@@ -342,7 +342,7 @@ function panelDatos() {
         </div>
         <div class="actions"><button class="btn btn-primary" type="submit">Importar</button></div>
       </form>
-      <ol class="dump">${participants.map((p) => html`<li class="row has-ops ${p.present ? '' : 'is-dim'}" style="grid-template-columns:3.4rem minmax(0,1fr) auto auto"><span class="addr">${hex(p.id)}</span><span class="what"><b>${p.name}</b></span><label class="check"><input type="checkbox" data-present="${p.id}" ${p.present ? 'checked' : ''}>Presente</label><span class="ops"><button class="btn btn-sm btn-quiet" data-act="person-remove" data-id="${p.id}" data-confirm="Quitar" aria-label="Quitar a ${p.name}">Quitar</button></span></li>`)}</ol>
+      <ol class="dump">${participants.map((p) => html`<li class="row has-ops ${p.present ? '' : 'is-dim'}"><span class="addr">${hex(p.id)}</span><span class="what"><b>${p.name}</b></span><label class="check"><input type="checkbox" data-present="${p.id}" ${p.present ? 'checked' : ''}>Presente</label><span class="ops"><button class="btn btn-sm btn-quiet" data-act="person-remove" data-id="${p.id}" data-confirm="Quitar" aria-label="Quitar a ${p.name}">Quitar</button></span></li>`)}</ol>
       <div class="actions"><button class="btn" data-act="reset-played" ${participants.some((p) => p.played) ? '' : 'disabled'}>Marcar a todos como no jugados</button></div>
     </section>
     <section class="section">

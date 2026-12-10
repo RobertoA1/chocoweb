@@ -9,7 +9,7 @@
 }
 
 .gate h1 {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 400;
   letter-spacing: -0.02em;
 }
@@ -55,7 +55,7 @@ button:hover { background: var(--ink-2); border-color: var(--ink-2); }
 
 .error {
   color: var(--bad);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 .hint a {

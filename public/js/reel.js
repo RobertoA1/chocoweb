@@ -19,7 +19,7 @@ function cellHtml(kind, item, hit) {
     return html`<div class="${cls}" style="--len:${Math.max(item.text.length, 12)}"><span class="addr">${item.addr}</span><span class="name">${item.text}</span></div>`;
   }
   const [first, last] = nameParts(item.text);
-  return html`<div class="${cls}"><span class="name"><span class="first">${first}</span><span class="last">${last}</span></span></div>`;
+  return html`<div class="${cls}"><span class="name"><span class="first">${first}</span><span class="last">${last}</span></span>${item.addr ? html`<span class="addr">${item.addr}</span>` : ''}</div>`;
 }
 
 function sampler(pool) {
