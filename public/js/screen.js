@@ -8,6 +8,7 @@ import { createNoel } from './noel.js';
 import { createDirector } from './events.js';
 import { createDuels } from './duels.js';
 import { TENSE_FROM } from './score.js';
+import { paletteAt, nightProgress, minuteOfDay, toMinutes, DEFAULT_FROM, DEFAULT_TO } from './palette.js';
 import sound from './sound.js';
 
 const params = new URLSearchParams(location.search);
@@ -95,6 +96,7 @@ function tickClock() {
   const now = sock.now();
   $('#clock').textContent = clockText(now, state?.event.tz);
   current.api?.tick?.(now);
+  setTone(wantedTone());
   if (preview) return;
   sound.setScene(current.name);
   sound.duck(duckLevel(now));
@@ -106,6 +108,8 @@ function tickClock() {
     finalStretch = final;
     mascots?.setTense(final);
     schedule();
+// Primer cuadro ya con el color navideño: sin esperar al primer estado ni dejar pasar un destello de cacao.
+setTone(wantedTone());
   }
 }
 
@@ -699,6 +703,58 @@ const SCENES = { contador, itinerario, sorteo, leaderboard, premios };
 // Navidad y sorpresas se cambian desde /control (o con ?noel=0 / ?noel=1 para ensayar).
 const noelActive = () => document.documentElement.classList.contains('is-noel');
 
+// ---------- colores navideños: pino de tarde, vino de noche ----------
+
+// Con la Navidad encendida el fondo deja de ser negro cacao. `null` es el cacao de siempre; un número de
+// 0 (tarde) a 1 (noche) es la paleta de public/js/palette.js. Solo cambian los tokens de superficie y tinta.
+// Con ?theme=tarde|noche|auto (o un número de 0 a 1) se ensaya sin tocar /control.
+function wantedTone() {
+  const s = state?.settings ?? {};
+  const forced = params.get('noel');
+  if (!(forced === '1' || (forced !== '0' && s.noel !== false))) return null;
+  const mode = params.get('theme') ?? s.theme ?? 'auto';
+  if (mode === 'tarde') return 0;
+  if (mode === 'noche') return 1;
+  if (mode !== 'auto' && Number.isFinite(Number(mode))) return Math.min(1, Math.max(0, Number(mode)));
+  const from = toMinutes(s.nightFrom) ?? toMinutes(DEFAULT_FROM);
+  const to = toMinutes(s.nightTo) ?? toMinutes(DEFAULT_TO);
+  return nightProgress(minuteOfDay(sock?.now() ?? Date.now(), state?.event.tz), from, to);
+}
+
+const TONE_TOKENS = Object.keys(paletteAt(0));
+const TONE_STEPS = 8;
+let toneNow;
+let toneGoal;
+let toneTimer = 0;
+
+function paintTone(t) {
+  toneNow = t;
+  const root = document.documentElement.style;
+  if (t === null) for (const name of TONE_TOKENS) root.removeProperty(name);
+  else for (const [name, value] of Object.entries(paletteAt(t))) root.setProperty(name, value);
+}
+
+// El paso de la tarde a la noche es lento (un 0.5 % cada vez, no se nota). Cuando alguien fuerza otro
+// momento desde /control el cambio va en 8 pasos y no a golpe; sin animación, de una vez.
+function setTone(goal) {
+  const next = goal === null ? null : Math.round(goal * 200) / 200;
+  if (next === toneGoal) return;
+  toneGoal = next;
+  clearInterval(toneTimer);
+  const from = toneNow;
+  const far = typeof from === 'number' && typeof next === 'number' && Math.abs(next - from) > 0.05;
+  if (!far || preview || motionReduced()) {
+    paintTone(next);
+    return;
+  }
+  let step = 0;
+  toneTimer = setInterval(() => {
+    step += 1;
+    paintTone(step >= TONE_STEPS ? next : from + ((next - from) * step) / TONE_STEPS);
+    if (step >= TONE_STEPS) clearInterval(toneTimer);
+  }, 110);
+}
+
 function applyLook() {
   const s = state.settings;
   const forced = params.get('noel');
@@ -718,6 +774,7 @@ sock = connect({
   onStatus: setLink,
   onState(msg) {
     state = msg.state;
+    setTone(wantedTone());
     drawFrame();
     if (!preview) {
       sound.setRoom({ music: state.settings.music !== false, sfx: state.settings.sfx !== false });

@@ -168,6 +168,42 @@ test('la Navidad y las sorpresas de la pantalla se encienden por defecto y se ap
   assert.equal(s.state.settings.noel && s.state.settings.surprises, true);
 });
 
+test('el tema de la noche arranca en auto, de 17:30 a 19:30, y solo acepta valores válidos', () => {
+  const s = fresh();
+  assert.deepEqual(
+    [s.state.settings.theme, s.state.settings.nightFrom, s.state.settings.nightTo],
+    ['auto', '17:30', '19:30'],
+  );
+  s.apply('settings.set', { theme: 'noche' });
+  assert.equal(s.view({ control: false }).settings.theme, 'noche', 'las pantallas reciben el tema');
+  assert.throws(() => s.apply('settings.set', { theme: 'rojo' }), CmdError);
+  assert.equal(s.state.settings.theme, 'noche', 'un tema inválido no cambia nada');
+  s.apply('settings.set', { nightFrom: '18:00', nightTo: '20:15' });
+  assert.deepEqual([s.state.settings.nightFrom, s.state.settings.nightTo], ['18:00', '20:15']);
+  s.apply('settings.set', { nightTo: '21:00' });
+  assert.equal(s.state.settings.nightFrom, '18:00', 'se puede cambiar una sola hora');
+});
+
+test('las horas de la noche van como HH:MM y la de inicio antes que la de cierre', () => {
+  const s = fresh();
+  for (const bad of [{ nightFrom: '6pm' }, { nightTo: '25:00' }, { nightFrom: '' }, { nightFrom: '19:30' }, { nightFrom: '20:00' }, { nightTo: '17:30' }]) {
+    assert.throws(() => s.apply('settings.set', bad), CmdError, JSON.stringify(bad));
+  }
+  assert.deepEqual([s.state.settings.nightFrom, s.state.settings.nightTo], ['17:30', '19:30'], 'lo rechazado no se guarda');
+});
+
+test('un state.json de antes (sin tema) o con horas rotas vuelve a los valores de fábrica', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'choco-theme-'));
+  const a = new Store({ dir, rng: () => 0 });
+  a.state.settings = { music: false, theme: 'verde', nightFrom: 'x', nightTo: '19:30' };
+  a.apply('settings.set', { music: false });
+  a.flush();
+  const b = new Store({ dir, rng: () => 0 });
+  assert.equal(b.state.settings.theme, 'auto');
+  assert.deepEqual([b.state.settings.nightFrom, b.state.settings.nightTo], ['17:30', '19:30']);
+  assert.equal(b.state.settings.music, false, 'lo demás se conserva');
+});
+
 test('draw.players con tie: true guarda el desempate y el ganador ocupa el cupo', () => {
   const s = new Store();
   s.apply('draw.game', { gameId: 1 }); // 4 jugadores

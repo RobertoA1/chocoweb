@@ -1,8 +1,10 @@
 ---
 name: Chocoweb
-description: Marcador en vivo para un evento de un día. Una consola de juego retro en negro cacao con dos voces pixel, un prompt de git en el marco y una fila invertida que marca lo actual.
+description: Marcador en vivo para un evento de un día. Una consola de juego retro con dos voces pixel, un prompt de git en el marco y una fila invertida que marca lo actual. De fondo, negro cacao; con Navidad, verde pino oscuro de tarde y vino oscuro de noche.
 colors:
   ground: "oklch(14.5% 0.012 55)"
+  ground-tarde: "oklch(23% 0.054 158)"
+  ground-noche: "oklch(25% 0.09 22)"
   raise: "oklch(19.5% 0.018 52)"
   raise-2: "oklch(25% 0.022 50)"
   line: "oklch(34% 0.016 55)"
@@ -117,13 +119,13 @@ components:
 
 **Creative North Star: "La consola de la sala"**
 
-Una sala a media luz, un proyector y una consola de juego que alguien dejó abierta en una terminal: un prompt de git arriba, datos en columnas en el medio y una fila invertida que marca dónde está el cursor. El negro es cacao y no azul, el blanco es el texto, y lo demás se resuelve con líneas de un píxel y letras hechas de cuadrados.
+Una sala a media luz, un proyector y una consola de juego que alguien dejó abierta en una terminal: un prompt de git arriba, datos en columnas en el medio y una fila invertida que marca dónde está el cursor. El fondo es oscuro y con un matiz: cacao en lo básico, verde pino por la tarde y vino cuando cae la noche. El blanco es el texto, y lo demás se resuelve con líneas de un píxel y letras hechas de cuadrados.
 
 El sistema sale del direction contract de la superficie `/pantalla` (semilla `seed:6d6e2b14ddc39738`, puesto 4 de 7) y de lo que el usuario descartó: nada de diapositiva corporativa, nada difícil de leer de lejos, nada que parezca ruleta de casino. En la segunda ronda el usuario pidió explícitamente transiciones "de píxeles o tipo hacker", una tipografía pixel y sonido 8-bit. Eso abrió la puerta al movimiento y a la voz de consola, pero no a la paleta: sigue sin haber verde fósforo, ni degradados, ni sombras, ni esquinas redondeadas, y la ruleta sigue siendo una columna de texto que cae, sin luces ni dorados.
 
 **Key Characteristics:**
 - Dos voces pixel: Press Start 2P para lo que se juega (contador, títulos, nombres de juego, puntos, marca) y VT323 para lo que se lee (filas, nombres, etiquetas, ayudas). Los dos solo existen en peso 400.
-- Fondo negro cacao y texto blanco. Los dos grises de texto siguen pasando 7:1 sobre el fondo.
+- Fondo oscuro con matiz y texto blanco. Con Navidad (lo normal) es verde pino de tarde y pasa a vino de noche; sin Navidad, negro cacao. Los dos grises de texto pasan 7:1 sobre el fondo en toda la transición.
 - Cero radios, cero sombras. Las superficies se separan con líneas de 1px.
 - Lo actual se invierte: la fila del cursor es blanca con texto oscuro.
 - El marco superior es un prompt de git: `main/chocoweb # Chocolatada de Sistemas`. El evento es una rama.
@@ -136,7 +138,7 @@ El sistema sale del direction contract de la superficie `/pantalla` (semilla `se
 
 ## Colors
 
-Un negro con un grado de calor, blanco para casi todo y un solo ámbar con trabajo propio.
+Un fondo oscuro con matiz navideño que se aclara y se enciende al caer la noche, blanco para casi todo y un solo ámbar con trabajo propio.
 
 ### Primary
 - **Blanco cursor** (`oklch(98.5% 0.004 85)`): el texto principal y, invertido, la fila actual o seleccionada. En `/control` también es el relleno del botón primario.
@@ -150,10 +152,14 @@ Un negro con un grado de calor, blanco para casi todo y un solo ámbar con traba
 - **Rojo y verde de Navidad** (`oklch(62% 0.19 27)` y `oklch(68% 0.15 150)`): solo decoración navideña dibujada en pixeles (luces de la guirnalda, regalos, confeti, gorro, abetos y bufandas de los duelos). Nunca en texto, filas, bordes ni estados, y nunca para decir "ok" o "error".
 
 ### Neutral
-- **Negro cacao** (`oklch(14.5% 0.012 55)`): el fondo de todas las superficies.
+- **Negro cacao** (`oklch(14.5% 0.012 55)`): el fondo de `/control`, del login y de `/pantalla` con la Navidad apagada.
 - **Cacao elevado** (`oklch(19.5% 0.018 52)` y `oklch(25% 0.022 50)`): campos, fondos de grupo y hover en `/control`. En `/pantalla` casi no aparecen.
 - **Línea** (`oklch(34% 0.016 55)`) y **línea fuerte** (`oklch(52% 0.016 55)`): separadores de 1px y bordes de controles.
 - **Tinta 2** (`oklch(86% 0.008 75)`) y **tinta 3** (`oklch(72% 0.01 70)`): texto secundario y direcciones. Tinta 3 es el piso, no baja de ahí.
+- **Verde pino** (`ground-tarde`, `oklch(23% 0.054 158)`): el fondo de `/pantalla` con Navidad mientras hay luz. Es oscuro a propósito: el proyector compite con la media tarde y un tono claro se lava hasta quedar gris. Su `raise`, `raise-2`, `line`, `line-strong`, `ink-2` e `ink-3` llevan el mismo matiz (en `public/js/palette.js`).
+- **Vino** (`ground-noche`, `oklch(25% 0.09 22)`): el fondo de `/pantalla` con Navidad cuando ya es de noche. Sube de claridad y de croma frente al pino porque en una sala a oscuras es el que se ve; sigue siendo oscuro para que el blanco mande.
+- **Chocolate de paso**: entre uno y otro la paleta se mezcla en OKLab (no en matiz), así que a mitad de camino queda un marrón apagado, `oklch(24% 0.032 58)`, y no un verde mostaza. Lo que se ve al atardecer es una chocolatada.
+- **Verde de estado** (`oklch(82% 0.16 155)`) y **rojo de error** (`oklch(76% 0.16 25)`): solo conexión, errores y el `[ ok ]` de la consola de transición. Pasan 7:1 sobre el pino y el vino.
 - **Verde de estado** (`oklch(82% 0.16 155)`) y **rojo de error** (`oklch(76% 0.16 25)`): solo conexión, errores y el `[ ok ]` de la consola de transición.
 
 ### Named Rules
@@ -168,6 +174,10 @@ Un negro con un grado de calor, blanco para casi todo y un solo ámbar con traba
 **The Character Ink Rule.** El oro, el morado y el rojo de objeto viven en la capa `.props` y en el recuadro de Burpy, y solo como relleno de píxeles de un personaje o de una cosa. Se declaran en `base.css` como `--gold`, `--thanos` y `--prop-red`, y cada letra de color del arte (`O`, `H`, `K`, `P`, `T`, `X`) se pinta en `screen.css`. Las letras `S`, `N`, `L`, `D` e `Y` son de los duelos (`duel.css` se carga después y las pisaría): no se reutilizan. Las gemas del guantelete llevan también los tintes de Navidad porque son piedras, no estado.
 
 **The Decoration Only Rule.** El rojo y el verde de Navidad son decoración y se apagan con un interruptor (`Ambiente > Navidad`). Si llevan información, están mal usados.
+
+**The Dark Ground Rule.** El fondo de `/pantalla` es siempre oscuro, tanto de tarde (pino) como de noche (vino). Nada de verdes ni rojos claros, ni de tonos de media luminosidad: con la luz de la tarde sobre el lienzo se lavan. Pasa de uno a otro por la hora y nunca lleva información: es el ambiente, no un estado. `--ground` se reemplaza solo en `/pantalla` y con la Navidad encendida; `/control` y el login no cambian.
+
+**The Night Brighter Rule.** De noche el fondo sube de claridad y de croma, no baja: en una sala a oscuras el vino se ve más que un verde casi negro. Cada valor nuevo de `palette.js` debe pasar las pruebas de contraste (tinta 7:1, fila invertida, líneas).
 
 ## Typography
 
@@ -231,7 +241,7 @@ Signature component. Una ventana de tres filas con una tira de nombres que solo 
 ### Transición entre escenas
 Ocho efectos de pixel y consola, elegidos al azar sin repetir el anterior: `polvo` (disolución), `escalera` (bloques en diagonal), `lluvia` (columnas que caen), `volcado` (filas de hexadecimal), `barras` (glitch), `consola` (se escribe `$ git checkout <escena>`), `tubo` (se apaga como un monitor CRT) y `dvd`. Los siete primeros cubren la pantalla en unos 380ms, cambian la escena y la revelan en unos 420ms, sobre un lienzo de 128×72 píxeles ampliado sin suavizado y con la paleta del sistema. No se usan con movimiento reducido. En `?fx=<id>` se fuerza uno para pruebas.
 
-**`dvd`** es la excepción larga (7 a 8 segundos) y por eso pesa 0.6 frente a 1: no sale antes de la escena Sorteo ni en la vista previa de `/control`. Un polvo de píxeles deja el escenario en negro cacao y Burpy (16×18 píxeles de 1.5u: cuerpo naranja, dos antenas de punta amarilla, llama en la frente, ojos grandes y brillantes (cuadrados negros con un punto blanco, sin cejas: con blanco o rojo en los ojos asusta), aletas y llama crema en la barriga; con su nombre en Press Start 2P debajo) rebota por él a 38 a 66u por segundo, en pasos de medio píxel. En cada pared cambia el color del cuerpo (terracota, morado, rojo de objeto, gris), la pared destella 220ms y el contador `rebotes 0x04` sube. El recorrido se calcula con `bounce.js`: se desdoblan las paredes y se elige un tiempo en el que los dos ejes llegan a un extremo a la vez, así que **siempre termina en una esquina** (no hay probabilidad de fallar). En la esquina suena un jingle de logro de 8 bits, un destello suave de 400ms, confeti pixel y una placa con `LOGRO DESBLOQUEADO` en Press Start 2P y `esquina perfecta · 0x04 rebotes` en VT323, todo en blanco: el ámbar sigue siendo solo para lo que cambió. Un segundo y medio después cambia la escena y se destapa con otro polvo de píxeles.
+**`dvd`** es la excepción larga (7 a 8 segundos) y por eso pesa 0.6 frente a 1: no sale antes de la escena Sorteo ni en la vista previa de `/control`. Un polvo de píxeles deja el escenario con el fondo del momento (cacao, pino o vino) y Burpy (16×18 píxeles de 1.5u: cuerpo naranja, dos antenas de punta amarilla, llama en la frente, ojos grandes y brillantes (cuadrados negros con un punto blanco, sin cejas: con blanco o rojo en los ojos asusta), aletas y llama crema en la barriga; con su nombre en Press Start 2P debajo) rebota por él a 38 a 66u por segundo, en pasos de medio píxel. En cada pared cambia el color del cuerpo (terracota, morado, rojo de objeto, gris), la pared destella 220ms y el contador `rebotes 0x04` sube. El recorrido se calcula con `bounce.js`: se desdoblan las paredes y se elige un tiempo en el que los dos ejes llegan a un extremo a la vez, así que **siempre termina en una esquina** (no hay probabilidad de fallar). En la esquina suena un jingle de logro de 8 bits, un destello suave de 400ms, confeti pixel y una placa con `LOGRO DESBLOQUEADO` en Press Start 2P y `esquina perfecta · 0x04 rebotes` en VT323, todo en blanco: el ámbar sigue siendo solo para lo que cambió. Un segundo y medio después cambia la escena y se destapa con otro polvo de píxeles.
 
 ### Inputs
 Fondo `raise`, borde de 1px en `line-strong`, sin radio, `1rem`. Etiqueta arriba en tinta 2. Los paneles con formulario marcan cambios sin guardar. Enfoque: contorno blanco visible de 2px.
@@ -246,6 +256,9 @@ Dos textos subrayados en el marco inferior de `/pantalla`, uno para la música y
 Un sprite de 16×8 píxeles (cuerpo rectangular, brazos cortos, ojos de ranura, cuatro patas) en terracota, de 11.2u de ancho. Camina de un lado al otro del pie de `/pantalla`, con un salto o un parpadeo al azar, cada 70 a 150 segundos (22 a 45 en la cuenta final, donde además corre casi al doble de velocidad). A veces lleva un gorro de Navidad. Vive en un carril transparente sobre el pie que recorta lo que se sale, no recibe clics y está oculta a los lectores de pantalla (`aria-hidden`). No cruza durante una transición ni mientras giran las ruletas. No aparece con movimiento reducido ni en la vista previa de `/control`. Con `?mascot=now` cruza a los 1 o 2 segundos, para ensayar.
 
 La segunda mascota es Codex: una nube pixel blanca con `>_` en la cara, dibujada en el mismo estilo y del mismo tamaño. Aparece solo en la pelea.
+
+### Color de la sala (Navidad)
+Con la Navidad encendida el fondo y los grises de `/pantalla` salen de `public/js/palette.js`: verde pino de tarde, vino de noche, y entre medias una mezcla en OKLab que sube en línea recta entre dos horas (por defecto 17:30 y 19:30, en la zona del evento, la misma del reloj). Pasada la medianoche sigue siendo noche hasta las 05:00. Con `Navidad: apagada` vuelve el negro cacao. `Auto` sigue la hora; `Tarde` y `Noche` (en `/control > Color de la pantalla`) lo fijan para toda la sala, y las dos horas se editan ahí mismo. Cuando alguien fuerza otro momento el cambio va en 8 pasos de 110 ms (sin curvas, como el resto); con movimiento reducido o en la vista previa, de una vez. El paso automático repinta cada 0.5 % de avance (unos 36 segundos con las horas por defecto) y no se nota. Las transiciones de `fx.js` leen el color al empezar, así que cubren con el fondo del momento. Para ensayar: `?theme=tarde|noche|auto|<0 a 1>`.
 
 ### Navidad
 Nieve en un lienzo de 384×216 píxeles ampliado sin suavizar, detrás del contenido para que nunca tape un texto, una guirnalda de cuatro arcos con luces cuadradas rojas, verdes y blancas que se prenden por turnos en los 3u de arriba, un gorro en la mascota y regalos pixel que caen al pie. Todo con `aria-hidden` y sin recibir clics. Se apaga con `Ambiente > Navidad` en `/control` (o `?noel=0`; `?noel=1` la fuerza).
@@ -310,7 +323,8 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 - **Do** mantener los tamaños de Press Start 2P en múltiplos de 8px a 1080p (pasos de 0.8u).
 - **Do** invertir la fila actual con `cursor` y `on-cursor`, una por lista.
 - **Do** mostrar direcciones hexadecimales (`0x0004`) solo donde identifican un elemento real, y `rev` en el marco inferior.
-- **Do** mantener tinta 3 como el gris más claro bajo: `oklch(72% 0.01 70)` sobre `oklch(14.5% 0.012 55)` pasa 7:1.
+- **Do** mantener tinta 3 como el gris más claro bajo: `oklch(72% 0.01 70)` sobre `oklch(14.5% 0.012 55)` pasa 7:1, y en la paleta navideña cada tinta pasa 7:1 sobre su fondo en todo el recorrido de la noche (mínimos medidos: tinta 15.8, tinta 2 12.4, tinta 3 9.0).
+- **Do** que cualquier color nuevo de la paleta navideña entre en gama sRGB y pase las pruebas de `test/palette.test.js` (tinta 7:1, fila invertida 7:1, línea fuerte 3:1).
 - **Do** dar una ruta de movimiento reducido a cada animación nueva.
 - **Do** mantener la mascota pequeña, en el pie y fuera de las transiciones y de las ruletas.
 - **Do** que un suceso largo solo ocurra en el contador, que se corte si cambia la escena y que deje la capa `.props` como la encontró.
@@ -326,7 +340,8 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 - **Don't** dejar sonar la música de fiesta debajo de la de un duelo, ni arrancar una nota nueva justo antes de la señal de un duelo de cara a cara: el silencio es parte de la tensión.
 - **Don't** usar sombras, degradados, texto con degradado, vidrio ni radios mayores que 0.
 - **Don't** pintar en ámbar nada que no haya cambiado.
-- **Don't** usar verde fósforo, lluvia de caracteres de matriz ni neón. Las transiciones pueden verse a hacker, pero con la paleta de cacao, blanco y ámbar.
+- **Don't** usar verde fósforo, lluvia de caracteres de matriz ni neón. Las transiciones pueden verse a hacker, pero con la paleta del momento (fondo oscuro, blanco y ámbar). El pino es un verde oscuro de superficie, no el verde brillante de una terminal.
+- **Don't** aclarar el fondo de la tarde para "que se vea más": se pierde justo con la luz que quiere ganarle. Si hace falta más presencia, sube el croma, no la claridad.
 - **Don't** poner luces, marcos dorados ni destellos en la ruleta: se mueve de arriba hacia abajo y frena.
 - **Don't** usar glifos o iconos Unicode como decoración, ni etiquetas pequeñas sobre los títulos (kickers).
 - **Don't** poner negritas ni cursivas: las dos fuentes no las tienen y se verían falsas.

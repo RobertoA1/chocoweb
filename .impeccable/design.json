@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T07:55:24Z",
+  "generatedAt": "2026-12-10T23:32:10Z",
   "title": "Design System: Chocoweb",
   "extensions": {
     "colorMeta": {
@@ -348,6 +348,36 @@
           "oklch(87% 0.19 27)",
           "oklch(95% 0.095 27)"
         ]
+      },
+      "ground-tarde": {
+        "role": "neutral",
+        "displayName": "Verde pino",
+        "canonical": "oklch(23% 0.054 158)",
+        "tonalRamp": [
+          "oklch(15% 0.027 158)",
+          "oklch(27% 0.054 158)",
+          "oklch(39% 0.054 158)",
+          "oklch(51% 0.054 158)",
+          "oklch(63% 0.054 158)",
+          "oklch(75% 0.054 158)",
+          "oklch(87% 0.054 158)",
+          "oklch(95% 0.027 158)"
+        ]
+      },
+      "ground-noche": {
+        "role": "neutral",
+        "displayName": "Vino",
+        "canonical": "oklch(25% 0.09 22)",
+        "tonalRamp": [
+          "oklch(15% 0.045 22)",
+          "oklch(27% 0.09 22)",
+          "oklch(39% 0.09 22)",
+          "oklch(51% 0.09 22)",
+          "oklch(63% 0.09 22)",
+          "oklch(75% 0.09 22)",
+          "oklch(87% 0.09 22)",
+          "oklch(95% 0.045 22)"
+        ]
       }
     },
     "typographyMeta": {
@@ -535,10 +565,10 @@
   ],
   "narrative": {
     "northStar": "La consola de la sala",
-    "overview": "Una sala a media luz, un proyector y una consola de juego que alguien dejó abierta en una terminal: un prompt de git arriba, datos en columnas en el medio y una fila invertida que marca dónde está el cursor. El negro es cacao y no azul, el blanco es el texto, y lo demás se resuelve con líneas de un píxel y letras hechas de cuadrados.",
+    "overview": "Una sala a media luz, un proyector y una consola de juego que alguien dejó abierta en una terminal: un prompt de git arriba, datos en columnas en el medio y una fila invertida que marca dónde está el cursor. El fondo es oscuro y con un matiz: cacao en lo básico, verde pino por la tarde y vino cuando cae la noche. El blanco es el texto, y lo demás se resuelve con líneas de un píxel y letras hechas de cuadrados.",
     "keyCharacteristics": [
       "Dos voces pixel: Press Start 2P para lo que se juega y VT323 para lo que se lee. Los dos solo existen en peso 400.",
-      "Fondo negro cacao y texto blanco. Los dos grises de texto siguen pasando 7:1 sobre el fondo.",
+      "Fondo oscuro con matiz y texto blanco. Con Navidad (lo normal) es verde pino de tarde y pasa a vino de noche; sin Navidad, negro cacao. Los dos grises de texto pasan 7:1 sobre el fondo en toda la transición.",
       "Cero radios, cero sombras. Las superficies se separan con líneas de 1px.",
       "Lo actual se invierte: la fila del cursor es blanca con texto oscuro.",
       "El marco superior es un prompt de git: `main/chocoweb # Chocolatada de Sistemas`.",
@@ -629,6 +659,16 @@
         "name": "The Duel Score Rule",
         "body": "Cada duelo trae su propia música dramática, compuesta contra los tiempos de su guion y programada entera al arrancar: motivo y latido en el cara a cara, silencio justo antes de la señal, estallido y silencio en el impacto, y una frase que resuelve cuando aparece el ganador.",
         "section": "motion"
+      },
+      {
+        "name": "The Dark Ground Rule",
+        "body": "El fondo de /pantalla es siempre oscuro, tanto de tarde (pino) como de noche (vino): con la luz de la tarde sobre el lienzo un tono claro se lava. Pasa de uno a otro por la hora y nunca lleva información. --ground se reemplaza solo en /pantalla y con la Navidad encendida; /control y el login no cambian.",
+        "section": "colors"
+      },
+      {
+        "name": "The Night Brighter Rule",
+        "body": "De noche el fondo sube de claridad y de croma, no baja: en una sala a oscuras el vino se ve más que un verde casi negro. Cada valor nuevo de palette.js debe pasar las pruebas de contraste (tinta 7:1, fila invertida, líneas).",
+        "section": "colors"
       }
     ],
     "dos": [
@@ -645,7 +685,8 @@
       "Do que el marco que late en el cara a cara siga el mismo ritmo que el latido de la música del duelo.",
       "Do que un suceso largo solo ocurra en el contador, se corte si cambia la escena y deje la capa de personajes como la encontró.",
       "Do dar a cada personaje de un suceso el espacio de su silueta (20 a 26u entre centros): si dos Claudes se tocan se funden en una barra naranja.",
-      "Do que el rebote de Burpy se calcule en bounce.js y termine en una esquina exacta; la esquina no se deja a la suerte."
+      "Do que el rebote de Burpy se calcule en bounce.js y termine en una esquina exacta; la esquina no se deja a la suerte.",
+      "Do mantener cada tinta de la paleta navideña a 7:1 o más sobre su fondo en todo el recorrido de la noche (mínimos medidos: tinta 15.8, tinta 2 12.4, tinta 3 9.0) y dentro de la gama sRGB."
     ],
     "donts": [
       "Don't usar sombras, degradados, texto con degradado, vidrio ni radios mayores que 0.",
@@ -665,7 +706,8 @@
       "Don't dejar sonar la música de fiesta debajo de la de un duelo ni arrancar una nota nueva justo antes de la señal de un cara a cara.",
       "Don't usar el oro, el morado ni el rojo de objeto fuera de un dibujo de personaje o de cosa.",
       "Don't meter más de dos destellos de pantalla completa por segundo ni acercarlos al blanco pleno: la sala está a media luz.",
-      "Don't sortear la transición `dvd` ante el Sorteo ni en la vista previa de /control: dura demasiado."
+      "Don't sortear la transición `dvd` ante el Sorteo ni en la vista previa de /control: dura demasiado.",
+      "Don't aclarar el fondo de la tarde para \"que se vea más\": se pierde con la misma luz que quiere ganarle. Si hace falta más presencia, sube el croma, no la claridad."
     ]
   }
 }

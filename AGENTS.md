@@ -53,6 +53,7 @@ public/
   js/reel.js       La ruleta (solo baja; puesto empatado y segundo giro)
   js/fx.js         Transiciones entre escenas
   js/sound.js      WebAudio: dos canales (música, efectos), ducking, música de duelo
+  js/palette.js    Colores navideños de /pantalla: pino de tarde, vino de noche, hora de la noche y contraste (datos puros)
   js/score.js      Partituras de calma, tensa y fiesta (datos puros)
   js/duel-score.js Partitura dramática de cada duelo (datos puros)
   js/duels.js      Los seis duelos: guiones animados
@@ -77,7 +78,7 @@ test/         draw, store, server, score y skits (node:test)
 4. **El WebSocket de `/pantalla` es de solo lectura.** `/control` y su socket exigen la cookie y un origen válido.
 5. **Un jugador no se repite dentro de una partida.** La regla vive en `server/draw.js`.
 6. **Las ruletas solo se mueven de arriba hacia abajo.**
-7. **Los ajustes de sala persisten** en `DATA_DIR/state.json` (`settings.music`, `sfx`, `duels`, `noel`, `surprises`, `avoidRepeatGames`, `avoidRepeatPlayers`). Si una prueba los deja apagados, el siguiente script no oirá nada.
+7. **Los ajustes de sala persisten** en `DATA_DIR/state.json` (`settings.music`, `sfx`, `duels`, `noel`, `surprises`, `theme`, `nightFrom`, `nightTo`, `avoidRepeatGames`, `avoidRepeatPlayers`). Si una prueba los deja apagados, el siguiente script no oirá nada.
 8. **Cada animación nueva tiene ruta de movimiento reducido** y no corre en la vista previa de `/control` (`?preview=1`).
 
 ### Duelos de desempate
@@ -96,6 +97,14 @@ test/         draw, store, server, score y skits (node:test)
 - Cada nombre que un guion pasa a `S.sfx()` debe existir en `fx.skit()` de `sound.js` (hay una prueba). Los destellos de pantalla completa no pasan de dos por segundo.
 - `dvd` (en `fx.js`) es la única transición larga: `bounce.js` calcula un recorrido que termina siempre en una esquina. Si tocas velocidades, duración o el tamaño del recuadro de Burpy (`LOGO` en `fx.js`: 24u×31u), corre `npm test` (comprueba esquina exacta, límites y rango de duración). Se salta cuando la escena que viene es `sorteo` y en la vista previa.
 
+### Color de la sala (Navidad)
+
+- Con `settings.noel` encendido, `/pantalla` reemplaza en `document.documentElement.style` los tokens de superficie y tinta que da `paletteAt(t)` (`palette.js`): pino de tarde (`t=0`), vino de noche (`t=1`), mezcla en OKLab entre las dos. Con Navidad apagada se quitan y vuelve el cacao de `base.css`. `/control` y el login no lo aplican (la vista previa de `/pantalla` sí).
+- `t` sale de `nightProgress(minuto, nightFrom, nightTo)`, con la hora de la zona del evento (`minuteOfDay(sock.now(), event.tz)`); antes de las 05:00 sigue siendo noche. `settings.theme` (`auto|tarde|noche`) lo fija. El servidor valida `theme` y que `nightFrom < nightTo` (`HH:MM`).
+- **Los colores de lienzo se leen al usarse**: `fx.js` llama a `readColors()` al empezar cada transición, y `noel.js` lee los tokens en cada cuadro. Si agregas un lienzo, no guardes `--ground` al crearlo.
+- **Un color nuevo de la paleta** entra en gama sRGB y pasa `test/palette.test.js` (tinta 7:1 sobre el fondo en todo el recorrido, fila invertida 7:1, línea fuerte 3:1). El fondo siempre oscuro: la tarde se proyecta con luz.
+- El croma del fondo de tarde (0.054) es lo máximo que cabe en sRGB a esa claridad; más y el navegador lo recorta a su manera.
+
 ### Sonido
 
 - Dos canales independientes (música y efectos), apagados por defecto; el navegador exige un gesto. `/control` solo permite o silencia cada canal.
@@ -104,7 +113,7 @@ test/         draw, store, server, score y skits (node:test)
 
 ## Diseño en tres líneas
 
-Negro cacao, texto blanco, dos voces pixel (Press Start 2P para lo que se juega, VT323 para lo que se lee, solo peso 400). Cero sombras, degradados, radios, vidrio, kickers ni iconos Unicode; pasos (`steps()`) en lugar de curvas, salvo la ruleta. El ámbar significa "esto cambió"; la terracota es solo de sprites (igual que el oro, el morado de Thanos y el rojo de objeto de los sucesos); el rojo y el verde de Navidad son solo decoración; verde y rojo de estado, solo para estado. Todo está explicado en `DESIGN.md`: léelo antes de cambiar un color, una fuente o una animación.
+Negro cacao en lo básico (verde pino de tarde y vino de noche con Navidad, ver arriba), texto blanco, dos voces pixel (Press Start 2P para lo que se juega, VT323 para lo que se lee, solo peso 400). Cero sombras, degradados, radios, vidrio, kickers ni iconos Unicode; pasos (`steps()`) en lugar de curvas, salvo la ruleta. El ámbar significa "esto cambió"; la terracota es solo de sprites (igual que el oro, el morado de Thanos y el rojo de objeto de los sucesos); el rojo y el verde de Navidad son solo decoración; verde y rojo de estado, solo para estado. Todo está explicado en `DESIGN.md`: léelo antes de cambiar un color, una fuente o una animación.
 
 Cosas que muerden:
 
@@ -118,7 +127,7 @@ Cosas que muerden:
 
 - **Siempre:** `npm test`, el detector de impeccable (`[]`) y cero errores en la consola.
 - **Visual:** Playwright ya está instalado (no lo reinstales). Mira `/pantalla` a 1920×1080 y 1280×1024 (y 1280×720), `/control` también a 390 px sin desbordar. Captura a 2× si alguien lo va a ver.
-- **Parámetros de ensayo de `/pantalla`:** `?fx=<polvo|escalera|lluvia|volcado|barras|consola|tubo|dvd>`, `?gag=<letra|explota|glitch|pelea|regalo|ventisca|copa|fuerzitas|zancudo|meet|thanos|noel|clase>` (`noel` solo sale sola con la Navidad, pero `?gag=noel` la fuerza), `?noel=0|1`, `?mascot=now`, `?duel=...`, `?motion=full` (ignora el movimiento reducido), `?preview=1`.
+- **Parámetros de ensayo de `/pantalla`:** `?fx=<polvo|escalera|lluvia|volcado|barras|consola|tubo|dvd>`, `?gag=<letra|explota|glitch|pelea|regalo|ventisca|copa|fuerzitas|zancudo|meet|thanos|noel|clase>` (`noel` solo sale sola con la Navidad, pero `?gag=noel` la fuerza), `?noel=0|1`, `?theme=<tarde|noche|auto|0 a 1>`, `?mascot=now`, `?duel=...`, `?motion=full` (ignora el movimiento reducido), `?preview=1`.
 - **Mandar órdenes sin tocar `/control`:** `POST /control/login` con `password=...` devuelve la cookie; abre `ws://.../ws?role=control` con esa cookie y un `origin` igual al del servidor; cada orden es `{type:'cmd', id, name, payload}` y la respuesta es `{type:'ack', id, ...}`. Un script con `ws` no termina solo: acaba con `process.exit(0)`.
 - **Audio:** un agente no puede escucharlo. Se mide (un `AnalyserNode` colgado del compresor, contar osciladores) y se avisa en la entrega de que no se auditó.
 

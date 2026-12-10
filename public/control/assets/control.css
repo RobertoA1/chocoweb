@@ -467,3 +467,11 @@ input[type="radio"] {
 .music-btn { width: 100%; justify-content: flex-start; }
 .music-btn + .music-btn { margin-top: 0.5rem; }
 .music-btn[aria-pressed="false"] { color: var(--changed); border-color: var(--changed); }
+
+/* Color de la pantalla: tres opciones en fila; la elegida se invierte como la fila actual. */
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg .btn { padding-inline: 0.5rem; }
+.seg .btn + .btn { margin-left: -1px; }
+.seg .btn[aria-pressed="true"] { background: var(--cursor); border-color: var(--cursor); color: var(--on-cursor); }
+.seg .btn[aria-pressed="true"]:hover:not(:disabled) { background: oklch(88% 0.004 85); border-color: oklch(88% 0.004 85); }
+.time-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.75rem; }

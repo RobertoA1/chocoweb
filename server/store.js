@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { SCENES, MAX_SLOTS, DUEL_KINDS, slotsOf } from '../public/js/shared.js';
+import { THEMES, DEFAULT_FROM, DEFAULT_TO, toMinutes } from '../public/js/palette.js';
 import { DrawError, pickGame, pickDraw, DUEL_CHANCE, secureRng } from './draw.js';
 
 export class CmdError extends Error {}
@@ -18,6 +19,19 @@ const int = (v, min, max, fallback) => {
   return Math.min(max, Math.max(min, n));
 };
 const bool = (v) => v === true;
+
+// `theme` y las horas mandan los colores navideños de /pantalla (ver public/js/palette.js).
+const SETTING_DEFAULTS = {
+  avoidRepeatGames: true,
+  avoidRepeatPlayers: false,
+  music: true,
+  sfx: true,
+  noel: true,
+  surprises: true,
+  theme: 'auto',
+  nightFrom: DEFAULT_FROM,
+  nightTo: DEFAULT_TO,
+};
 
 function seedState(now = Date.now()) {
   // Mañana a las 09:00 en Lima (UTC-5).
@@ -57,7 +71,7 @@ function seedState(now = Date.now()) {
       { id: 4, name: 'Pictionary de tecnología', mode: 'teams', players: 6, teams: 3, perTeam: 2, points: 2, played: false },
       { id: 5, name: 'Preguntas de redes', mode: 'ffa', players: 3, teams: 2, perTeam: 2, points: 3, played: false },
     ],
-    settings: { avoidRepeatGames: true, avoidRepeatPlayers: false, music: true, sfx: true, noel: true, surprises: true, duels: true },
+    settings: { ...SETTING_DEFAULTS, duels: true },
     draw: null,
     leaderboard: { top: 10 },
     prizes: [],
@@ -91,7 +105,14 @@ export class Store extends EventEmitter {
     s.rev ||= 0;
     s.log ||= [];
     s.prizes ||= [];
-    s.settings = { avoidRepeatGames: true, avoidRepeatPlayers: false, music: true, sfx: true, noel: true, surprises: true, ...s.settings };
+    s.settings = { ...SETTING_DEFAULTS, ...s.settings };
+    if (!THEMES.includes(s.settings.theme)) s.settings.theme = SETTING_DEFAULTS.theme;
+    const from = toMinutes(s.settings.nightFrom);
+    const to = toMinutes(s.settings.nightTo);
+    if (from === null || to === null || from >= to) {
+      s.settings.nightFrom = DEFAULT_FROM;
+      s.settings.nightTo = DEFAULT_TO;
+    }
     s.leaderboard ||= { top: 10 };
     if (!SCENES.includes(s.scene)) s.scene = 'contador';
   }
@@ -324,6 +345,18 @@ const COMMANDS = {
     if (p.noel !== undefined) s.noel = bool(p.noel);
     if (p.surprises !== undefined) s.surprises = bool(p.surprises);
     if (p.duels !== undefined) s.duels = bool(p.duels);
+    if (p.theme !== undefined) {
+      if (!THEMES.includes(p.theme)) throw new CmdError('El tema debe ser auto, tarde o noche.');
+      s.theme = p.theme;
+    }
+    if (p.nightFrom !== undefined || p.nightTo !== undefined) {
+      const from = p.nightFrom ?? s.nightFrom;
+      const to = p.nightTo ?? s.nightTo;
+      if (toMinutes(from) === null || toMinutes(to) === null) throw new CmdError('Las horas de la noche van como HH:MM (por ejemplo 18:00).');
+      if (!(toMinutes(from) < toMinutes(to))) throw new CmdError('La noche debe empezar antes de la hora en que queda cerrada.');
+      s.nightFrom = from;
+      s.nightTo = to;
+    }
   },
 
   // Paso 1: sale la ruleta del juego.

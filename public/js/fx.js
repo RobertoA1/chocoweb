@@ -50,13 +50,23 @@ const weighted = (list) => {
 export function createTransitions({ stage, host, canvas, boot, preview = false, hooks = {} }) {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-  const css = getComputedStyle(document.documentElement);
-  const color = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
-  const GROUND = color('--ground', '#0d0907');
-  const INK = color('--ink', '#fbfaf6');
-  const INK3 = color('--ink-3', '#a8a39c');
-  const LINE = color('--line', '#3a342f');
-  const AMBER = color('--changed', '#f2b84b');
+  // Los colores se leen de los tokens al empezar cada transición: en Navidad el fondo cambia de la tarde
+  // a la noche (public/js/palette.js) y el lienzo tiene que cubrir con el fondo de ese momento.
+  let GROUND;
+  let INK;
+  let INK3;
+  let LINE;
+  let AMBER;
+  function readColors() {
+    const css = getComputedStyle(document.documentElement);
+    const color = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+    GROUND = color('--ground', '#0d0907');
+    INK = color('--ink', '#fbfaf6');
+    INK3 = color('--ink-3', '#a8a39c');
+    LINE = color('--line', '#3a342f');
+    AMBER = color('--changed', '#f2b84b');
+  }
+  readColors();
 
   let last = null;
 
@@ -349,6 +359,7 @@ export function createTransitions({ stage, host, canvas, boot, preview = false, 
     names: EFFECTS.map((e) => e.id),
     // swap: función que cambia la escena; name: nombre de la escena que viene, para el texto de consola.
     async run(swap, name, forced) {
+      readColors();
       let pool = EFFECTS.filter((e) => e.id !== last);
       // Los efectos largos se saltan ante el sorteo (donde la escena nueva importa ya) y en la vista previa.
       if (name === 'sorteo' || preview) pool = pool.filter((e) => !e.long);

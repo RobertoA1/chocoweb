@@ -108,6 +108,15 @@ function renderRemote() {
   const sb = $('#surprises');
   sb.setAttribute('aria-pressed', String(state.settings.surprises));
   sb.textContent = state.settings.surprises ? 'Sorpresas: activadas' : 'Sorpresas: apagadas';
+  for (const b of document.querySelectorAll('[data-act="theme"]')) b.setAttribute('aria-pressed', String(state.settings.theme === b.dataset.theme));
+  for (const input of document.querySelectorAll('[data-night]')) {
+    if (document.activeElement !== input) input.value = state.settings[input.dataset.night];
+  }
+  $('#theme-note').textContent = !state.settings.noel
+    ? 'Navidad está apagada: la pantalla usa el negro cacao y estos ajustes esperan.'
+    : state.settings.theme === 'auto'
+      ? 'Auto: verde pino de tarde, vino de noche, con un cambio gradual entre las dos horas. Tarde y Noche lo fijan para toda la sala.'
+      : `Fijado en ${state.settings.theme} para toda la sala. Auto vuelve a seguir la hora.`;
 }
 
 function renderTabs() {
@@ -496,6 +505,7 @@ document.addEventListener('click', async (e) => {
     case 'music': return void (await run('settings.set', { music: !state.settings.music }, state.settings.music ? 'Música en silencio en la sala.' : 'Música permitida en la sala.'));
     case 'noel': return void (await run('settings.set', { noel: !state.settings.noel }, state.settings.noel ? 'Navidad apagada.' : 'Navidad activada.'));
     case 'surprises': return void (await run('settings.set', { surprises: !state.settings.surprises }, state.settings.surprises ? 'Sorpresas apagadas.' : 'Sorpresas activadas.'));
+    case 'theme': return void (await run('settings.set', { theme: b.dataset.theme }, `Color de la pantalla: ${b.textContent.toLowerCase()}.`));
     case 'sfx': return void (await run('settings.set', { sfx: !state.settings.sfx }, state.settings.sfx ? 'Efectos en silencio en la sala.' : 'Efectos permitidos en la sala.'));
     case 'undo': return void (await run('points.undo', {}, 'Movimiento deshecho.'));
     case 'reset-points': return void (await run('leaderboard.reset', {}, 'Puntajes reiniciados.'));
@@ -535,6 +545,7 @@ document.addEventListener('change', (e) => {
   if (t.matches('[data-pick="game"]')) ui.gameSel = t.value;
   else if (t.matches('[data-pick="duel"]')) ui.duelSel = t.value;
   else if (t.matches('[data-top]')) run('leaderboard.set', { top: Number(t.value) }, 'Posiciones en pantalla actualizadas.');
+  else if (t.matches('[data-night]')) run('settings.set', { [t.dataset.night]: t.value }, 'Horas de la noche guardadas.').then((ok) => ok || renderRemote());
   else if (t.matches('[data-setting]')) run('settings.set', { [t.dataset.setting]: t.checked });
   else if (t.matches('[data-present]')) run('participants.present', { id: Number(t.dataset.present), present: t.checked });
   else if (t.matches('[data-mode-select]')) t.closest('.erow').dataset.mode = t.value;

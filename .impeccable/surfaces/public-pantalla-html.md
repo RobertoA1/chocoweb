@@ -64,6 +64,17 @@ FINISH: "unreviewed and undocumented is unfinished; this build ends with the fin
 - Transición `dvd`: Burpy (babosa de fuego de Bajoterra, en lugar del logo del reproductor) rebota por un escenario negro, cambia de color en cada pared y termina siempre en una esquina (cálculo en `bounce.js`); suena un jingle de logro de 8 bits, aparece «LOGRO DESBLOQUEADO» y recién entonces cambia la escena. 7 a 8 s, peso 0.6, nunca antes del Sorteo ni en la vista previa. `?fx=dvd` la fuerza.
 - Sonido: `fx.skit(<nombre>)` cubre los momentos de los sucesos; `fx.corner()` y `fx.bounce(n)` son de la transición. Medidos con un analizador (ningún pico pasa de 0.37, el jingle de esquina y la fanfarria de la copa rondan 0.04 de RMS); no se han escuchado.
 
+## Ronda 8 (pedida por el usuario)
+
+Pedido: «los colores principales sean los de navidad. Pero que sean oscuros» porque se proyecta con luz de media tarde y un color claro no se aprecia; «cambiemos el negro por algo más navideño característico»; y «conforme la noche va avanzando, el color vaya cambiando a algo que se vea en la noche. Esto podría forzarse desde /control».
+
+- De tarde, verde pino oscuro (`oklch(23% 0.054 158)`); de noche, vino (`oklch(25% 0.09 22)`), más claro y más saturado porque de noche manda el proyector. Entre los dos, mezcla en OKLab: a mitad de camino sale un marrón chocolate apagado, no un verde mostaza.
+- Solo reemplaza `--ground`, `--raise`, `--raise-2`, `--line`, `--line-strong`, `--ink-2`, `--ink-3` y los dos tokens de la fila invertida (`--on-cursor`, `--on-cursor-2`). La tinta blanca, el ámbar, la terracota, el oro, el morado, los rojos y verdes decorativos y los de estado no cambian. Se mide que cada tinta pase 7:1 en todo el recorrido.
+- Va atado a «Navidad» (si está apagada, vuelve el negro cacao) y vive solo en `/pantalla`; `/control` y el login siguen en cacao y su vista previa muestra la pantalla con su color. Decisión mía, avisada en la entrega: el pedido dice «los colores principales», y el interruptor de Navidad es la salida si se quiere el negro de antes.
+- `/control > Color de la pantalla`: `Auto` (sigue la hora, por defecto 17:30 a 19:30 en la zona del evento, noche hasta las 05:00), `Tarde`, `Noche`, y las dos horas editables. Ajustes de sala persistentes: `theme`, `nightFrom`, `nightTo`.
+- Forzar un momento distinto cambia el color en 8 pasos de 110 ms; con movimiento reducido o en la vista previa, de una vez. `?theme=tarde|noche|auto|<0 a 1>` ensaya sin tocar `/control`.
+- Las transiciones (`fx.js`) leen los colores al empezar cada una, para cubrir con el fondo del momento.
+
 ## Open decisions
 
 - Contenido de "Premios Sistemas": lo define el usuario más adelante. La escena existe con estado vacío honesto.
