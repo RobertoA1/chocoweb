@@ -23,9 +23,77 @@ html.is-preview .duel {
   display: none;
 }
 .duel-body,
+.duel-cam,
 .duel-arena {
   position: absolute;
   inset: 0;
+}
+/* La cámara: se acerca en pasos mientras los dos se miran (ver stare() en duels.js). */
+.duel-cam { transform-origin: 50% 76%; }
+.duel-body.is-title .duel-cam { visibility: hidden; }
+.duel-cam.is-in { animation: duel-in 420ms steps(4, end) both; }
+/* Hasta que entran en escena no se ven. */
+.df:not(.is-in) { opacity: 0; }
+
+/* El marco que late durante el cara a cara, al ritmo del latido de la música (--beat). */
+.duel-pulse {
+  position: absolute;
+  inset: calc(var(--u) * 1.2);
+  border: calc(var(--u) * 0.6) solid var(--line);
+  animation: duel-beat var(--beat, 900ms) steps(1, end) infinite;
+}
+.duel-pulse[hidden] { display: none; }
+@keyframes duel-beat {
+  0% { border-color: var(--ink); }
+  10% { border-color: var(--line-strong); }
+  20% { border-color: var(--ink-2); }
+  32% { border-color: var(--line); }
+  100% { border-color: var(--line); }
+}
+
+/* El cartel del empate: cae sobre la pantalla vacía antes de que entren los dos. */
+.duel-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 3);
+  text-align: center;
+}
+.duel-title[hidden] { display: none; }
+.duel-title i {
+  display: block;
+  width: calc(100% - var(--u) * 14);
+  height: 1px;
+  background: var(--line-strong);
+}
+.duel-title b {
+  font-family: var(--font-game);
+  font-weight: 400;
+  font-size: calc(var(--u) * 16);
+  line-height: 1;
+  color: var(--ink);
+  animation: title-slam 420ms steps(4, end) both;
+}
+.duel-title span {
+  font-size: calc(var(--u) * 8);
+  line-height: 1;
+  color: var(--ink-2);
+  animation: title-type 700ms steps(20, end) 450ms both;
+}
+.duel-title small {
+  font-size: calc(var(--u) * 4.4);
+  color: var(--ink-3);
+}
+@keyframes title-slam {
+  from { transform: scale(3.2); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes title-type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 
 .side-a { --side: var(--ink); }
@@ -221,6 +289,10 @@ html.is-preview .duel {
 }
 .duel-call[hidden] { display: none; }
 .duel-call.is-amber { color: var(--changed); }
+.duel-call.is-big {
+  top: calc(var(--u) * 16);
+  font-size: calc(var(--u) * 12.8);
+}
 .duel-vs {
   position: absolute;
   left: 0;

@@ -23,16 +23,20 @@ export const MAX_SLOTS = 16;
 // Desempates. A veces dos candidatos se quedan con un solo cupo y lo deciden en un duelo a pantalla completa.
 // El servidor elige quién gana y qué duelo toca; /pantalla solo lo anima. `ms` es lo que dura el duelo entero
 // (entrada y salida incluidas), igual en todas las pantallas para que sigan sincronizadas.
+// Cada duelo es un arranque dramático (DUEL.lead: cartel de empate, presentación, cara a cara con el latido) y el guion
+// de la pelea. ms es todo el duelo, con las dos cortinas; beat es el latido del cara a cara, en ms.
+const LEAD = 2600;
 export const DUELS = {
-  vaqueros: { label: 'Vaqueros', ms: 9500 },
-  samurai: { label: 'Samurái', ms: 9500 },
-  tanques: { label: 'Tanques', ms: 10000 },
-  magos: { label: 'Magos', ms: 10000 },
-  nieve: { label: 'Bolas de nieve', ms: 10000 },
-  sumo: { label: 'Sumo', ms: 9500 },
+  vaqueros: { label: 'Vaqueros', ms: 9500 + LEAD, beat: 900 },
+  samurai: { label: 'Samurái', ms: 10000 + LEAD, beat: 1100 },
+  tanques: { label: 'Tanques', ms: 10000 + LEAD, beat: 650 },
+  magos: { label: 'Magos', ms: 10000 + LEAD, beat: 800 },
+  nieve: { label: 'Bolas de nieve', ms: 10000 + LEAD, beat: 600 },
+  sumo: { label: 'Sumo', ms: 10000 + LEAD, beat: 860 },
 };
 export const DUEL_KINDS = Object.keys(DUELS);
 export const DUEL = {
+  lead: LEAD, // lo que se agrega al guion de cada duelo para el arranque dramático
   chance: 0.1, // probabilidad de que un sorteo de jugadores traiga un desempate
   beat: 1400, // cuánto se ve la ruleta atascada entre los dos nombres antes del duelo
   respin: 1800, // la ruleta vuelve a girar y se queda en el ganador

@@ -5,15 +5,17 @@
 // tiempos fijos (ctx.at(ms)), así que todas las pantallas del salón llegan al mismo cuadro a la vez aunque
 // una se haya abierto después. Las pantallas no eligen nada: el ganador viene del servidor.
 //
-// Un duelo dura exactamente DUELS[kind].ms (ver shared.js): cortina de entrada, presentación, la pelea,
-// el cartel del ganador y cortina de salida.
+// Un duelo dura exactamente DUELS[kind].ms (ver shared.js): cortina de entrada, el arranque dramático (cartel
+// de empate, nombres, VS, y el cara a cara con la cámara acercándose y el marco latiendo), la pelea con su golpe
+// final congelado un instante, el cartel del ganador y cortina de salida. Cada duelo tiene su música en
+// duel-score.js, compuesta contra estos mismos tiempos.
 //
 // Los dibujos viven en duel-art.js.
 
 import { FIGHTERS, PIECES } from './duel-art.js';
 import { svgInner } from './sprites.js';
 import { burst, rand, unitPx } from './particles.js';
-import { DUELS } from './shared.js';
+import { DUEL, DUELS } from './shared.js';
 
 const U = (n) => `calc(var(--u) * ${n})`;
 const T = (x, y = 0, extra = '') => `translate(${U(x)}, ${U(y)})${extra ? ` ${extra}` : ''}`;
@@ -162,6 +164,10 @@ function makeFighter(arena, kind, side, name, letter, x) {
 function makeContext(root, tie, kind, ctlRun) {
   const body = root.querySelector('.duel-body');
   const arena = root.querySelector('.duel-arena');
+  const cam = root.querySelector('.duel-cam');
+  const pulse = root.querySelector('.duel-pulse');
+  const lead = DUEL.lead; // el arranque dramático corre todos los tiempos del guion
+  let camAnim = null;
   const art = FIGHTERS[kind];
   const margin = { vaqueros: 34, samurai: 30, magos: 28, nieve: 30, sumo: 30, tanques: 12 }[kind];
   const [la, lb] = initials(tie.a.name, tie.b.name);
@@ -182,8 +188,14 @@ function makeContext(root, tie, kind, ctlRun) {
     kind,
     u: upx,
     sfx: (n) => ctlRun.sound?.fx.duel?.(n),
-    // Espera hasta `ms` desde que empezó el guion. Lanza ABORT si el duelo se canceló.
+    // Espera hasta `ms` del guion de la pelea (el arranque dramático ya está sumado). Lanza ABORT si se canceló.
     async at(ms) {
+      const wait = t0 + ms + lead - performance.now();
+      if (wait > 0) await ctlRun.wait(wait);
+      if (ctlRun.dead) throw ABORT;
+    },
+    // Lo mismo, pero contando desde que se destapa la pantalla (para el arranque dramático).
+    async raw(ms) {
       const wait = t0 + ms - performance.now();
       if (wait > 0) await ctlRun.wait(wait);
       if (ctlRun.dead) throw ABORT;
@@ -216,12 +228,51 @@ function makeContext(root, tie, kind, ctlRun) {
       const k = upx();
       return burst(root, x * k, y * k, { n, colors: ['p-ink2'], size: 1.2, power: 2.4, up: 1, gravity: -6, life: [700, 1100] });
     },
-    shake(ms = 280, amp = 1.2) {
+    shake(ms = 280, amp = 1.2, target = arena) {
       const frames = [];
       const n = Math.max(2, Math.round(ms / 45));
       for (let i = 0; i < n; i++) frames.push({ transform: T(rand(-amp, amp), rand(-amp, amp)), offset: i / n, easing: 'step-end' });
       frames.push({ transform: T(0, 0), offset: 1 });
-      arena.animate(frames, { duration: ms });
+      target.animate(frames, { duration: ms });
+    },
+    // Congela todo un instante (los golpes importantes): lo que ya está en movimiento se detiene y sigue.
+    hitstop(ms = 150) {
+      const frozen = root.getAnimations({ subtree: true }).filter((a) => a.playState !== 'finished' && a.playState !== 'idle' && !a.effect?.target?.closest?.('.duel-curtain, .duel-pulse'));
+      frozen.forEach((a) => a.pause());
+      ctlRun.wait(ms).then(
+        () => frozen.forEach((a) => a.playState === 'paused' && a.play()),
+        () => {},
+      );
+    },
+    // El golpe que decide el duelo: destello, sacudida, un instante congelado y una palabra grande.
+    // Se llama después de haber puesto en marcha lo que reacciona al golpe (así también queda congelado).
+    impact({ ms = 150, word = null } = {}) {
+      ctx.sfx('impact');
+      ctx.flash(320);
+      ctx.shake(560, 2.2);
+      ctx.hitstop(ms);
+      if (word) ctx.call(word, { ms: 1400, big: true });
+    },
+    // Cámara: se acerca en pasos mientras los dos se miran, y vuelve de golpe cuando empieza la pelea.
+    zoom(to, ms) {
+      camAnim?.cancel();
+      camAnim = cam.animate([{ transform: 'scale(1)' }, { transform: `scale(${to})` }], { duration: ms, easing: 'steps(12, end)', fill: 'forwards' });
+    },
+    unzoom() {
+      camAnim?.cancel();
+      camAnim = null;
+    },
+    // El cara a cara: el marco late (con el mismo ritmo que la música) y la cámara se acerca hasta `until`
+    // (tiempo del guion), cuando todo vuelve y empieza la pelea.
+    stare(until, zoomTo = 1.1) {
+      pulse.style.setProperty('--beat', `${DUELS[kind].beat}ms`);
+      pulse.hidden = false;
+      ctx.zoom(zoomTo, Math.max(300, t0 + until + lead - performance.now()));
+      ctx.go(async () => {
+        await ctx.at(until);
+        pulse.hidden = true;
+        ctx.unzoom();
+      });
     },
     flash(ms = 220) {
       const el = document.createElement('div');
@@ -230,10 +281,11 @@ function makeContext(root, tie, kind, ctlRun) {
       el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'steps(3, end)', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
     },
     // Letrero grande al centro de arriba.
-    call(text, { ms = 1200, amber = false } = {}) {
+    call(text, { ms = 1200, amber = false, big = false } = {}) {
       const el = body.querySelector('.duel-call');
       el.textContent = text;
       el.classList.toggle('is-amber', amber);
+      el.classList.toggle('is-big', big);
       el.hidden = false;
       el.getAnimations().forEach((a) => a.cancel());
       el.animate([{ transform: 'scale(1.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, easing: 'steps(4, end)' });
@@ -256,19 +308,30 @@ function makeContext(root, tie, kind, ctlRun) {
     },
   };
 
-  // Presentación común (0 a 1500 ms): placas de nombres abajo, VS al centro.
+  // El arranque dramático (0 a 3400 ms, y la pelea sigue a los 1500 + DUEL.lead): cae el cartel de EMPATE sobre la
+  // pantalla vacía, entran los dos con sus nombres y el VS golpea.
   ctx.intro = async () => {
+    const title = body.querySelector('.duel-title');
     const plates = body.querySelector('.duel-plates');
+    const vs = body.querySelector('.duel-vs');
+    body.classList.add('is-title');
+    title.hidden = false;
+    ctx.sfx('slam');
+    ctx.shake(460, 1.8, title);
+    ctx.flash(180);
+    await ctx.raw(1500);
+    title.hidden = true;
+    body.classList.remove('is-title');
+    cam.classList.add('is-in');
     plates.hidden = false;
     A.el.classList.add('is-in');
     B.el.classList.add('is-in');
     ctx.sfx('plate');
-    await ctx.at(550);
-    const vs = body.querySelector('.duel-vs');
+    await ctx.raw(2400);
     vs.hidden = false;
     ctx.sfx('vs');
-    ctx.shake(240, 1);
-    await ctx.at(1500);
+    ctx.shake(380, 1.8);
+    await ctx.raw(3400);
     vs.hidden = true;
   };
 
@@ -278,6 +341,7 @@ function makeContext(root, tie, kind, ctlRun) {
     win.querySelector('b').textContent = firstName(W.name).toLocaleUpperCase('es');
     win.querySelector('b').classList.toggle('is-long', firstName(W.name).length > 9);
     win.querySelector('span').textContent = W.name;
+    body.querySelector('.duel-call').hidden = true; // la palabra del golpe cede el sitio al ganador
     win.hidden = false;
     W.tagWin();
     L.tagOff();
@@ -311,6 +375,7 @@ const SCRIPTS = {
       await ctx.arc(weed, -30, GROUND - 8 * 1.8, 3200, 8, 40);
     });
     await ctx.intro();
+    ctx.stare(4700, 1.16);
 
     await ctx.at(1700);
     ctx.call('¿LISTOS?', { ms: 1300 });
@@ -349,14 +414,14 @@ const SCRIPTS = {
     });
 
     await ctx.at(5330);
-    ctx.sfx('hit');
     ctx.burst(lc.x, lc.y, { n: 14, power: 12, size: 1.5 });
-    ctx.shake(220, 1.4);
     L.pose('idle'); // suelta el arma
     L.blink(2, 60);
     L.hatFly();
     ctx.go(() => L.glide(L.x + (L.side === 'a' ? -7 : 7), L.y, 360, 4));
-    await L.tumble(-90, 440);
+    const fell = L.tumble(-90, 440);
+    ctx.impact({ word: '¡BANG!' });
+    await fell;
     L.tagOff();
     await ctx.at(5800);
     W.pose('idle');
@@ -377,6 +442,7 @@ const SCRIPTS = {
       p.el.animate([{ transform: T(p.x, -4) }, { transform: T(p.x + rand(-28, 28), GROUND + 6) }], { duration: rand(4200, 7200), delay: rand(0, 4000), easing: 'steps(18, end)', iterations: Infinity });
     }
     await ctx.intro();
+    ctx.stare(4300, 1.16);
 
     await ctx.at(1700);
     ctx.call('...', { ms: 2500 });
@@ -423,17 +489,16 @@ const SCRIPTS = {
     L.el.append(half1, half2);
     L.tagOff();
     cut.remove();
-    ctx.sfx('hit');
     ctx.burst(lc.x, lc.y, { n: 18, power: 14, size: 1.5 });
-    ctx.shake(240, 1.3);
     half1.animate([{ transform: 'translate(0, 0) rotate(0deg)' }, { transform: `translate(${U(-6)}, ${U(-4)}) rotate(-8deg)` }], { duration: 400, easing: 'steps(3, end)', fill: 'forwards' });
     half2.animate([{ transform: 'translate(0, 0) rotate(0deg)' }, { transform: `translate(${U(6)}, ${U(4)}) rotate(8deg)` }], { duration: 400, easing: 'steps(3, end)', fill: 'forwards' });
-    await ctx.at(6200);
+    ctx.impact({ word: '¡CORTE!' });
+    await ctx.at(6800);
     await ctx.finish();
-    await ctx.at(6700);
+    await ctx.at(7300);
     W.pose('idle');
     ctx.sfx('sheath');
-    await ctx.at(8100);
+    await ctx.at(8600);
   },
 
   // Artillería de costado: el primer tiro se queda corto, el del rival pasa de largo y el tercero da en el blanco.
@@ -450,6 +515,7 @@ const SCRIPTS = {
       bricks.push(b);
     }
     await ctx.intro();
+    ctx.stare(1700, 1.05);
 
     const dir = (f) => (f.side === 'a' ? 1 : -1);
     await ctx.at(1700);
@@ -499,13 +565,11 @@ const SCRIPTS = {
     const target = L.chest();
     ctx.go(() =>
       fire(W, target.x, target.y, 640, 30, async () => {
-        ctx.sfx('boom');
-        ctx.flash(160);
-        ctx.shake(420, 2);
         ctx.burst(target.x, target.y, { n: 36, colors: ['p-ink', 'p-ink2', SIDE_COLORS[L.side], 'p-amber'], power: 18, gravity: 12, size: 1.8 });
         L.tagOff();
         L.blink(3, 50);
-        await ctx.wait(220);
+        ctx.impact({ word: '¡DIRECTO!' });
+        await ctx.wait(370);
         // Queda un casco humeante.
         const wreck = FIGHTERS.tanques.poses.flat.slice(3).map((r) => r.replace(/[SWL]/g, 'D'));
         const bodyEl = L.el.querySelector('.df-body');
@@ -528,6 +592,7 @@ const SCRIPTS = {
     const { A, B, W, L } = ctx;
     ctx.ground();
     await ctx.intro();
+    ctx.stare(2500, 1.08);
 
     await ctx.at(1800);
     ctx.call('¡CONJURAN!', { ms: 900 });
@@ -571,17 +636,16 @@ const SCRIPTS = {
     // El ganador remata: su rayo llega hasta el rival.
     await ctx.at(5900);
     setOrb(L.side === 'b' ? bTip : aTip);
-    ctx.sfx('boom');
-    ctx.flash(180);
     const lc = L.chest();
     ctx.burst(lc.x, lc.y, { n: 32, colors: ['p-ink', 'p-ink2', SIDE_COLORS[L.side], 'p-amber'], power: 18, size: 1.7 });
-    ctx.shake(400, 1.8);
     orb.el.remove();
     (W.side === 'a' ? beamB : beamA).style.width = '0';
     L.blink(3, 50);
     L.hatFly();
     ctx.go(() => L.glide(L.x + (L.side === 'a' ? -3 : 3), L.y, 380, 4));
-    await L.tumble(-90, 420);
+    const fell = L.tumble(-90, 420);
+    ctx.impact({ word: '¡BOOM!' });
+    await fell;
     L.tagOff();
     await ctx.at(6400);
     (W.side === 'a' ? beamA : beamB).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'steps(3, end)', fill: 'forwards' });
@@ -605,6 +669,7 @@ const SCRIPTS = {
       p.el.animate([{ transform: T(p.x, -4) }, { transform: T(p.x + rand(-6, 6), GROUND + 2) }], { duration: rand(3500, 6500), delay: rand(0, 3500), easing: 'steps(20, end)', iterations: Infinity });
     }
     await ctx.intro();
+    ctx.stare(1800, 1.06);
 
     const throwBall = async (f, toX, toY, ms, lift, then) => {
       f.pose('wind');
@@ -640,12 +705,12 @@ const SCRIPTS = {
     ctx.go(() =>
       throwBall(W, head.x, L.y + 4 * S, 720, 30, () => {
         splat(head.x, L.y + 4 * S, 24);
-        ctx.shake(240, 1.3);
         L.blink(2, 60);
         L.hatFly();
         L.tagOff();
         ctx.go(() => L.glide(L.x + (L.side === 'a' ? -7 : 7), L.y, 340, 4));
         L.tumble(-90, 420);
+        ctx.impact({ ms: 120, word: '¡PLAF!' });
       }),
     );
     ctx.go(() => throwBall(L, W.x + W.w / 2, W.y - 36, 760, 40, () => ctx.sfx('whiff')));
@@ -670,6 +735,7 @@ const SCRIPTS = {
       bale.style.transform = T(x, GROUND - 3.2);
     }
     await ctx.intro();
+    ctx.stare(1700, 1.08);
 
     const CA = 66; // donde choca el luchador de la izquierda
     const CB = CA + 25.6; // y el de la derecha, un poco más allá
@@ -705,16 +771,16 @@ const SCRIPTS = {
     const outX = L.side === 'a' ? 22 : 140;
     ctx.go(() => W.glide(W.x + sign * 34, W.y, 520, 6));
     await L.glide(outX, L.y, 520, 6);
-    ctx.shake(300, 1.4);
     ctx.burst(L.x + L.w / 2, GROUND - 1, { n: 16, power: 10, gravity: 4, size: 1.4 });
     L.tagOff();
-    await L.tumble(-90, 420);
-    ctx.sfx('thud');
-    await ctx.at(6200);
+    const fell = L.tumble(-90, 420);
+    ctx.impact({ word: '¡FUERA!' });
+    await fell;
+    await ctx.at(6900);
     W.pose('idle');
     await ctx.finish();
     ctx.go(() => bounce(W, 3, 4));
-    await ctx.at(8100);
+    await ctx.at(8600);
   },
 };
 
@@ -724,7 +790,9 @@ function scaffold(tie, slotLabel, kind) {
   const [la, lb] = initials(tie.a.name, tie.b.name);
   return `<div class="duel-body">
     <div class="duel-hud"><span>desempate</span><span class="hud-slot">${slotLabel}</span><span class="hud-kind">${DUELS[kind].label.toLocaleLowerCase('es')}</span></div>
-    <div class="duel-arena"></div>
+    <div class="duel-cam"><div class="duel-arena"></div></div>
+    <div class="duel-pulse" hidden></div>
+    <div class="duel-title" hidden><i></i><b>EMPATE</b><span style="--n:${('duelo de ' + DUELS[kind].label.toLocaleLowerCase('es')).length}">duelo de ${DUELS[kind].label.toLocaleLowerCase('es')}</span><small>puesto ${slotLabel}</small><i></i></div>
     <p class="duel-call" hidden></p>
     <div class="duel-vs" hidden>VS</div>
     <div class="duel-plates" hidden>
@@ -752,6 +820,7 @@ export function createDuels({ root, sound }) {
   }
 
   function cleanup() {
+    sound?.duelStop?.();
     root.hidden = true;
     root.className = 'duel';
     root.innerHTML = '';
@@ -800,6 +869,7 @@ export function createDuels({ root, sound }) {
     root.hidden = false;
     try {
       sound?.fx.duel?.('curtain');
+      sound?.duelStart?.(kind);
       await curtain('cover');
       if (me.dead) return;
       root.classList.add('is-on');

@@ -28,6 +28,7 @@ import {
   startPlan,
   hz,
 } from './score.js';
+import { duelScore } from './duel-score.js';
 
 const CHANNELS = ['music', 'sfx'];
 const KEY = { music: 'chocoweb.music', sfx: 'chocoweb.sfx' };
@@ -46,6 +47,8 @@ let tone = null;
 let delay = null;
 let back = null; // retroalimentación del eco
 let lastRow = -1; // último clic de ruleta (ctx.currentTime), para espaciarlos
+let duelOut = null; // la música de un duelo no pasa por musicOut: la de fiesta se calla y esta suena entera
+let duelRun = null; // { bus, tone, until }: el duelo que está sonando
 let ducked = 'none'; // 'none' | 'spin' (giran las ruletas) | 'duel' (hay un duelo a pantalla completa)
 let scene = null; // la escena que se ve; en el sorteo suena la música de fiesta
 let timer = null;
@@ -99,7 +102,11 @@ function applyLevels() {
   if (!ctx) return;
   const t = ctx.currentTime;
   musicOut.gain.cancelScheduledValues(t);
-  musicOut.gain.setTargetAtTime(want.music && room.music ? DUCK[ducked][mode === 'party' ? 'party' : 'other'] : 0, t, 0.35);
+  // Mientras suena la música de un duelo, la de la sala se calla del todo.
+  const level = duelRun ? 0 : DUCK[ducked][mode === 'party' ? 'party' : 'other'];
+  musicOut.gain.setTargetAtTime(want.music && room.music ? level : 0, t, duelRun ? 0.12 : 0.35);
+  duelOut.gain.cancelScheduledValues(t);
+  duelOut.gain.setTargetAtTime(want.music && room.music ? 1 : 0, t, 0.08);
   sfxOut.gain.cancelScheduledValues(t);
   sfxOut.gain.setTargetAtTime(want.sfx && room.sfx ? 1 : 0, t, 0.08);
 }
@@ -124,13 +131,24 @@ function pulse(width) {
   return waves[key];
 }
 
-function note({ freq, at, dur, gain, bus, wave = 'triangle', width = 0.5, attack = 0.008, to = null }) {
+function note({ freq, at, dur, gain, bus, wave = 'triangle', width = 0.5, attack = 0.008, to = null, vib = null }) {
   const osc = ctx.createOscillator();
   const env = ctx.createGain();
   if (wave === 'pulse') osc.setPeriodicWave(pulse(width));
   else osc.type = wave;
   osc.frequency.setValueAtTime(freq, at);
   if (to) osc.frequency.exponentialRampToValueAtTime(to, at + dur);
+  if (vib) {
+    // vibrato: un oscilador lento que mueve la frecuencia (silbidos, flautas, coros)
+    const lfo = ctx.createOscillator();
+    const depth = ctx.createGain();
+    lfo.frequency.value = vib.rate;
+    depth.gain.setValueAtTime(0, at);
+    depth.gain.linearRampToValueAtTime(freq * vib.depth, at + Math.min(0.4, dur * 0.6));
+    lfo.connect(depth).connect(osc.frequency);
+    lfo.start(at);
+    lfo.stop(at + dur + 0.05);
+  }
   env.gain.setValueAtTime(0.0001, at);
   env.gain.linearRampToValueAtTime(gain, at + attack);
   env.gain.exponentialRampToValueAtTime(0.0001, at + dur);
@@ -179,6 +197,13 @@ function remainingAt(ahead = 0) {
 // ---------- música ----------
 
 function pumpMusic(now) {
+  if (duelRun) {
+    // Suena la música de un duelo: la de la sala espera y, al volver, empieza de nuevo desde su compás 1.
+    nextAt = 0;
+    step = 0;
+    mode = 'calm';
+    return;
+  }
   if (nextAt < now) nextAt = now + 0.06;
   while (nextAt < now + LOOK) {
     const rem = remainingAt(nextAt - now);
@@ -240,6 +265,9 @@ function build() {
   sfxOut = ctx.createGain();
   sfxOut.gain.value = 0;
   sfxOut.connect(limiter);
+  duelOut = ctx.createGain();
+  duelOut.gain.value = 0;
+  duelOut.connect(limiter);
 
   musicBus = ctx.createGain();
   musicBus.gain.value = 0.5;
@@ -325,8 +353,65 @@ async function unlock() {
   emit();
 }
 
+// ---------- música de un duelo ----------
+
+// Programa la partitura entera del duelo (ver duel-score.js) con el reloj del audio. Solo suena si el canal de
+// música está encendido; los efectos del duelo van aparte y no dependen de esto.
+function duelStart(kind) {
+  duelStop(true);
+  if (!ctx || !duelScore) return;
+  const score = duelScore(kind);
+  if (!score) return;
+  if (!musicLive()) return;
+  const t0 = ctx.currentTime + 0.05;
+  const bus = ctx.createGain();
+  bus.gain.value = 0.62;
+  const warm = ctx.createBiquadFilter();
+  warm.type = 'lowpass';
+  warm.frequency.value = 5200;
+  // Un eco corto para que los golpes y las campanas queden flotando.
+  const echo = ctx.createDelay(1);
+  echo.delayTime.value = 0.28;
+  const fb = ctx.createGain();
+  fb.gain.value = 0.22;
+  const dull = ctx.createBiquadFilter();
+  dull.type = 'lowpass';
+  dull.frequency.value = 1800;
+  bus.connect(warm);
+  warm.connect(duelOut);
+  warm.connect(echo);
+  echo.connect(dull).connect(fb).connect(echo);
+  dull.connect(duelOut);
+  for (const e of score.events) {
+    if (e.noise) noise({ ...e, at: t0 + e.at, bus });
+    else note({ ...e, at: t0 + e.at, bus });
+  }
+  // Se apaga con la cortina de salida.
+  bus.gain.setValueAtTime(0.62, t0 + score.seconds - 0.75);
+  bus.gain.linearRampToValueAtTime(0, t0 + score.seconds - 0.05);
+  duelRun = { bus, warm, echo, dull, fb, until: t0 + score.seconds };
+  applyLevels();
+}
+
+function duelStop(quick = false) {
+  if (!duelRun) return;
+  const run = duelRun;
+  duelRun = null;
+  if (ctx) {
+    const t = ctx.currentTime;
+    run.bus.gain.cancelScheduledValues(t);
+    run.bus.gain.setTargetAtTime(0, t, quick ? 0.02 : 0.08);
+    setTimeout(() => {
+      for (const n of [run.bus, run.warm, run.echo, run.dull, run.fb]) n.disconnect();
+    }, 1500);
+    applyLevels();
+  }
+}
+
 const sound = {
   status,
+  duelStart,
+  duelStop,
   onChange(fn) {
     listeners.add(fn);
     fn({ music: status('music'), sfx: status('sfx') });
@@ -470,6 +555,15 @@ const sound = {
         case 'plate': // entran los nombres
           tone(hz(64), 0, 0.09);
           tone(hz(71), 0.09, 0.14);
+          break;
+        case 'slam': // cae el cartel del empate
+          tone(120, 0, 0.5, 0.3, 'sine', 34);
+          noise({ at: t, dur: 0.4, gain: 0.18, bus: sfxBus, from: 2400, to: 160 });
+          break;
+        case 'impact': // el golpe que decide el duelo: un estallido y, enseguida, el congelado
+          tone(150, 0, 0.7, 0.34, 'sine', 30);
+          noise({ at: t, dur: 0.5, gain: 0.3, bus: sfxBus, from: 6000, to: 120 });
+          tone(hz(36), 0, 0.5, 0.12, 'square');
           break;
         case 'vs': // golpe de VS
           tone(180, 0, 0.3, 0.2, 'sine', 40);

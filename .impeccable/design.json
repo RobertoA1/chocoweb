@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T07:15:09Z",
+  "generatedAt": "2026-12-10T07:55:24Z",
   "title": "Design System: Chocoweb",
   "extensions": {
     "colorMeta": {
@@ -360,8 +360,8 @@
       },
       {
         "name": "duel",
-        "value": "9500 a 10000ms por duelo; cortina de 9 barras 350ms + 350ms",
-        "purpose": "Desempate a pantalla completa, seis variantes al azar (vaqueros, samurái, tanques, magos, bolas de nieve, sumo). Solo cuenta lo que el servidor ya decidió; se omite con movimiento reducido y en la vista previa."
+        "value": "11900 a 12600ms por duelo; cortina de 9 barras 350ms + 350ms",
+        "purpose": "Desempate a pantalla completa, seis variantes al azar. Arranque dramático de 3.4 s (cartel EMPATE, entran los dos, VS), cara a cara con cámara que se acerca en pasos y marco que late, impacto con destello congelado ~150 ms y palabra grande. Solo cuenta lo que el servidor ya decidió; se omite con movimiento reducido y en la vista previa."
       },
       {
         "name": "tie-respin",
@@ -377,6 +377,11 @@
         "name": "gags",
         "value": "cada 35 a 75 s en la escena del contador",
         "purpose": "Letra que se suelta, dígito que explota, glitch, regalo, ventisca o pelea Codex contra Claude."
+      },
+      {
+        "name": "duel-score",
+        "value": "programada entera al arrancar el duelo (12 a 13 s)",
+        "purpose": "Música dramática propia de cada duelo, compuesta contra su guion: barrido, golpe del cartel, motivo y latido, silencio antes de la señal, golpe, resolución al aparecer el ganador. Calla la música de la sala mientras suena."
       }
     ],
     "breakpoints": [
@@ -533,6 +538,11 @@
         "name": "The Music Priority Rule",
         "body": "Si coinciden, manda la cuenta final: tensa > fiesta > calma. La música baja mientras giran las ruletas y baja más durante un duelo.",
         "section": "motion"
+      },
+      {
+        "name": "The Duel Score Rule",
+        "body": "Cada duelo trae su propia música dramática, compuesta contra los tiempos de su guion y programada entera al arrancar: motivo y latido en el cara a cara, silencio justo antes de la señal, estallido y silencio en el impacto, y una frase que resuelve cuando aparece el ganador.",
+        "section": "motion"
       }
     ],
     "dos": [
@@ -545,7 +555,8 @@
       "Do probar cualquier escena nueva a 1920×1080 y a 1280×1024 antes de dársela al operador.",
       "Do mantener la mascota pequeña, en el pie y fuera de las transiciones y de las ruletas.",
       "Do que el servidor decida el ganador de un duelo y la animación solo lo cuente.",
-      "Do poner la inicial del nombre sobre la cabeza de cada luchador y mantener cada sprite legible a diez metros (24 píxeles de arte a 1.6u)."
+      "Do poner la inicial del nombre sobre la cabeza de cada luchador y mantener cada sprite legible a diez metros (24 píxeles de arte a 1.6u).",
+      "Do que el marco que late en el cara a cara siga el mismo ritmo que el latido de la música del duelo."
     ],
     "donts": [
       "Don't usar sombras, degradados, texto con degradado, vidrio ni radios mayores que 0.",
@@ -561,7 +572,8 @@
       "Don't usar la terracota fuera de los sprites (mascota y bando B de un duelo).",
       "Don't usar rojo o verde de Navidad para estado, datos o texto.",
       "Don't mostrar un duelo con el sorteo en curso, con movimiento reducido ni en la vista previa de /control.",
-      "Don't poner campanas, monedas ni destellos de casino en la música de fiesta."
+      "Don't poner campanas, monedas ni destellos de casino en la música de fiesta.",
+      "Don't dejar sonar la música de fiesta debajo de la de un duelo ni arrancar una nota nueva justo antes de la señal de un cara a cara."
     ]
   }
 }

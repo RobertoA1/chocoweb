@@ -210,8 +210,91 @@ test('los personajes de los duelos tienen el mismo tamaño en todas sus poses y 
 test('un duelo dura lo que dice shared.js y el sorteo termina cuando acaba el último giro', async () => {
   const { DUELS, DUEL, DUEL_KINDS, playersSettleMs, playersSpinMs } = await import('../public/js/shared.js');
   assert.deepEqual(DUEL_KINDS.sort(), ['magos', 'nieve', 'samurai', 'sumo', 'tanques', 'vaqueros']);
-  for (const k of DUEL_KINDS) assert.ok(DUELS[k].ms >= 8000 && DUELS[k].ms <= 12000 && DUELS[k].label, k);
+  for (const k of DUEL_KINDS) assert.ok(DUELS[k].ms >= 11000 && DUELS[k].ms <= 14000 && DUELS[k].label && DUELS[k].beat >= 500 && DUELS[k].beat <= 1200, k);
+  assert.equal(DUEL.lead, 2600);
   const players = Array.from({ length: 5 }, (_, i) => ({ slot: i }));
   assert.equal(playersSettleMs({ players, tie: null }), playersSpinMs(5));
   assert.equal(playersSettleMs({ players, tie: { duel: 'sumo' } }), playersSpinMs(5) + DUEL.beat + DUELS.sumo.ms + DUEL.respin);
+});
+
+// ---- música de los duelos ----
+
+test('cada duelo tiene su música, con los momentos clave en orden y dentro de lo que dura el duelo', async () => {
+  const { duelScore, duelCues, CUES } = await import('../public/js/duel-score.js');
+  const { DUELS, DUEL_KINDS } = await import('../public/js/shared.js');
+  assert.deepEqual(Object.keys(CUES).sort(), [...DUEL_KINDS].sort());
+  for (const k of DUEL_KINDS) {
+    const c = duelCues(k);
+    assert.equal(c.total, DUELS[k].ms / 1000);
+    assert.ok(c.title < c.plates && c.plates < c.vs && c.vs < c.stare && c.stare < c.pre[0], `${k}: el arranque va en orden`);
+    for (let i = 1; i < c.pre.length; i++) assert.ok(c.pre[i] > c.pre[i - 1]);
+    assert.ok(c.pre.at(-1) <= c.go + 1e-9 && c.go < c.hit && c.hit < c.win, `${k}: señal, golpe y ganador en orden`);
+    assert.ok(c.win < c.total - 1.4, `${k}: el ganador se ve al menos 0.7 s antes de la cortina de salida`);
+    assert.ok(Math.abs(c.beat - DUELS[k].beat / 1000) < 1e-9);
+  }
+  assert.equal(duelScore('no-existe'), null);
+});
+
+test('la música de un duelo son datos válidos, no se pasan de volumen y no se salen del duelo', async () => {
+  const { duelScore } = await import('../public/js/duel-score.js');
+  const { DUEL_KINDS } = await import('../public/js/shared.js');
+  for (const k of DUEL_KINDS) {
+    const { seconds, events } = duelScore(k);
+    assert.ok(events.length >= 60, `${k}: ${events.length} eventos`);
+    let prev = -1;
+    for (const e of events) {
+      assert.equal(e.bus, 'music');
+      assert.ok(e.at >= 0 && e.at >= prev && e.at < seconds - 0.7, `${k}: evento fuera de tiempo ${JSON.stringify(e)}`);
+      prev = e.at;
+      assert.ok(e.dur > 0 && e.dur <= 9 && e.gain > 0 && e.gain <= 0.4, `${k}: ${JSON.stringify(e)}`);
+      assert.ok(e.at + e.dur <= seconds + 0.5, `${k}: una nota se alarga más allá del duelo`);
+      if (e.noise) {
+        assert.ok(e.from > 0 && e.to > 0, JSON.stringify(e));
+      } else {
+        assert.ok(Number.isFinite(e.freq) && e.freq >= 20 && e.freq < 8000, `${k}: ${JSON.stringify(e)}`);
+        assert.ok(['sine', 'triangle', 'square', 'sawtooth', 'pulse'].includes(e.wave), JSON.stringify(e));
+        if (e.vib) assert.ok(e.vib.rate > 2 && e.vib.rate < 9 && e.vib.depth > 0 && e.vib.depth < 0.05);
+      }
+    }
+  }
+});
+
+test('la música dramática tiene silencio antes de la señal y congela el golpe, y el latido sigue al marco que pulsa', async () => {
+  const { duelScore } = await import('../public/js/duel-score.js');
+  // Vaqueros y samurái: un instante sin que arranque nada justo antes de la señal.
+  for (const k of ['vaqueros', 'samurai']) {
+    const { events, cues } = duelScore(k);
+    const gap = events.filter((e) => e.at > cues.go - 0.3 && e.at < cues.go - 0.02);
+    assert.equal(gap.length, 0, `${k}: sin notas nuevas antes de la señal`);
+  }
+  // Todos: después del golpe, un silencio antes de que empiece la resolución.
+  for (const k of ['vaqueros', 'samurai', 'tanques', 'magos', 'nieve', 'sumo']) {
+    const { events, cues } = duelScore(k);
+    const after = events.filter((e) => e.at > cues.hit + 0.03 && e.at < cues.hit + 0.3);
+    assert.equal(after.length, 0, `${k}: el golpe se queda solo un momento`);
+    const strike = events.filter((e) => Math.abs(e.at - cues.hit) < 0.02 && (e.wave === 'sine' || e.noise));
+    assert.ok(strike.length >= 4, `${k}: golpe con cuerpo`);
+  }
+  // El latido de vaqueros: pares de golpes graves (84→46) cada `beat` desde que empieza el cara a cara.
+  const { events, cues } = duelScore('vaqueros');
+  const beats = events.filter((e) => e.wave === 'sine' && e.freq === 84 && e.to === 46 && e.gain === 0.2);
+  assert.ok(beats.length >= 3);
+  assert.ok(Math.abs(beats[0].at - cues.stare) < 1e-9);
+  assert.ok(Math.abs(beats[1].at - beats[0].at - cues.beat) < 1e-9);
+});
+
+test('el volumen de la música de un duelo se queda lejos de saturar', async () => {
+  const { duelScore } = await import('../public/js/duel-score.js');
+  const { DUEL_KINDS } = await import('../public/js/shared.js');
+  for (const k of DUEL_KINDS) {
+    const { events } = duelScore(k);
+    // Suma de ganancias de lo que suena a la vez, medida cada 50 ms (el pico está en el impacto). Medido en el navegador con
+    // el bus a 0.62 y el limitador, 2.4 de suma da picos de 0.5 a 0.7, sin saturar.
+    let worst = 0;
+    for (let t = 0; t < 14; t += 0.05) {
+      const sum = events.filter((e) => e.at <= t && t < e.at + Math.min(e.dur, 0.35)).reduce((a, e) => a + e.gain, 0);
+      worst = Math.max(worst, sum);
+    }
+    assert.ok(worst < 2.4, `${k}: ${worst.toFixed(2)}`);
+  }
 });
