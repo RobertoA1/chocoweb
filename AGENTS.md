@@ -57,10 +57,16 @@ public/
   js/duel-score.js Partitura dramática de cada duelo (datos puros)
   js/duels.js      Los seis duelos: guiones animados
   js/duel-art.js   Luchadores y objetos de los duelos, en ASCII
-  js/mascot.js, sprites.js, events.js, noel.js, particles.js, socket.js, dom.js
+  js/mascot.js, sprites.js, noel.js, particles.js, socket.js, dom.js
+  js/events.js       Director de sucesos al azar del contador (letra, explota, glitch, pelea, regalo, ventisca y los siete largos)
+  js/skits.js        Los siete sucesos largos (copa, fuerzitas, zancudo, meet, thanos, noel, clase), un guion cada uno
+  js/stagehand.js    El tramoyista de un suceso: actores, objetos, esperas, limpieza (ABORT)
+  js/cast.js         Actores (Claude, Codex, profesora, Papá Noel) que caminan, saltan y llevan cosas
+  js/skit-art.js     Dibujos de los sucesos y de Berpi, en ASCII (datos puros)
+  js/bounce.js       El rebote de Berpi (transición `dvd`): cuentas puras que garantizan la esquina
   css/duel.css, base.css, login.css; fonts/ (Press Start 2P y VT323)
   control.html, control/assets/control.js y control.css   El panel de /control
-test/         draw, store, server y score (node:test)
+test/         draw, store, server, score y skits (node:test)
 ```
 
 ## Invariantes (no los rompas sin hablarlo)
@@ -82,6 +88,14 @@ test/         draw, store, server y score (node:test)
 - `ctx.impact()` se llama **después** de lanzar lo que reacciona al golpe: el congelado solo detiene las animaciones que ya están corriendo.
 - Ensayo sin sortear: `/pantalla?duel=<vaqueros|samurai|tanques|magos|nieve|sumo>&win=a|b&a=Ana&b=Beto`.
 
+### Sucesos largos y la transición `dvd`
+
+- Cada suceso largo es un guion en `skits.js` que recibe un tramoyista `S` (`stagehand.js`). **Nada de `setTimeout` ni `animate` sueltos:** usa `S.sleep`, `S.anim`, `S.bg`, `S.every`, los métodos de los actores y `S.add`/`S.prop`. Así `S.abort()` (cambio de escena, «Sorpresas» apagadas) lo corta todo y no queda ni un nodo en `.props`.
+- Los actores de un suceso miden 1.5u por píxel (`K` en `skits.js`); la multitud necesita 20 a 26u entre centros o los Claudes se funden en una barra naranja. Mira cada suceso en sus dos sentidos (`dir` es al azar).
+- Letras de color del arte en `skit-art.js`: `B` terracota, `I`/`W` blanco, `R`/`G` Navidad, `O`/`H`/`K` oro, `P` morado, `T` gris, `X` rojo de objeto. **`S`, `N`, `L`, `D` e `Y` son de `duel.css`** (se carga después y pisa): no las uses. `test/skits.test.js` lo comprueba.
+- Cada nombre que un guion pasa a `S.sfx()` debe existir en `fx.skit()` de `sound.js` (hay una prueba). Los destellos de pantalla completa no pasan de dos por segundo.
+- `dvd` (en `fx.js`) es la única transición larga: `bounce.js` calcula un recorrido que termina siempre en una esquina. Si tocas velocidades, duración o el tamaño del recuadro de Berpi (`LOGO` en `fx.js`: 24u×28u), corre `npm test` (comprueba esquina exacta, límites y rango de duración). Se salta cuando la escena que viene es `sorteo` y en la vista previa.
+
 ### Sonido
 
 - Dos canales independientes (música y efectos), apagados por defecto; el navegador exige un gesto. `/control` solo permite o silencia cada canal.
@@ -90,7 +104,7 @@ test/         draw, store, server y score (node:test)
 
 ## Diseño en tres líneas
 
-Negro cacao, texto blanco, dos voces pixel (Press Start 2P para lo que se juega, VT323 para lo que se lee, solo peso 400). Cero sombras, degradados, radios, vidrio, kickers ni iconos Unicode; pasos (`steps()`) en lugar de curvas, salvo la ruleta. El ámbar significa "esto cambió"; la terracota es solo de sprites; el rojo y el verde de Navidad son solo decoración; verde y rojo de estado, solo para estado. Todo está explicado en `DESIGN.md`: léelo antes de cambiar un color, una fuente o una animación.
+Negro cacao, texto blanco, dos voces pixel (Press Start 2P para lo que se juega, VT323 para lo que se lee, solo peso 400). Cero sombras, degradados, radios, vidrio, kickers ni iconos Unicode; pasos (`steps()`) en lugar de curvas, salvo la ruleta. El ámbar significa "esto cambió"; la terracota es solo de sprites (igual que el oro, el morado de Thanos y el rojo de objeto de los sucesos); el rojo y el verde de Navidad son solo decoración; verde y rojo de estado, solo para estado. Todo está explicado en `DESIGN.md`: léelo antes de cambiar un color, una fuente o una animación.
 
 Cosas que muerden:
 
@@ -104,7 +118,7 @@ Cosas que muerden:
 
 - **Siempre:** `npm test`, el detector de impeccable (`[]`) y cero errores en la consola.
 - **Visual:** Playwright ya está instalado (no lo reinstales). Mira `/pantalla` a 1920×1080 y 1280×1024 (y 1280×720), `/control` también a 390 px sin desbordar. Captura a 2× si alguien lo va a ver.
-- **Parámetros de ensayo de `/pantalla`:** `?fx=<transición>`, `?gag=<letra|explota|glitch|pelea|regalo|ventisca>`, `?noel=0|1`, `?mascot=now`, `?duel=...`, `?motion=full` (ignora el movimiento reducido), `?preview=1`.
+- **Parámetros de ensayo de `/pantalla`:** `?fx=<polvo|escalera|lluvia|volcado|barras|consola|tubo|dvd>`, `?gag=<letra|explota|glitch|pelea|regalo|ventisca|copa|fuerzitas|zancudo|meet|thanos|noel|clase>` (`noel` solo sale sola con la Navidad, pero `?gag=noel` la fuerza), `?noel=0|1`, `?mascot=now`, `?duel=...`, `?motion=full` (ignora el movimiento reducido), `?preview=1`.
 - **Mandar órdenes sin tocar `/control`:** `POST /control/login` con `password=...` devuelve la cookie; abre `ws://.../ws?role=control` con esa cookie y un `origin` igual al del servidor; cada orden es `{type:'cmd', id, name, payload}` y la respuesta es `{type:'ack', id, ...}`. Un script con `ws` no termina solo: acaba con `process.exit(0)`.
 - **Audio:** un agente no puede escucharlo. Se mide (un `AnalyserNode` colgado del compresor, contar osciladores) y se avisa en la entrega de que no se auditó.
 

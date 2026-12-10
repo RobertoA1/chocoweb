@@ -3,12 +3,18 @@
 // momento, la mascota de Codex le pega a la de Claude. En modo Navidad también cae un regalo que se abre y
 // a veces nieva fuerte.
 //
+// Además hay siete sucesos largos con varios personajes (skits.js): la copa «Marcelino de Oro», un pulso de
+// fuerzas con ambulancia, un zancudo, la protesta «quiero mi meet», Claude Thanos, el trineo de Papá Noel
+// (solo en Navidad) y una clase que se va al comedor.
+//
 // El director elige uno con pesos, nunca el mismo dos veces seguidas, deja descansar la pelea y espera a que
 // no haya otra cosa en pantalla (transición, ruleta girando, mascota cruzando). No corre en los últimos 30
-// segundos antes de empezar: ahí la cuenta manda.
+// segundos antes de empezar: ahí la cuenta manda. Si la escena deja de ser el contador a media función, el
+// suceso largo se recoge (abort).
 
 import { burst, within, unitPx, rand, sleep } from './particles.js';
 import { svgInner, GIFT, giftTone } from './sprites.js';
+import { createSkits } from './skits.js';
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -43,6 +49,7 @@ export function createDirector({ layer, host, scene, mascots, noel, fx, canRun, 
   let timer = 0;
   let last = null;
   let lastFight = 0;
+  const skits = createSkits({ layer, fx });
 
   const foot = () => layer.parentElement.querySelector('.foot');
   const floorY = () => within(layer, foot()).y; // la línea del pie, en píxeles de la capa
@@ -202,6 +209,14 @@ export function createDirector({ layer, host, scene, mascots, noel, fx, canRun, 
     pelea: { weight: 2, run: pelea },
     regalo: { weight: 3, noel: true, run: regalo },
     ventisca: { weight: 2, noel: true, run: ventisca },
+    // sucesos largos (skits.js)
+    copa: { weight: 2, run: () => skits.run('copa') },
+    fuerzitas: { weight: 2, run: () => skits.run('fuerzitas') },
+    zancudo: { weight: 2, run: () => skits.run('zancudo') },
+    meet: { weight: 2, run: () => skits.run('meet') },
+    thanos: { weight: 2, run: () => skits.run('thanos') },
+    clase: { weight: 2, run: () => skits.run('clase') },
+    noel: { weight: 2, noel: true, run: () => skits.run('noel') },
   };
 
   // ---------- horario ----------
@@ -254,12 +269,21 @@ export function createDirector({ layer, host, scene, mascots, noel, fx, canRun, 
 
   return {
     names: Object.keys(GAGS),
+    get running() {
+      return running;
+    },
     setEnabled(on) {
       enabled = on;
+      if (!on) skits.abort();
+    },
+    // La escena dejó de ser el contador: recoge el suceso largo que estuviera en curso.
+    abort() {
+      skits.abort();
     },
     destroy() {
       alive = false;
       clearTimeout(timer);
+      skits.abort();
     },
   };
 }

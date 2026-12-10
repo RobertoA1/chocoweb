@@ -32,10 +32,13 @@ const fx = createTransitions({
   host,
   canvas: $('#fx'),
   boot: $('#boot'),
+  preview,
   hooks: {
     cover: () => !preview && sound.fx.cover(),
     reveal: () => !preview && sound.fx.reveal(),
     type: () => !preview && sound.fx.type(),
+    bounce: (n) => !preview && sound.fx.bounce(n),
+    corner: () => !preview && sound.fx.corner(),
   },
 });
 
@@ -115,6 +118,7 @@ function schedule() {
 
 function show(name) {
   if (current.name !== name) {
+    if (name !== 'contador') director?.abort();
     current.api?.destroy?.();
     host.replaceChildren();
     host.dataset.scene = name;
@@ -774,7 +778,7 @@ if (!preview) {
     mascots = createMascots({
       layer: $('#props'),
       first: params.get('mascot') === 'now' ? [1, 2] : [28, 48],
-      canGo: () => !busyNow(),
+      canGo: () => !busyNow() && !director?.running,
       hat: () => noelActive() && Math.random() < 0.55,
       fx: { appear: () => sound.fx.mascot(0), hop: () => sound.fx.mascot(1), hit: () => sound.fx.hit(), boom: () => sound.fx.boom() },
     });

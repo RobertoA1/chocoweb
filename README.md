@@ -66,12 +66,21 @@ El azar sale del servidor (`crypto.randomInt`). Las pantallas solo animan el res
 - Tipografía: Press Start 2P para lo que se juega (contador, títulos, puntos) y VT323 para lo que se lee. Van autoalojadas en `public/fonts`.
 - El marco superior es un prompt de git: `main/chocoweb # <nombre del evento>`.
 - El contador ocupa toda la escena con días, horas, minutos y segundos. Las cifras caen en pasos cuando cambian, y minutos, horas y días tienen un efecto más fuerte cada uno.
-- Entre escenas hay una transición al azar (`polvo`, `escalera`, `lluvia`, `volcado`, `barras`, `consola`, `tubo`) que no repite la anterior. Para ensayar una abre `/pantalla?fx=consola`.
+- Entre escenas hay una transición al azar (`polvo`, `escalera`, `lluvia`, `volcado`, `barras`, `consola`, `tubo` y `dvd`) que no repite la anterior. Para ensayar una abre `/pantalla?fx=consola`.
+- **`dvd`**: Berpi, la babosa de fuego de Bajoterra, rebota por la pantalla negra como el logo de un reproductor. Cambia de color en cada pared y el contador de rebotes sube en hexadecimal. Termina siempre en una esquina (el recorrido se calcula para que llegue, nunca es suerte), suena un jingle de logro de 8 bits, aparece «LOGRO DESBLOQUEADO» y recién ahí cambia la escena. Dura entre 7 y 8 segundos, por eso es rara (pesa 0,6 frente a 1 de las otras), no se sortea cuando la escena que viene es el **Sorteo** y no corre en la vista previa de `/control`. Para verla abre `/pantalla?fx=dvd` y cambia de escena.
 - El sonido es WebAudio sin archivos y tiene dos canales que se encienden por separado. **Música**: espera tranquila de 76 BPM, que baja mientras giran las ruletas. En la escena **Sorteo** suena música alegre de fiesta (132 BPM, do mayor, estilo juego de mesa de consola), que se calla durante un duelo, porque cada duelo trae su propia música dramática (vaqueros con guitarra y silbido, samurái con koto y taiko, tanques con marcha militar, magos con arpa y coro, bolas de nieve con cascabeles y campanas, sumo con taikos). Prioridad: cuenta final > fiesta > calma. **Efectos**: transiciones, cambios del contador, ruletas (un clic por cada fila que pasa, que sube de tono al frenar), mascota, duelos y el tictac de los segundos.
 - **Cuenta final**: cuando faltan 5 minutos o menos para la hora de inicio, la música pasa a ser tensa y rápida (de 128 a 172 BPM) y cada segundo suena como efecto. Al llegar a cero suena una fanfarria y vuelve la calma. Para ensayarlo en `/control` pon la hora de inicio unos 5 minutos hacia adelante.
 - **Mascota**: una criatura pixel naranja cruza el pie de la pantalla de vez en cuando (más seguido y corriendo en la cuenta final). A veces lleva gorro de Navidad. No sale con movimiento reducido. Para verla enseguida abre `/pantalla?mascot=now`.
 - **Navidad**: nieve y una guirnalda de luces pixel en el borde de arriba, gorro en la mascota y regalos que caen. Se apaga con «Navidad» en `/control > Ambiente` (o `?noel=0`).
-- **Sorpresas**: mientras corre el contador pasa algo al azar cada 35 a 75 segundos: una letra se suelta y se rompe, un dígito explota y se rearma, el contador se descompone, cae un regalo, nieva fuerte, o la mascota de Codex (una nube con `>_`) le pega a la de Claude. «Sorpresas» en `/control > Ambiente` las apaga junto con las mascotas. Para ensayar una abre `/pantalla?gag=letra` (también `explota`, `glitch`, `pelea`, `regalo`, `ventisca`).
+- **Sorpresas**: mientras corre el contador pasa algo al azar cada 35 a 75 segundos. Cortas: una letra se suelta y se rompe (`letra`), un dígito explota y se rearma (`explota`), el contador se descompone (`glitch`), cae un regalo (`regalo`), nieva fuerte (`ventisca`) o la mascota de Codex (una nube con `>_`) le pega a la de Claude (`pelea`). Largas, con varios personajes (ver abajo): `copa`, `fuerzitas`, `zancudo`, `meet`, `thanos`, `clase` y `noel`. «Sorpresas» en `/control > Ambiente` las apaga junto con las mascotas. Para ensayar una abre `/pantalla?gag=<nombre>`.
+- **Sucesos largos** (duran entre 10 y 22 segundos, solo en el contador, se cortan si cambia la escena y nunca se pisan con una mascota):
+  - `copa`: aparece una copa dorada («MARCELINO DE ORO») y Claude la levanta con los dos brazos y se la lleva.
+  - `fuerzitas`: Claude y Codex echan un pulso; uno se rompe el brazo (quién pierde se sortea en el navegador y no cuenta para nada), llega una ambulancia con la sirena y se lo lleva.
+  - `zancudo`: un zancudo persigue a Claude por toda la pantalla hasta que este encuentra un matamoscas o un Raid y lo persigue de vuelta.
+  - `meet`: Claude cruza la pantalla con un cartel «QUIERO MI MEET» y siete Claudes más lo siguen con el suyo.
+  - `thanos`: un Claude morado baja del cielo con el guantelete; se come un hongo, crece, chasquea y la mitad de los Claudes se hace polvo. Los demás huyen y él los persigue.
+  - `noel`: un Claude de Papá Noel cruza volando en trineo, con renos y otro trineo de regalos, y deja caer regalos. Solo sale con la Navidad encendida.
+  - `clase`: una profesora Claude da clase; los alumnos sacan un cartel «COMEDOR» y se van del aula. Ella los mira irse y se va.
 
 ## Estructura
 
@@ -86,7 +95,12 @@ public/        Lo que se sirve al navegador, sin paso de build
   js/score.js   Partituras (calma, tensa, fiesta): qué suena en cada paso (se prueba con npm test)
   js/mascot.js  Las mascotas (Claude y Codex) y la pelea
   js/sprites.js Los dibujos pixel en ASCII
-  js/events.js  Sucesos al azar del contador
+  js/events.js  Director de sucesos al azar del contador
+  js/skits.js   Los siete sucesos largos (guiones)
+  js/stagehand.js El tramoyista de cada suceso: actores, objetos, esperas y limpieza
+  js/cast.js    Actores (Claude, Codex, profesora, Papá Noel) que caminan, saltan y llevan cosas
+  js/skit-art.js Dibujos de los sucesos y de Berpi, en ASCII
+  js/bounce.js  El rebote de Berpi: cuentas puras que garantizan la esquina
   js/noel.js    Nieve y guirnalda
   js/duels.js   Los seis duelos de desempate (guiones animados)
   js/duel-art.js Luchadores y objetos de los duelos, en ASCII
@@ -106,7 +120,7 @@ PRODUCT.md     Qué es el producto y para quién
 npm test
 ```
 
-Cubren el sorteo (sin repetidos, equipos, presentes, reparto parejo, desempates), el flujo de ganador y deshacer, la autenticación, que lo que hace `/control` llegue a `/pantalla`, los ajustes de sonido y las partituras (cuenta final, fiesta y las seis de los duelos), el arte de los duelos y su duración.
+Cubren el sorteo (sin repetidos, equipos, presentes, reparto parejo, desempates), el flujo de ganador y deshacer, la autenticación, que lo que hace `/control` llegue a `/pantalla`, los ajustes de sonido y las partituras (cuenta final, fiesta y las seis de los duelos), el arte de los duelos y su duración, el arte de los sucesos (medidas, letras de color y que no choquen con las de los duelos), que cada suceso y cada sonido que pide existan, y el rebote de Berpi (siempre termina en una esquina exacta, no se sale de la caja ni toca una esquina antes de tiempo).
 
 ## Seguridad
 

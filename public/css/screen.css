@@ -754,6 +754,103 @@ html.is-reduced .dg.is-drop {
   vertical-align: -0.05em;
 }
 
+/* Berpi, el logo que rebota (transición «dvd» de fx.js). Un negro cacao propio sobre el lienzo de las demás. */
+.dvd {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  background: var(--ground);
+  pointer-events: none;
+}
+.dvd[hidden] {
+  display: none;
+}
+.dvd-logo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 28);
+}
+.dvd-logo svg {
+  display: block;
+  width: 100%;
+  height: calc(var(--u) * 24);
+  shape-rendering: crispEdges;
+}
+/* Solo el cuerpo cambia de color en cada pared; la cresta y los ojos quedan como son. */
+.dvd-logo .px-B {
+  fill: var(--berpi, var(--mascot));
+}
+.dvd-name {
+  display: block;
+  margin-top: calc(var(--u) * 1.2);
+  font: calc(var(--u) * 2.4) / 1 var(--font-game);
+  color: var(--ink);
+  text-align: center;
+}
+.dvd-count {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 2.4);
+  transform: translateX(-50%);
+  margin: 0;
+  font: calc(var(--u) * 4) / 1 var(--font);
+  color: var(--ink-3);
+}
+/* La pared que se toca destella un instante: de lejos se ve dónde pegó. */
+.dvd-wall {
+  position: absolute;
+  background: var(--ink);
+  opacity: 0;
+}
+.dvd-wall.is-l,
+.dvd-wall.is-r {
+  top: 0;
+  bottom: 0;
+  width: calc(var(--u) * 0.8);
+}
+.dvd-wall.is-t,
+.dvd-wall.is-b {
+  left: 0;
+  right: 0;
+  height: calc(var(--u) * 0.8);
+}
+.dvd-wall.is-l { left: 0; }
+.dvd-wall.is-r { right: 0; }
+.dvd-wall.is-t { top: 0; }
+.dvd-wall.is-b { bottom: 0; }
+.dvd-flash {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+}
+.dvd-toast {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  gap: calc(var(--u) * 1.6);
+  padding: calc(var(--u) * 2.4) calc(var(--u) * 3.2);
+  background: var(--ground);
+  border: 1px solid var(--line-strong);
+  text-align: center;
+  transform: translate(-50%, 0);
+}
+.dvd-toast[hidden] {
+  display: none;
+}
+.dvd-toast b {
+  font: 400 calc(var(--u) * 4) / 1.2 var(--font-game);
+  color: var(--ink);
+}
+.dvd-toast span {
+  font: calc(var(--u) * 5.6) / 1 var(--font);
+  color: var(--ink-2);
+}
+
 /* ---- Navidad ---- */
 /* El canvas va primero y detrás de todo: la nieve nunca tapa un texto. */
 .noel {
@@ -796,6 +893,7 @@ html.is-preview .props {
 }
 .actor svg,
 .gift svg,
+.prop svg,
 .hat-fly svg {
   display: block;
   width: 100%;
@@ -805,11 +903,23 @@ html.is-preview .props {
 .actor svg[hidden] {
   display: none;
 }
+.actor .bob {
+  position: relative;
+}
 .px-B { fill: var(--mascot); }
 .px-I,
 .px-W { fill: var(--ink); }
 .px-R { fill: var(--noel-red); }
 .px-G { fill: var(--noel-green); }
+/* Sucesos al azar: oro (O, H claro, K oscuro), morado de Thanos (P), gris (T) y rojo de objeto (X). */
+.px-O { fill: var(--gold); }
+.px-H { fill: var(--gold-light); }
+.px-K { fill: var(--gold-dark); }
+.px-P { fill: var(--thanos); }
+.px-T { fill: var(--ink-3); }
+.px-X { fill: var(--prop-red); }
+/* Claude Thanos: el mismo sprite, en morado. */
+.actor.is-thanos .px-B { fill: var(--thanos); }
 /* Un golpe: Claude se pone blanco un instante. */
 .actor.is-hit .px-B { fill: var(--ink); }
 
@@ -825,6 +935,9 @@ html.is-preview .props {
 .p-red { background: var(--noel-red); }
 .p-green { background: var(--noel-green); }
 .p-amber { background: var(--changed); }
+.p-gold { background: var(--gold); }
+.p-goldl { background: var(--gold-light); }
+.p-purple { background: var(--thanos); }
 
 .loose {
   position: absolute;
@@ -849,4 +962,89 @@ html.is-preview .props {
 }
 .digits .dg.is-gone {
   visibility: hidden;
+}
+
+/* ---- sucesos largos (copa, fuerzitas, zancudo, protesta, Thanos, trineo, clase) ---- */
+/* Objetos de los guiones (skits.js). Todos absolutos sobre la capa .props; los de la mano van dentro del actor. */
+.prop {
+  position: absolute;
+}
+.prop[hidden] {
+  display: none;
+}
+.cast-text {
+  position: absolute;
+  color: var(--ink);
+  white-space: pre;
+  text-align: center;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.cast-text.is-game {
+  font-family: var(--font-game);
+}
+.cast-text.is-text {
+  font-family: var(--font);
+  line-height: 1;
+}
+.cast-text[hidden] {
+  display: none;
+}
+/* Una placa de cacao con filete de 1px: el texto se lee aunque pase sobre las cifras blancas. */
+.cast-text.has-plate {
+  padding: calc(var(--u) * 0.7) calc(var(--u) * 1.1);
+  background: var(--ground);
+  border: 1px solid var(--line-strong);
+}
+/* Un fogonazo de pantalla completa. */
+.cast-flash {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+}
+/* Un cartelito de protesta: tablero blanco con letras oscuras, sobre un palo, encima de quien lo lleva. */
+.sign {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sign b {
+  display: block;
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 0.9);
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--font-game);
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+}
+.sign b span {
+  display: block;
+}
+.sign i {
+  display: block;
+  width: calc(var(--u) * 0.6);
+  background: var(--ink-3);
+}
+/* La pizarra de la clase. */
+.board {
+  position: absolute;
+  padding: calc(var(--u) * 2);
+  background: var(--raise-2);
+  border: calc(var(--u) * 0.4) solid var(--line-strong);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: calc(var(--u) * 4.4);
+  line-height: 1.2;
+  white-space: pre;
+  min-height: calc(var(--u) * 20);
 }

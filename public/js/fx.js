@@ -1,8 +1,17 @@
 // Transiciones entre escenas de /pantalla. Cada cambio sortea una distinta y nunca repite la anterior.
 //
 // Una transición tiene tres tiempos: tapa el escenario, cambia la escena mientras está tapado y destapa.
-// Las cinco primeras dibujan en un lienzo de 128x72 píxeles escalado sin suavizar; la sexta (apagón de
-// tubo) aplasta la propia escena. Ninguna pasa de un segundo.
+// Cinco dibujan en un lienzo de 128x72 píxeles escalado sin suavizar, una escribe en consola y otra (apagón
+// de tubo) aplasta la propia escena. Ninguna de esas siete pasa de un segundo.
+//
+// La excepción es «dvd»: Berpi rebota por la pantalla como el logo de un reproductor hasta caer en una
+// esquina (el recorrido se calcula en bounce.js para que siempre llegue), suena el logro y entonces cambia
+// la escena. Dura de 7 a 8 segundos, así que es rara, no sale antes del sorteo y no sale en la vista previa.
+
+import { svgInner, size } from './sprites.js';
+import { BERPI } from './skit-art.js';
+import { planBounce, bounceAt, wallsAt } from './bounce.js';
+import { burst, unitPx } from './particles.js';
 
 const W = 128;
 const H = 72;
@@ -28,8 +37,17 @@ const frames = (ms, fn) =>
     requestAnimationFrame(loop);
   });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Un elemento al azar, con `weight` (1 si no lo trae): los raros pesan menos.
+const weighted = (list) => {
+  let roll = Math.random() * list.reduce((sum, e) => sum + (e.weight ?? 1), 0);
+  for (const e of list) {
+    roll -= e.weight ?? 1;
+    if (roll < 0) return e;
+  }
+  return list[list.length - 1];
+};
 
-export function createTransitions({ stage, host, canvas, boot, hooks = {} }) {
+export function createTransitions({ stage, host, canvas, boot, preview = false, hooks = {} }) {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   const css = getComputedStyle(document.documentElement);
@@ -226,6 +244,95 @@ export function createTransitions({ stage, host, canvas, boot, hooks = {} }) {
     };
   }
 
+
+  // ---------- Berpi, el logo que rebota ----------
+  // Colores del cuerpo de Berpi, uno por rebote: solo tintas de personaje, nunca las de estado.
+  const BERPI_BODY = ['var(--mascot)', 'var(--thanos)', 'var(--prop-red)', 'var(--ink-3)'];
+  const LOGO = { w: 24, h: 28 }; // en u: sprite de 24x24 (16 píxeles de 1.5u) y el nombre debajo
+  const STAGE = { w: 192, h: 108 };
+  const berpiSize = size(BERPI);
+  const hex2 = (n) => '0x' + n.toString(16).toUpperCase().padStart(2, '0');
+  const snap = (v) => Math.round(v * 2) / 2; // medio píxel de sprite: el logo se mueve a saltitos, no a deslizones
+
+  const dvd = document.createElement('div');
+  dvd.className = 'dvd';
+  dvd.setAttribute('aria-hidden', 'true');
+  dvd.hidden = true;
+  stage.append(dvd);
+
+  async function esquina(swap, seed) {
+    // 1) un polvo rápido tapa la escena y deja el escenario en negro cacao
+    hooks.cover?.();
+    await frames(300, (p) => dissolve(p, 'cover', seed));
+    dvd.innerHTML =
+      '<p class="dvd-count">rebotes 0x00</p>' +
+      ['l', 'r', 't', 'b'].map((side) => `<i class="dvd-wall is-${side}"></i>`).join('') +
+      `<div class="dvd-logo"><svg viewBox="0 0 ${berpiSize.w} ${berpiSize.h}" aria-hidden="true">${svgInner(BERPI)}</svg><span class="dvd-name">BERPI</span></div>` +
+      '<div class="dvd-toast" hidden><b>LOGRO DESBLOQUEADO</b><span></span></div>' +
+      '<i class="dvd-flash"></i>';
+    dvd.hidden = false;
+    ctx.clearRect(0, 0, W, H);
+    const logo = dvd.querySelector('.dvd-logo');
+    const count = dvd.querySelector('.dvd-count');
+    const walls = Object.fromEntries(['l', 'r', 't', 'b'].map((k) => [k, dvd.querySelector(`.dvd-wall.is-${k}`)]));
+
+    // 2) el recorrido: nace al azar y termina, sin remedio, en una esquina
+    let i = 0;
+    const rng = () => hash(i++, 17, seed);
+    const plan = planBounce(STAGE.w - LOGO.w, STAGE.h - LOGO.h, rng);
+    const put = ({ x, y }) => {
+      logo.style.transform = `translate(calc(var(--u) * ${snap(x)}), calc(var(--u) * ${snap(y)}))`;
+    };
+    put(bounceAt(plan, 0));
+    let seen = 0;
+    let seenX = 0;
+    await frames(plan.ms, (p) => {
+      const ms = p * plan.ms;
+      const at = bounceAt(plan, ms);
+      put(at);
+      if (p >= 1) return;
+      const w = wallsAt(plan, ms);
+      const n = w.x + w.y;
+      if (n === seen) return;
+      // pared tocada: cambia de color, sube el contador y la pared destella un instante
+      const side = w.x !== seenX ? (at.x < plan.bw / 2 ? 'l' : 'r') : at.y < plan.bh / 2 ? 't' : 'b';
+      seenX = w.x;
+      seen = n;
+      logo.style.setProperty('--berpi', BERPI_BODY[n % BERPI_BODY.length]);
+      count.textContent = `rebotes ${hex2(n)}`;
+      walls[side].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'steps(3, end)' });
+      hooks.bounce?.(n);
+    });
+
+    // 3) la esquina: logro, destello, confeti y un cartel
+    hooks.corner?.();
+    const u = unitPx(dvd);
+    const end = bounceAt(plan, plan.ms);
+    const cx = (end.x + LOGO.w / 2) * u;
+    const cy = (end.y + 12) * u;
+    const colors = ['p-claude', 'p-gold', 'p-goldl', 'p-purple', 'p-ink'];
+    burst(dvd, cx, cy, { n: 34, colors, size: 1.5, power: 36, up: 1, gravity: 26, life: [900, 1500] });
+    setTimeout(() => burst(dvd, cx, cy, { n: 22, colors, size: 1.1, power: 24, up: 0.8, gravity: 20, life: [800, 1300] }), 180);
+    dvd.querySelector('.dvd-flash').animate([{ opacity: 0.4 }, { opacity: 0 }], { duration: 400, easing: 'steps(3, end)' }); // uno solo, suave: la sala está a media luz
+    logo.animate([{ opacity: 1 }, { opacity: 0.15 }, { opacity: 1 }, { opacity: 0.15 }, { opacity: 1 }], { duration: 640, easing: 'steps(1, end)' });
+    const toast = dvd.querySelector('.dvd-toast');
+    toast.querySelector('span').textContent = `esquina perfecta · ${hex2(seen)} rebotes`;
+    toast.hidden = false;
+    toast.animate([{ transform: 'translate(-50%, calc(var(--u) * 3))' }, { transform: 'translate(-50%, 0)' }], { duration: 300, easing: 'steps(3, end)' });
+    await wait(1500);
+
+    // 4) cambia la escena bajo el negro y se destapa con otro polvo de píxeles
+    swap.run();
+    await wait(40);
+    hooks.reveal?.();
+    const unveil = [stairs, rain, dissolve][seed % 3];
+    unveil(0, 'reveal', seed); // el lienzo tapa todo antes de quitar el negro
+    dvd.hidden = true;
+    dvd.replaceChildren();
+    await frames(420, (p) => unveil(p, 'reveal', seed));
+    ctx.clearRect(0, 0, W, H);
+  }
+
   const EFFECTS = [
     { id: 'polvo', run: canvasEffect(dissolve) },
     { id: 'escalera', run: canvasEffect(stairs) },
@@ -234,6 +341,8 @@ export function createTransitions({ stage, host, canvas, boot, hooks = {} }) {
     { id: 'barras', run: canvasEffect(bars) },
     { id: 'consola', run: consola },
     { id: 'tubo', run: crt },
+    // Larga y rara: pesa menos que las demás y no se sortea antes del sorteo ni en la vista previa.
+    { id: 'dvd', run: esquina, long: true, weight: 0.6 },
   ];
 
   return {
@@ -241,8 +350,11 @@ export function createTransitions({ stage, host, canvas, boot, hooks = {} }) {
     // swap: función que cambia la escena; name: nombre de la escena que viene, para el texto de consola.
     async run(swap, name, forced) {
       let pool = EFFECTS.filter((e) => e.id !== last);
+      // Los efectos largos se saltan ante el sorteo (donde la escena nueva importa ya) y en la vista previa.
+      if (name === 'sorteo' || preview) pool = pool.filter((e) => !e.long);
       if (forced) pool = EFFECTS.filter((e) => e.id === forced);
-      const fx = pool[Math.floor(Math.random() * pool.length)];
+      if (!pool.length) pool = EFFECTS.filter((e) => !e.long);
+      const fx = weighted(pool);
       last = fx.id;
       stage.dataset.fx = fx.id;
       let done = false;
@@ -258,6 +370,8 @@ export function createTransitions({ stage, host, canvas, boot, hooks = {} }) {
         once();
         ctx.clearRect(0, 0, W, H);
         boot.classList.remove('is-on');
+        dvd.hidden = true;
+        dvd.replaceChildren();
         delete stage.dataset.fx;
       }
     },

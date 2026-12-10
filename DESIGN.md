@@ -18,6 +18,11 @@ colors:
   mascot: "oklch(70% 0.13 45)"
   noel-red: "oklch(62% 0.19 27)"
   noel-green: "oklch(68% 0.15 150)"
+  gold: "oklch(80% 0.13 92)"
+  gold-light: "oklch(92% 0.09 98)"
+  gold-dark: "oklch(60% 0.11 80)"
+  thanos: "oklch(60% 0.19 305)"
+  prop-red: "oklch(62% 0.19 27)"
   ok: "oklch(82% 0.16 155)"
   bad: "oklch(76% 0.16 25)"
 typography:
@@ -125,6 +130,7 @@ El sistema sale del direction contract de la superficie `/pantalla` (semilla `se
 - Los números llevan formato de dirección (`0x0004`, `rev 0x0013`) donde ordenan algo, no como adorno.
 - Dos mascotas pixel cruzan el pie de vez en cuando: Claude (terracota) y Codex (una nube blanca con `>_`). A veces pelean. Son adorno que no sale de los datos.
 - En diciembre el borde se viste de Navidad (nieve, una guirnalda, gorros, regalos) con dos colores que solo existen para eso.
+- El contador se interrumpe de vez en cuando con pequeñas obras de teatro pixel (una copa, un pulso con ambulancia, un zancudo, una protesta, un Claude morado, Papá Noel, una clase). Los personajes tienen sus propios tintes, que solo existen dentro de sus dibujos.
 - Un empate en el sorteo se resuelve en un duelo pixel a pantalla completa: dos luchadores con la inicial del nombre sobre la cabeza y un solo ganador.
 - El contador es el protagonista de su escena: cuatro cifras gigantes en una cuadrícula de 2 por 2 y nada más.
 
@@ -140,6 +146,7 @@ Un negro con un grado de calor, blanco para casi todo y un solo ámbar con traba
 
 ### Tertiary
 - **Terracota de la mascota** (`oklch(70% 0.13 45)`): el sprite de la mascota de Claude y el bando B de los duelos de desempate. No se usa en texto, bordes, filas ni estados.
+- **Tintes de personaje** (oro `oklch(80% 0.13 92)` con su claro `oklch(92% 0.09 98)` y su oscuro `oklch(60% 0.11 80)`, morado de Thanos `oklch(60% 0.19 305)`, rojo de objeto `oklch(62% 0.19 27)` y el gris de tinta 3): solo dentro de los dibujos de los sucesos y de Berpi (copa, guantelete, hongo, ambulancia, matamoscas, Claude morado, cuerpo de Berpi). Son colores de cosas, como la terracota: no se usan en texto, bordes, filas ni estados. El oro no es el ámbar: es más verde y más claro, y nunca pinta una cifra.
 - **Rojo y verde de Navidad** (`oklch(62% 0.19 27)` y `oklch(68% 0.15 150)`): solo decoración navideña dibujada en pixeles (luces de la guirnalda, regalos, confeti, gorro, abetos y bufandas de los duelos). Nunca en texto, filas, bordes ni estados, y nunca para decir "ok" o "error".
 
 ### Neutral
@@ -157,6 +164,8 @@ Un negro con un grado de calor, blanco para casi todo y un solo ámbar con traba
 **The Status Only Rule.** Verde y rojo no aparecen fuera de estado de conexión, errores y el `[ ok ]` de la consola de transición.
 
 **The Mascot Only Rule.** La terracota existe para sprites: la mascota de Claude y el bando B de un duelo. Si aparece en un botón, un borde o un texto, está mal usada.
+
+**The Character Ink Rule.** El oro, el morado y el rojo de objeto viven en la capa `.props` y en el recuadro de Berpi, y solo como relleno de píxeles de un personaje o de una cosa. Se declaran en `base.css` como `--gold`, `--thanos` y `--prop-red`, y cada letra de color del arte (`O`, `H`, `K`, `P`, `T`, `X`) se pinta en `screen.css`. Las letras `S`, `N`, `L`, `D` e `Y` son de los duelos (`duel.css` se carga después y las pisaría): no se reutilizan. Las gemas del guantelete llevan también los tintes de Navidad porque son piedras, no estado.
 
 **The Decoration Only Rule.** El rojo y el verde de Navidad son decoración y se apagan con un interruptor (`Ambiente > Navidad`). Si llevan información, están mal usados.
 
@@ -220,7 +229,9 @@ Con movimiento reducido todo esto se reemplaza por un cambio de color suave.
 Signature component. Una ventana de tres filas con una tira de nombres que solo baja, de arriba hacia abajo, y frena con `cubic-bezier(0.14, 0.82, 0.2, 1)`. La celda que cae en el medio se invierte a blanco y deja una dirección hexadecimal en la esquina (`0x0004`). La ruleta del juego va primero y las de los jugadores después, escalonadas; las de jugadores se reparten en grupos de equipo con letra y número (`A1`, `B3`).
 
 ### Transición entre escenas
-Siete efectos de pixel y consola, elegidos al azar sin repetir el anterior: `polvo` (disolución), `escalera` (bloques en diagonal), `lluvia` (columnas que caen), `volcado` (filas de hexadecimal), `barras` (glitch), `consola` (se escribe `$ git checkout <escena>`) y `tubo` (se apaga como un monitor CRT). Cada uno cubre la pantalla en unos 380ms, cambia la escena y la revela en unos 420ms, sobre un lienzo de 128×72 píxeles ampliado sin suavizado y con la paleta del sistema. No se usa con movimiento reducido. En `?fx=<id>` se fuerza uno para pruebas.
+Ocho efectos de pixel y consola, elegidos al azar sin repetir el anterior: `polvo` (disolución), `escalera` (bloques en diagonal), `lluvia` (columnas que caen), `volcado` (filas de hexadecimal), `barras` (glitch), `consola` (se escribe `$ git checkout <escena>`), `tubo` (se apaga como un monitor CRT) y `dvd`. Los siete primeros cubren la pantalla en unos 380ms, cambian la escena y la revelan en unos 420ms, sobre un lienzo de 128×72 píxeles ampliado sin suavizado y con la paleta del sistema. No se usan con movimiento reducido. En `?fx=<id>` se fuerza uno para pruebas.
+
+**`dvd`** es la excepción larga (7 a 8 segundos) y por eso pesa 0.6 frente a 1: no sale antes de la escena Sorteo ni en la vista previa de `/control`. Un polvo de píxeles deja el escenario en negro cacao y Berpi (16×16 píxeles de 1.5u, con su nombre en Press Start 2P debajo) rebota por él a 38 a 66u por segundo, en pasos de medio píxel. En cada pared cambia el color del cuerpo (terracota, morado, rojo de objeto, gris), la pared destella 220ms y el contador `rebotes 0x04` sube. El recorrido se calcula con `bounce.js`: se desdoblan las paredes y se elige un tiempo en el que los dos ejes llegan a un extremo a la vez, así que **siempre termina en una esquina** (no hay probabilidad de fallar). En la esquina suena un jingle de logro de 8 bits, un destello suave de 400ms, confeti pixel y una placa con `LOGRO DESBLOQUEADO` en Press Start 2P y `esquina perfecta · 0x04 rebotes` en VT323, todo en blanco: el ámbar sigue siendo solo para lo que cambió. Un segundo y medio después cambia la escena y se destapa con otro polvo de píxeles.
 
 ### Inputs
 Fondo `raise`, borde de 1px en `line-strong`, sin radio, `1rem`. Etiqueta arriba en tinta 2. Los paneles con formulario marcan cambios sin guardar. Enfoque: contorno blanco visible de 2px.
@@ -240,7 +251,17 @@ La segunda mascota es Codex: una nube pixel blanca con `>_` en la cara, dibujada
 Nieve en un lienzo de 384×216 píxeles ampliado sin suavizar, detrás del contenido para que nunca tape un texto, una guirnalda de cuatro arcos con luces cuadradas rojas, verdes y blancas que se prenden por turnos en los 3u de arriba, un gorro en la mascota y regalos pixel que caen al pie. Todo con `aria-hidden` y sin recibir clics. Se apaga con `Ambiente > Navidad` en `/control` (o `?noel=0`; `?noel=1` la fuerza).
 
 ### Sorpresas del contador
-Mientras la escena del contador está en pantalla pasa algo al azar cada 35 a 75 segundos, y nunca mientras cruza una mascota: una letra del título se suelta y se rompe (`letra`), un dígito explota en cuadrados y se rearma (`explota`), el contador se descompone en franjas (`glitch`), Codex le pega a Claude (`pelea`), cae un regalo (`regalo`) o nieva fuerte (`ventisca`). `Ambiente > Sorpresas` las apaga junto con las mascotas. `?gag=<id>` fuerza una.
+Mientras la escena del contador está en pantalla pasa algo al azar cada 35 a 75 segundos, nunca mientras cruza una mascota ni en los últimos 30 segundos: una letra del título se suelta y se rompe (`letra`), un dígito explota en cuadrados y se rearma (`explota`), el contador se descompone en franjas (`glitch`), Codex le pega a Claude (`pelea`), cae un regalo (`regalo`) o nieva fuerte (`ventisca`). Además hay siete sucesos largos con personajes, que duran entre 10 y 22 segundos (ver más abajo). `Ambiente > Sorpresas` las apaga junto con las mascotas. `?gag=<id>` fuerza una.
+
+### Sucesos largos
+Pequeñas obras de teatro en la capa `.props`, a un tamaño legible desde lejos (los actores miden 24u de ancho, 1.5u por píxel, el doble de la mascota). Cada una tiene su guion en `skits.js` y entra y sale por un lado al azar, con el dibujo reflejado si hace falta. Si cambia la escena, todo se corta y se limpia. Los textos que llevan van sobre una placa de cacao con filete de 1px, para que se lean sobre las cifras blancas.
+- `copa`: una copa dorada con la placa `MARCELINO DE ORO` aparece con fanfarria y destellos; Claude la levanta con los dos brazos y se va con ella.
+- `fuerzitas`: Claude y Codex echan un pulso sobre una mesa; uno se rompe el brazo (`¡CRAC!`, `¡AAAH!`), llega una ambulancia con la sirena parpadeando y se lo lleva. El ganador festeja y se va.
+- `zancudo`: un zancudo persigue a Claude, que corre hasta un matamoscas o un Raid; con él en la mano lo persigue de vuelta, en sentido contrario, y lo aplasta o lo fumiga.
+- `meet`: Claude cruza con un cartel `QUIERO MI MEET`, y siete Claudes más lo siguen con el suyo, con espacio entre cada uno. Entra por un lado y sale por el otro.
+- `thanos`: un Claude morado cae del cielo con el guantelete; una multitud de Claudes llega por el otro lado; se come un hongo y crece tres veces con él y con el guantelete; chasquea y la mitad se hace polvo; los que quedan huyen y él los persigue pisando fuerte.
+- `noel`: un Claude de Papá Noel cruza tres veces en trineo con dos renos, y un segundo trineo de regalos lo sigue; de vez en cuando cae un regalo. Solo sale con la Navidad encendida.
+- `clase`: una profesora Claude escribe en la pizarra y explica; los cuatro alumnos asienten, suena la campana, sacan un cartel `COMEDOR` y se van uno tras otro. Ella los mira, suspira y se va.
 
 ### Ruleta empatada
 Cuando el servidor decide un desempate, la ruleta de ese puesto gira como las demás pero se detiene a media fila, entre dos nombres, con un `vs` en la ventana y una etiqueta `empate` junto al puesto. Cuando termina el duelo la ruleta gira otra vez, hacia abajo, y se detiene en el ganador; la etiqueta pasa a `venció a <nombre>`. El perdedor no entra a la partida. La etiqueta del puesto (`B2`, `empate`, `venció a <nombre>`) es siempre una sola línea de alto fijo; si el texto no cabe en una columna angosta pasa a `vs <nombre>` y, si aún no cabe, se corta con puntos suspensivos, para que nunca empuje ni desalinee las ruletas de al lado.
@@ -292,6 +313,9 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 - **Do** mantener tinta 3 como el gris más claro bajo: `oklch(72% 0.01 70)` sobre `oklch(14.5% 0.012 55)` pasa 7:1.
 - **Do** dar una ruta de movimiento reducido a cada animación nueva.
 - **Do** mantener la mascota pequeña, en el pie y fuera de las transiciones y de las ruletas.
+- **Do** que un suceso largo solo ocurra en el contador, que se corte si cambia la escena y que deje la capa `.props` como la encontró.
+- **Do** dar a cada personaje de un suceso el espacio de su silueta (la multitud a 20 o 26u entre centros): si dos Claudes se tocan, se funden en una barra naranja y no se entienden.
+- **Do** que el rebote de Berpi se calcule (`bounce.js`) y termine en una esquina exacta; la esquina no se deja a la suerte.
 - **Do** probar cualquier escena nueva a 1920×1080 y a 1280×1024 antes de dársela al operador.
 
 ### Don't:
@@ -311,3 +335,6 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 - **Don't** encender sonido sin un gesto del usuario ni repetir la misma transición dos veces seguidas.
 - **Don't** hacer que un canal de sonido dependa del otro: el tictac es un efecto y la música es música.
 - **Don't** usar la terracota fuera de los sprites (mascota y bando B de un duelo).
+- **Don't** usar el oro, el morado ni el rojo de objeto fuera de un dibujo de personaje o de cosa, ni ponerlos en texto, bordes, filas o estado.
+- **Don't** meter más de dos destellos de pantalla completa por segundo ni dejar uno cerca del blanco pleno: la sala está a media luz.
+- **Don't** sortear `dvd` ante el sorteo ni en la vista previa de `/control`: dura demasiado.

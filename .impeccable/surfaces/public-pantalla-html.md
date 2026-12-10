@@ -43,7 +43,7 @@ FINISH: "unreviewed and undocumented is unfinished; this build ends with the fin
 
 ## Motion and sound (segunda ronda)
 
-- Transición entre escenas: siete efectos (`polvo`, `escalera`, `lluvia`, `volcado`, `barras`, `consola`, `tubo`) elegidos al azar sin repetir el anterior. `?fx=<id>` fuerza uno.
+- Transición entre escenas: ocho efectos (`polvo`, `escalera`, `lluvia`, `volcado`, `barras`, `consola`, `tubo`, `dvd`) elegidos al azar sin repetir el anterior. `?fx=<id>` fuerza uno. `dvd` (séptima ronda) es la larga: ver más abajo.
 - Contador: la cifra que cambia cae en pasos y pasa de ámbar a blanco; minutos, horas y días tienen tres niveles de efecto propio.
 - Sonido: apagado por defecto. Música y efectos son dos canales con su propio botón en el marco inferior de `/pantalla` (teclas `M` y `E`), con WebAudio; `/control` permite o silencia cada uno para la sala.
 - Cuenta final: con 5 minutos o menos la música se pone tensa (128 a 172 BPM) y cada segundo suena como efecto; al empezar, fanfarria y vuelve la calma.
@@ -57,6 +57,12 @@ FINISH: "unreviewed and undocumented is unfinished; this build ends with the fin
 - Desempate: con 10 % de probabilidad un puesto del sorteo de jugadores queda entre dos nombres (ruleta detenida a media fila con un `vs`). Cuando todas las ruletas se detuvieron se juega un duelo pixel a pantalla completa (`vaqueros`, `samurai`, `tanques`, `magos`, `nieve`, `sumo`), con la inicial del nombre sobre la cabeza de cada luchador, bando A blanco y bando B terracota, señal ámbar, cortina de nueve barras, banner `gana <nombre>` y confeti. Luego la ruleta gira hacia abajo y se detiene en el ganador. El servidor decide ganador y tipo de duelo; la pantalla solo anima. Sin duelo con movimiento reducido, en la vista previa de `/control` ni para una pantalla que entra a mitad. `?duel=<tipo>&win=a|b&a=<Nombre>&b=<Nombre>` ensaya uno.
 - Drama del duelo (sexta ronda): cada duelo empieza con un cartel `EMPATE` sobre la pantalla vacía, entran los dos, el `VS` golpea, y en el cara a cara la cámara se acerca en pasos con un marco que late al ritmo de la música. El golpe decisivo congela un instante (destello + todo detenido ~150 ms) y trae una palabra grande. Cada duelo dura 2.6 s más (12 a 13 s en total). Cada uno tiene su propia música dramática (`duel-score.js`) que calla la de fiesta mientras dura.
 - Música de fiesta en la escena Sorteo (132 BPM, do mayor, estilo juego de mesa de consola). Prioridad: cuenta final > fiesta > calma. La música baja mientras giran las ruletas y más durante un duelo.
+
+## Ronda 7 (pedida por el usuario)
+
+- Siete sucesos largos en el contador, con personajes a 1.5u por píxel y sus propios tintes (oro, morado, rojo de objeto; solo en sprites): `copa`, `fuerzitas` (pulso, brazo roto, ambulancia), `zancudo` (persecución en dos tiempos con matamoscas o Raid), `meet` (protesta con carteles «QUIERO MI MEET»), `thanos` (Claude morado, hongo, guantelete, chasquido), `noel` (trineos, solo con Navidad) y `clase` (carteles «COMEDOR»). Duran 10 a 22 s, se cortan si cambia la escena y no se pisan con una mascota. `?gag=<id>` fuerza uno.
+- Transición `dvd`: Berpi (babosa de fuego de Bajoterra, en lugar del logo del reproductor) rebota por un escenario negro, cambia de color en cada pared y termina siempre en una esquina (cálculo en `bounce.js`); suena un jingle de logro de 8 bits, aparece «LOGRO DESBLOQUEADO» y recién entonces cambia la escena. 7 a 8 s, peso 0.6, nunca antes del Sorteo ni en la vista previa. `?fx=dvd` la fuerza.
+- Sonido: `fx.skit(<nombre>)` cubre los momentos de los sucesos; `fx.corner()` y `fx.bounce(n)` son de la transición. Medidos con un analizador (ningún pico pasa de 0.37, el jingle de esquina y la fanfarria de la copa rondan 0.04 de RMS); no se han escuchado.
 
 ## Open decisions
 

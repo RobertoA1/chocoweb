@@ -273,6 +273,81 @@
           "oklch(87% 0.15 150)",
           "oklch(95% 0.075 150)"
         ]
+      },
+      "gold": {
+        "role": "tertiary",
+        "displayName": "Oro de personaje",
+        "canonical": "oklch(80% 0.13 92)",
+        "tonalRamp": [
+          "oklch(15% 0.065 92)",
+          "oklch(27% 0.13 92)",
+          "oklch(39% 0.13 92)",
+          "oklch(51% 0.13 92)",
+          "oklch(63% 0.13 92)",
+          "oklch(75% 0.13 92)",
+          "oklch(87% 0.13 92)",
+          "oklch(95% 0.065 92)"
+        ]
+      },
+      "gold-light": {
+        "role": "tertiary",
+        "displayName": "Oro claro de personaje",
+        "canonical": "oklch(92% 0.09 98)",
+        "tonalRamp": [
+          "oklch(15% 0.045 98)",
+          "oklch(27% 0.09 98)",
+          "oklch(39% 0.09 98)",
+          "oklch(51% 0.09 98)",
+          "oklch(63% 0.09 98)",
+          "oklch(75% 0.09 98)",
+          "oklch(87% 0.09 98)",
+          "oklch(95% 0.045 98)"
+        ]
+      },
+      "gold-dark": {
+        "role": "tertiary",
+        "displayName": "Oro oscuro de personaje",
+        "canonical": "oklch(60% 0.11 80)",
+        "tonalRamp": [
+          "oklch(15% 0.055 80)",
+          "oklch(27% 0.11 80)",
+          "oklch(39% 0.11 80)",
+          "oklch(51% 0.11 80)",
+          "oklch(63% 0.11 80)",
+          "oklch(75% 0.11 80)",
+          "oklch(87% 0.11 80)",
+          "oklch(95% 0.055 80)"
+        ]
+      },
+      "thanos": {
+        "role": "tertiary",
+        "displayName": "Morado de Claude Thanos",
+        "canonical": "oklch(60% 0.19 305)",
+        "tonalRamp": [
+          "oklch(15% 0.095 305)",
+          "oklch(27% 0.19 305)",
+          "oklch(39% 0.19 305)",
+          "oklch(51% 0.19 305)",
+          "oklch(63% 0.19 305)",
+          "oklch(75% 0.19 305)",
+          "oklch(87% 0.19 305)",
+          "oklch(95% 0.095 305)"
+        ]
+      },
+      "prop-red": {
+        "role": "tertiary",
+        "displayName": "Rojo de objeto",
+        "canonical": "oklch(62% 0.19 27)",
+        "tonalRamp": [
+          "oklch(15% 0.095 27)",
+          "oklch(27% 0.19 27)",
+          "oklch(39% 0.19 27)",
+          "oklch(51% 0.19 27)",
+          "oklch(63% 0.19 27)",
+          "oklch(75% 0.19 27)",
+          "oklch(87% 0.19 27)",
+          "oklch(95% 0.095 27)"
+        ]
       }
     },
     "typographyMeta": {
@@ -345,8 +420,8 @@
       },
       {
         "name": "scene-transition",
-        "value": "380ms cubre + 420ms revela",
-        "purpose": "Siete efectos de pixel y consola al azar, sin repetir el anterior; no se usan con movimiento reducido."
+        "value": "380ms cubre + 420ms revela (dvd: 7 a 8 s)",
+        "purpose": "Ocho efectos de pixel y consola al azar, sin repetir el anterior. Siete duran menos de un segundo; `dvd` (Berpi rebotando hasta caer en una esquina exacta, con jingle de logro y placa «LOGRO DESBLOQUEADO») dura 7 a 8 s, pesa 0.6, no sale antes del Sorteo ni en la vista previa. No se usan con movimiento reducido."
       },
       {
         "name": "mascot-walk",
@@ -375,13 +450,18 @@
       },
       {
         "name": "gags",
-        "value": "cada 35 a 75 s en la escena del contador",
-        "purpose": "Letra que se suelta, dígito que explota, glitch, regalo, ventisca o pelea Codex contra Claude."
+        "value": "cada 35 a 75 s en la escena del contador; los largos duran 10 a 22 s",
+        "purpose": "Letra que se suelta, dígito que explota, glitch, regalo, ventisca o pelea Codex contra Claude; y siete sucesos largos con personajes: copa, fuerzitas con ambulancia, zancudo, meet, Claude morado (Thanos), Papá Noel en trineo y clase. Solo en el contador; se cortan si cambia la escena."
       },
       {
         "name": "duel-score",
         "value": "programada entera al arrancar el duelo (12 a 13 s)",
         "purpose": "Música dramática propia de cada duelo, compuesta contra su guion: barrido, golpe del cartel, motivo y latido, silencio antes de la señal, golpe, resolución al aparecer el ganador. Calla la música de la sala mientras suena."
+      },
+      {
+        "name": "dvd-bounce",
+        "value": "38 a 66u/s en x, 24 a 50u/s en y, 4.8 a 6 s, pasos de 0.5u",
+        "purpose": "Berpi rebota por el escenario negro con un recorrido calculado en bounce.js: los dos ejes llegan a un extremo a la vez, así que siempre cae en una esquina. Cada pared cambia el color del cuerpo y destella; la esquina trae jingle, un destello de 400ms al 40 %, confeti y una placa."
       }
     ],
     "breakpoints": [
@@ -466,7 +546,8 @@
       "Los números llevan formato de dirección (`0x0004`, `rev 0x0013`) donde ordenan algo, no como adorno.",
       "El contador es el protagonista de su escena: cuatro cifras gigantes en una cuadrícula de 2 por 2.",
       "En Navidad el borde lleva nieve, guirnalda, gorros y regalos con rojo y verde que existen solo para decorar.",
-      "Un empate en el sorteo se resuelve en un duelo pixel a pantalla completa con la inicial de cada nombre sobre la cabeza y un solo ganador."
+      "Un empate en el sorteo se resuelve en un duelo pixel a pantalla completa con la inicial de cada nombre sobre la cabeza y un solo ganador.",
+      "El contador se interrumpe de vez en cuando con pequeñas obras de teatro pixel (copa, pulso con ambulancia, zancudo, protesta, Claude morado, Papá Noel, clase) con tintes de personaje que solo existen dentro de sus dibujos."
     ],
     "rules": [
       {
@@ -487,6 +568,11 @@
       {
         "name": "The Mascot Only Rule",
         "body": "La terracota existe para sprites: la mascota de Claude y el bando B de un duelo. En un botón, un borde o un texto está mal usada.",
+        "section": "colors"
+      },
+      {
+        "name": "The Character Ink Rule",
+        "body": "El oro, el morado de Thanos y el rojo de objeto viven en la capa `.props` y en el recuadro de Berpi, solo como relleno de píxeles de un personaje o de una cosa. Nunca en texto, bordes, filas ni estado. Las letras `S`, `N`, `L`, `D` e `Y` son de los duelos y no se reutilizan.",
         "section": "colors"
       },
       {
@@ -556,7 +642,10 @@
       "Do mantener la mascota pequeña, en el pie y fuera de las transiciones y de las ruletas.",
       "Do que el servidor decida el ganador de un duelo y la animación solo lo cuente.",
       "Do poner la inicial del nombre sobre la cabeza de cada luchador y mantener cada sprite legible a diez metros (24 píxeles de arte a 1.6u).",
-      "Do que el marco que late en el cara a cara siga el mismo ritmo que el latido de la música del duelo."
+      "Do que el marco que late en el cara a cara siga el mismo ritmo que el latido de la música del duelo.",
+      "Do que un suceso largo solo ocurra en el contador, se corte si cambia la escena y deje la capa de personajes como la encontró.",
+      "Do dar a cada personaje de un suceso el espacio de su silueta (20 a 26u entre centros): si dos Claudes se tocan se funden en una barra naranja.",
+      "Do que el rebote de Berpi se calcule en bounce.js y termine en una esquina exacta; la esquina no se deja a la suerte."
     ],
     "donts": [
       "Don't usar sombras, degradados, texto con degradado, vidrio ni radios mayores que 0.",
@@ -573,7 +662,10 @@
       "Don't usar rojo o verde de Navidad para estado, datos o texto.",
       "Don't mostrar un duelo con el sorteo en curso, con movimiento reducido ni en la vista previa de /control.",
       "Don't poner campanas, monedas ni destellos de casino en la música de fiesta.",
-      "Don't dejar sonar la música de fiesta debajo de la de un duelo ni arrancar una nota nueva justo antes de la señal de un cara a cara."
+      "Don't dejar sonar la música de fiesta debajo de la de un duelo ni arrancar una nota nueva justo antes de la señal de un cara a cara.",
+      "Don't usar el oro, el morado ni el rojo de objeto fuera de un dibujo de personaje o de cosa.",
+      "Don't meter más de dos destellos de pantalla completa por segundo ni acercarlos al blanco pleno: la sala está a media luz.",
+      "Don't sortear la transición `dvd` ante el Sorteo ni en la vista previa de /control: dura demasiado."
     ]
   }
 }

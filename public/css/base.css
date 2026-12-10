@@ -66,6 +66,14 @@
   --noel-red: oklch(62% 0.19 27);
   --noel-green: oklch(68% 0.15 150);
 
+  /* Sucesos al azar de /pantalla: colores de personaje y de objeto. Viven solo en los sprites de la capa .props
+     (copa, guantelete, Claude Thanos, ambulancia, hongo) y no significan nada. Nunca texto, filas ni estados. */
+  --gold: oklch(80% 0.13 92);
+  --gold-light: oklch(92% 0.09 98);
+  --gold-dark: oklch(60% 0.11 80);
+  --thanos: oklch(60% 0.19 305);
+  --prop-red: oklch(62% 0.19 27);
+
   /* Estado. Solo conexión y errores. */
   --ok: oklch(82% 0.16 155);
   --bad: oklch(76% 0.16 25);

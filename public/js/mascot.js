@@ -5,100 +5,13 @@
 //   Codex:  una nube blanca con la cara de un prompt (>_), dibujada mirando a la izquierda. Solo sale cuando le
 //           toca pelear con Claude.
 //
-// Los sprites viven en sprites.js. Aquí está el comportamiento: cuándo salen, cómo caminan y la pelea.
+// Los sprites viven en sprites.js y el actor que camina, salta y lleva cosas en cast.js (lo comparten los
+// sucesos largos de skits.js). Aquí está el comportamiento: cuándo salen, cómo caminan y la pelea.
 // Todo ocurre en una capa transparente que cubre el escenario, no recibe clics y recorta lo que se sale.
 // En la cuenta final (faltan 5 minutos o menos) Claude pasa más seguido y corre.
 
-import { CLAUDE, HAT, CODEX, svgInner, size } from './sprites.js';
+import { makeActor, HAT_INNER, DIM, PX, tx, lift, settle } from './cast.js';
 import { burst, pow, within, unitPx, rand, sleep } from './particles.js';
-
-const PX = 0.7; // lado de un píxel del sprite, en unidades de pantalla
-const frames = (set) => Object.fromEntries(Object.entries(set).map(([k, rows]) => [k, svgInner(rows)]));
-const FRAMES = { claude: frames(CLAUDE), codex: frames(CODEX) };
-const HAT_INNER = svgInner(HAT);
-const DIM = { claude: size(CLAUDE.stand), codex: size(CODEX.stand), hat: size(HAT) };
-
-const tx = (x) => `translateX(calc(var(--u) * ${x}))`;
-const lift = (y) => `translateY(calc(var(--u) * ${-y}))`;
-const settle = (anim) => anim.finished.catch(() => {});
-
-function makeActor(layer, kind) {
-  const set = FRAMES[kind];
-  const d = DIM[kind];
-  const el = document.createElement('div');
-  el.className = `actor ${kind}`;
-  el.hidden = true;
-  el.style.width = `calc(var(--u) * ${d.w * PX})`;
-  const hatSvg = kind === 'claude' ? `<svg class="hat" viewBox="0 0 ${DIM.hat.w} ${DIM.hat.h}" hidden>${HAT_INNER}</svg>` : '';
-  el.innerHTML = `<div class="flip"><div class="bob">${hatSvg}<svg class="body" viewBox="0 0 ${d.w} ${d.h}">${set.stand}</svg></div></div>`;
-  layer.append(el);
-  const body = el.querySelector('.body');
-  const hatEl = el.querySelector('.hat');
-  const flip = el.querySelector('.flip');
-  const bob = el.querySelector('.bob');
-  const a = {
-    el,
-    bob,
-    hatEl,
-    x: -40,
-    dir: 1,
-    hold: false, // mientras es true, la caminata no cambia el cuadro
-    show(name) {
-      body.innerHTML = set[name];
-    },
-    place(x) {
-      a.x = x;
-      el.style.transform = tx(x);
-    },
-    face(dir) {
-      a.dir = dir;
-      flip.style.transform = dir === 1 ? '' : 'scaleX(-1)';
-    },
-    wear(on) {
-      // un <svg> no tiene la propiedad `hidden`: hay que usar el atributo
-      if (hatEl) hatEl.toggleAttribute('hidden', !on);
-    },
-    get wearing() {
-      return Boolean(hatEl) && !hatEl.hasAttribute('hidden');
-    },
-    visible(on) {
-      el.hidden = !on;
-    },
-    // Camina hasta x (en u) alternando los dos cuadros de la caminata.
-    async walk(to, { speed = 22, stride = 150 } = {}) {
-      const from = a.x;
-      const ms = (Math.abs(to - from) / speed) * 1000;
-      const n = Math.max(2, Math.round(ms / stride));
-      const anim = el.animate([{ transform: tx(from) }, { transform: tx(to) }], { duration: ms, easing: `steps(${n}, end)`, fill: 'forwards' });
-      let k = 0;
-      a.show('stepA');
-      const t = setInterval(() => {
-        k++;
-        if (!a.hold) a.show(k % 2 ? 'stepB' : 'stepA');
-      }, stride);
-      await settle(anim);
-      clearInterval(t);
-      a.place(to);
-      anim.cancel();
-    },
-    // Se desliza hasta x sin caminar (golpes, embestidas).
-    async slide(to, ms, steps = 4) {
-      const from = a.x;
-      const anim = el.animate([{ transform: tx(from) }, { transform: tx(to) }], { duration: ms, easing: `steps(${steps}, end)`, fill: 'forwards' });
-      await settle(anim);
-      a.place(to);
-      anim.cancel();
-    },
-    async hop(rise = 3.4, ms = 420) {
-      await settle(bob.animate([{ transform: 'translateY(0)' }, { transform: lift(rise) }, { transform: 'translateY(0)' }], { duration: ms, easing: 'steps(4, end)' }));
-    },
-    flash(ms = 150) {
-      el.classList.add('is-hit');
-      setTimeout(() => el.classList.remove('is-hit'), ms);
-    },
-  };
-  return a;
-}
 
 // opts.layer: capa del escenario. opts.canGo(): ¿es buen momento? opts.hat(): ¿esta vez lleva gorro?
 // opts.fx: { appear, hop, hit, boom } efectos de sonido. opts.first: segundos hasta el primer cruce.

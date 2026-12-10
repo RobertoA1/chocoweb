@@ -647,6 +647,178 @@ const sound = {
         default:
       }
     },
+    // La esquina del logo que rebota: un logro de 8 bits (arpegio que sube, acorde sostenido y destellos).
+    corner() {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime + 0.02;
+      // Es el momento grande de la transición, pero a la altura de los demás jingles (medido con un analizador).
+      const tone = (m, at, dur, gain = 0.035, wave = 'pulse') => note({ freq: hz(m), at: t + at, dur, gain, bus: sfxBus, wave, width: 0.25, attack: 0.004 });
+      [72, 76, 79, 84, 88].forEach((m, i) => tone(m, i * 0.075, 0.12));
+      [84, 88, 91].forEach((m) => tone(m, 0.4, 0.9, 0.03));
+      tone(48, 0.4, 0.9, 0.07, 'triangle');
+      tone(60, 0, 0.35, 0.04, 'triangle');
+      [100, 103, 107, 112].forEach((m, i) => tone(m, 0.55 + i * 0.09, 0.1, 0.015, 'square'));
+    },
+    // El logo toca una pared: un tic corto que cambia de tono con cada rebote.
+    bounce(n = 0) {
+      if (!sfxLive()) return;
+      note({ freq: hz(64 + (n % 5) * 2), at: ctx.currentTime, dur: 0.06, gain: 0.06, bus: sfxBus, wave: 'pulse', width: 0.5, attack: 0.002 });
+    },
+    // Los sucesos largos de /pantalla (skits.js): cada nombre es un momento del guion.
+    skit(kind) {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime;
+      const tone = (freq, at, dur, gain = 0.06, wave = 'pulse', to = null, extra = {}) =>
+        note({ freq, to, at: t + at, dur, gain, bus: sfxBus, wave, width: 0.25, attack: 0.004, ...extra });
+      const hiss = (at, dur, gain, from, to, hp = false) => noise({ at: t + at, dur, gain, bus: sfxBus, from, to, hp });
+      switch (kind) {
+        case 'hello': // entra un personaje
+          tone(hz(84), 0, 0.08, 0.045);
+          tone(hz(88), 0.08, 0.1, 0.045);
+          break;
+        case 'hop':
+          tone(hz(76), 0, 0.15, 0.05, 'pulse', hz(88));
+          break;
+        case 'alert': // un sobresalto
+          tone(hz(88), 0, 0.07, 0.07, 'square');
+          tone(hz(95), 0.08, 0.1, 0.07, 'square');
+          break;
+        case 'fanfare': // tan-tan-tán: aparece la copa
+          [79, 79, 79, 84].forEach((m, i) => tone(hz(m), i === 3 ? 0.42 : i * 0.14, i === 3 ? 0.55 : 0.12, 0.04));
+          tone(hz(48), 0.42, 0.6, 0.07, 'triangle');
+          break;
+        case 'glint': // un destello dorado
+          tone(hz(100), 0, 0.05, 0.03, 'square');
+          tone(hz(107), 0.05, 0.08, 0.03, 'square');
+          break;
+        case 'lift': // la alza
+          [72, 76, 79, 84, 88].forEach((m, i) => tone(hz(m), i * 0.07, 0.14, 0.06));
+          break;
+        case 'clasp': // se agarran las manos
+          tone(hz(55), 0, 0.06, 0.08, 'square');
+          hiss(0, 0.06, 0.06, 2500, 500);
+          break;
+        case 'strain': // forcejeo
+          tone(rand(90, 130), 0, 0.14, 0.1, 'square');
+          break;
+        case 'drop': // algo pesado cae
+          tone(90, 0, 0.25, 0.2, 'sine', 40);
+          hiss(0, 0.12, 0.1, 1500, 200);
+          break;
+        case 'crack': // se quiebra el hueso
+          hiss(0, 0.1, 0.25, 6000, 900, true);
+          tone(260, 0, 0.1, 0.12, 'square', 60);
+          tone(130, 0.02, 0.2, 0.2, 'sine', 40);
+          break;
+        case 'ouch': // el grito del que perdió
+          tone(hz(84), 0, 0.4, 0.07, 'pulse', hz(58), { vib: { rate: 22, depth: 0.03 } });
+          break;
+        case 'siren': // dos vueltas de la sirena
+          [0, 1, 2, 3].forEach((i) => tone(i % 2 ? 700 : 930, i * 0.35, 0.33, 0.045, 'square'));
+          break;
+        case 'brake': // frena la ambulancia
+          hiss(0, 0.35, 0.07, 3000, 400);
+          tone(520, 0, 0.3, 0.03, 'square', 200);
+          break;
+        case 'door': // portazo
+          tone(120, 0, 0.12, 0.12, 'square', 60);
+          tone(1800, 0.1, 0.03, 0.05, 'square');
+          break;
+        case 'beep': // bocina
+          tone(440, 0, 0.12, 0.06, 'square');
+          tone(440, 0.2, 0.12, 0.06, 'square');
+          break;
+        case 'buzz': // el zancudo
+          tone(320, 0, 0.5, 0.03, 'sawtooth', 350, { vib: { rate: 32, depth: 0.06 } });
+          break;
+        case 'pick': // recoge algo
+          tone(hz(79), 0, 0.07, 0.07);
+          tone(hz(86), 0.07, 0.12, 0.07);
+          break;
+        case 'swat': // matamoscas
+          hiss(0, 0.08, 0.2, 5000, 600);
+          tone(180, 0, 0.1, 0.18, 'sine', 60);
+          break;
+        case 'spray': // Raid
+          hiss(0, 0.5, 0.12, 9000, 3000, true);
+          hiss(0.45, 0.4, 0.1, 9000, 3000, true);
+          break;
+        case 'squash': // cae aplastado
+          tone(220, 0, 0.14, 0.12, 'sine', 60);
+          hiss(0, 0.12, 0.12, 2500, 300);
+          break;
+        case 'step': // un paso de la marcha
+          tone(hz(45), 0, 0.05, 0.06, 'square');
+          break;
+        case 'chant': // «qui-e-ro mi meet»
+          [62, 62, 62, 67, 69].forEach((m, i) => tone(hz(m), [0, 0.16, 0.32, 0.56, 0.72][i], 0.11, 0.055, 'square'));
+          break;
+        case 'descend': // baja del cielo
+          tone(1600, 0, 1, 0.05, 'pulse', 200);
+          break;
+        case 'stomp': // pisada enorme
+          tone(70, 0, 0.3, 0.28, 'sine', 32);
+          hiss(0, 0.2, 0.14, 1200, 120);
+          break;
+        case 'fall':
+          tone(1500, 0, 0.7, 0.045, 'pulse', 280);
+          break;
+        case 'powerup': // el hongo
+          [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => tone(hz(m), i * 0.055, 0.09, 0.06));
+          tone(hz(84), 0.4, 0.25, 0.06, 'pulse', hz(91));
+          break;
+        case 'grow': // crece
+          tone(hz(48), 0, 0.45, 0.1, 'triangle', hz(60));
+          tone(300, 0, 0.4, 0.05, 'pulse', 900);
+          break;
+        case 'rise': // alza el guantelete
+          tone(150, 0, 0.55, 0.06, 'sawtooth', 900);
+          break;
+        case 'snap': // el chasquido
+          hiss(0, 0.05, 0.3, 9000, 3000, true);
+          tone(60, 0.06, 0.7, 0.3, 'sine', 28);
+          hiss(0.06, 0.5, 0.2, 2000, 100);
+          break;
+        case 'dust': // se hacen polvo
+          hiss(0, 0.55, 0.1, 500, 5000);
+          break;
+        case 'panic': // huyen chillando
+          [0, 0.06, 0.12, 0.18].forEach((at, i) => tone(900 + i * 150, at, 0.05, 0.04, 'square'));
+          break;
+        case 'hoho': // jo jo jo
+          [0, 0.28, 0.56].forEach((at) => tone(hz(52), at, 0.2, 0.09, 'square', hz(48)));
+          break;
+        case 'bells': // cascabeles
+          [88, 91, 88, 95, 91, 88].forEach((m, i) => tone(hz(m), i * 0.06, 0.1, 0.035, 'sine'));
+          break;
+        case 'gift': // se abre un regalo
+          [76, 79, 83, 88, 91].forEach((m, i) => tone(hz(m), i * 0.07, 0.18, 0.06));
+          break;
+        case 'classroom': // empieza la clase
+          tone(hz(72), 0, 0.12, 0.05);
+          tone(hz(79), 0.12, 0.18, 0.05);
+          break;
+        case 'chalk': // tiza
+          hiss(0, 0.04, 0.05, 7000, 3000, true);
+          break;
+        case 'nod': // asienten
+          tone(hz(70), 0, 0.06, 0.04);
+          break;
+        case 'bell': // la campana de la escuela
+          for (let i = 0; i < 8; i++) tone(i % 2 ? 2637 : 2093, i * 0.07, 0.06, 0.06, 'square');
+          break;
+        case 'chair': // se levantan
+          hiss(0, 0.3, 0.1, 1200, 300);
+          break;
+        case 'stampede': // salen corriendo
+          for (let i = 0; i < 8; i++) tone(hz(45 + (i % 2) * 5), i * 0.1, 0.05, 0.06, 'square');
+          break;
+        case 'sigh': // la profesora suspira
+          tone(hz(70), 0, 0.6, 0.05, 'triangle', hz(58));
+          break;
+        default:
+      }
+    },
     // La mascota entra en pantalla (0) o salta (1).
     mascot(kind = 0) {
       if (!sfxLive()) return;
