@@ -102,12 +102,12 @@ test('la fila invertida se lee y los bordes se ven en todo el recorrido', () => 
   }
 });
 
-test('el fondo de tarde es un verde oscuro y el de noche un rojo oscuro, y ambos son oscuros', () => {
+test('el fondo de tarde es un verde oscuro y el de noche un azul oscuro, y ambos son oscuros', () => {
   const [Lt, , ht] = TARDE.ground;
   const [Ln, , hn] = NOCHE.ground;
   assert.ok(Lt <= 26 && Ln <= 30, 'oscuros para competir con la luz de la tarde');
   assert.ok(ht > 130 && ht < 180, 'verde');
-  assert.ok(hn < 40 || hn > 340, 'rojo');
+  assert.ok(hn > 240 && hn < 290, 'azul');
   assert.ok(Ln > Lt, 'de noche el fondo sube de claridad para que se vea');
 });
 

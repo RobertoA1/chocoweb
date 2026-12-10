@@ -703,7 +703,7 @@ const SCENES = { contador, itinerario, sorteo, leaderboard, premios };
 // Navidad y sorpresas se cambian desde /control (o con ?noel=0 / ?noel=1 para ensayar).
 const noelActive = () => document.documentElement.classList.contains('is-noel');
 
-// ---------- colores navideños: pino de tarde, vino de noche ----------
+// ---------- colores navideños: pino de tarde, azul de noche ----------
 
 // Con la Navidad encendida el fondo deja de ser negro cacao. `null` es el cacao de siempre; un número de
 // 0 (tarde) a 1 (noche) es la paleta de public/js/palette.js. Solo cambian los tokens de superficie y tinta.

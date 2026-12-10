@@ -53,7 +53,7 @@ public/
   js/reel.js       La ruleta (solo baja; puesto empatado y segundo giro)
   js/fx.js         Transiciones entre escenas
   js/sound.js      WebAudio: dos canales (música, efectos), ducking, música de duelo
-  js/palette.js    Colores navideños de /pantalla: pino de tarde, vino de noche, hora de la noche y contraste (datos puros)
+  js/palette.js    Colores navideños de /pantalla: pino de tarde, azul de noche, hora de la noche y contraste (datos puros)
   js/score.js      Partituras de calma, tensa y fiesta (datos puros)
   js/duel-score.js Partitura dramática de cada duelo (datos puros)
   js/duels.js      Los seis duelos: guiones animados
@@ -99,7 +99,7 @@ test/         draw, store, server, score y skits (node:test)
 
 ### Color de la sala (Navidad)
 
-- Con `settings.noel` encendido, `/pantalla` reemplaza en `document.documentElement.style` los tokens de superficie y tinta que da `paletteAt(t)` (`palette.js`): pino de tarde (`t=0`), vino de noche (`t=1`), mezcla en OKLab entre las dos. Con Navidad apagada se quitan y vuelve el cacao de `base.css`. `/control` y el login no lo aplican (la vista previa de `/pantalla` sí).
+- Con `settings.noel` encendido, `/pantalla` reemplaza en `document.documentElement.style` los tokens de superficie y tinta que da `paletteAt(t)` (`palette.js`): pino de tarde (`t=0`), azul de noche (`t=1`), mezcla en OKLab entre las dos. Con Navidad apagada se quitan y vuelve el cacao de `base.css`. `/control` y el login no lo aplican (la vista previa de `/pantalla` sí).
 - `t` sale de `nightProgress(minuto, nightFrom, nightTo)`, con la hora de la zona del evento (`minuteOfDay(sock.now(), event.tz)`); antes de las 05:00 sigue siendo noche. `settings.theme` (`auto|tarde|noche`) lo fija. El servidor valida `theme` y que `nightFrom < nightTo` (`HH:MM`).
 - **Los colores de lienzo se leen al usarse**: `fx.js` llama a `readColors()` al empezar cada transición, y `noel.js` lee los tokens en cada cuadro. Si agregas un lienzo, no guardes `--ground` al crearlo.
 - **Un color nuevo de la paleta** entra en gama sRGB y pasa `test/palette.test.js` (tinta 7:1 sobre el fondo en todo el recorrido, fila invertida 7:1, línea fuerte 3:1). El fondo siempre oscuro: la tarde se proyecta con luz.
@@ -113,7 +113,7 @@ test/         draw, store, server, score y skits (node:test)
 
 ## Diseño en tres líneas
 
-Negro cacao en lo básico (verde pino de tarde y vino de noche con Navidad, ver arriba), texto blanco, dos voces pixel (Press Start 2P para lo que se juega, VT323 para lo que se lee, solo peso 400). Cero sombras, degradados, radios, vidrio, kickers ni iconos Unicode; pasos (`steps()`) en lugar de curvas, salvo la ruleta. El ámbar significa "esto cambió"; la terracota es solo de sprites (igual que el oro, el morado de Thanos y el rojo de objeto de los sucesos); el rojo y el verde de Navidad son solo decoración; verde y rojo de estado, solo para estado. Todo está explicado en `DESIGN.md`: léelo antes de cambiar un color, una fuente o una animación.
+Negro cacao en lo básico (verde pino de tarde y azul de noche con Navidad, ver arriba), texto blanco, dos voces pixel (Press Start 2P para lo que se juega, VT323 para lo que se lee, solo peso 400). Cero sombras, degradados, radios, vidrio, kickers ni iconos Unicode; pasos (`steps()`) en lugar de curvas, salvo la ruleta. El ámbar significa "esto cambió"; la terracota es solo de sprites (igual que el oro, el morado de Thanos y el rojo de objeto de los sucesos); el rojo y el verde de Navidad son solo decoración; verde y rojo de estado, solo para estado. Todo está explicado en `DESIGN.md`: léelo antes de cambiar un color, una fuente o una animación.
 
 Cosas que muerden:
 

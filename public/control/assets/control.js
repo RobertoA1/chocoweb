@@ -115,7 +115,7 @@ function renderRemote() {
   $('#theme-note').textContent = !state.settings.noel
     ? 'Navidad está apagada: la pantalla usa el negro cacao y estos ajustes esperan.'
     : state.settings.theme === 'auto'
-      ? 'Auto: verde pino de tarde, vino de noche, con un cambio gradual entre las dos horas. Tarde y Noche lo fijan para toda la sala.'
+      ? 'Auto: verde pino de tarde, azul de noche, con un cambio gradual entre las dos horas. Tarde y Noche lo fijan para toda la sala.'
       : `Fijado en ${state.settings.theme} para toda la sala. Auto vuelve a seguir la hora.`;
 }
 

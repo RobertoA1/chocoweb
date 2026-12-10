@@ -74,7 +74,7 @@ El azar sale del servidor (`crypto.randomInt`). Las pantallas solo animan el res
 - **Cuenta final**: cuando faltan 5 minutos o menos para la hora de inicio, la música pasa a ser tensa y rápida (de 128 a 172 BPM) y cada segundo suena como efecto. Al llegar a cero suena una fanfarria y vuelve la calma. Para ensayarlo en `/control` pon la hora de inicio unos 5 minutos hacia adelante.
 - **Mascota**: una criatura pixel naranja cruza el pie de la pantalla de vez en cuando (más seguido y corriendo en la cuenta final). A veces lleva gorro de Navidad. No sale con movimiento reducido. Para verla enseguida abre `/pantalla?mascot=now`.
 - **Navidad**: nieve y una guirnalda de luces pixel en el borde de arriba, gorro en la mascota y regalos que caen. Se apaga con «Navidad» en `/control > Ambiente` (o `?noel=0`).
-- **Color navideño**: con la Navidad encendida el fondo deja de ser negro. De tarde es verde pino oscuro, porque la proyección compite con la luz y un tono claro se lava. Al caer la noche pasa poco a poco a un vino más claro y más vivo, que se ve en una sala a oscuras (a mitad de camino queda un marrón chocolate). Con «Navidad» apagada vuelve el negro cacao. `/control` y el login no cambian. Para ensayarlo abre `/pantalla?theme=tarde`, `?theme=noche` o `?theme=0.5`.
+- **Color navideño**: con la Navidad encendida el fondo deja de ser negro. De tarde es verde pino oscuro, porque la proyección compite con la luz y un tono claro se lava. Al caer la noche pasa poco a poco a un azul más claro y más vivo, que se ve en una sala a oscuras (a mitad de camino queda un azul petróleo). Con «Navidad» apagada vuelve el negro cacao. `/control` y el login no cambian. Para ensayarlo abre `/pantalla?theme=tarde`, `?theme=noche` o `?theme=0.5`.
 - **Sorpresas**: mientras corre el contador pasa algo al azar cada 35 a 75 segundos. Cortas: una letra se suelta y se rompe (`letra`), un dígito explota y se rearma (`explota`), el contador se descompone (`glitch`), cae un regalo (`regalo`), nieva fuerte (`ventisca`) o la mascota de Codex (una nube con `>_`) le pega a la de Claude (`pelea`). Largas, con varios personajes (ver abajo): `copa`, `fuerzitas`, `zancudo`, `meet`, `thanos`, `clase` y `noel`. «Sorpresas» en `/control > Ambiente` las apaga junto con las mascotas. Para ensayar una abre `/pantalla?gag=<nombre>`.
 - **Sucesos largos** (duran entre 10 y 22 segundos, solo en el contador, se cortan si cambia la escena y nunca se pisan con una mascota):
   - `copa`: aparece una copa dorada («MARCELINO DE ORO») y Claude la levanta con los dos brazos y se la lleva.
@@ -105,7 +105,7 @@ public/        Lo que se sirve al navegador, sin paso de build
   js/skit-art.js Dibujos de los sucesos y de Burpy, en ASCII
   js/bounce.js  El rebote de Burpy: cuentas puras que garantizan la esquina
   js/noel.js    Nieve y guirnalda
-  js/palette.js Colores navideños (pino de tarde, vino de noche): datos y cuentas puras, se prueban con npm test
+  js/palette.js Colores navideños (pino de tarde, azul de noche): datos y cuentas puras, se prueban con npm test
   js/duels.js   Los seis duelos de desempate (guiones animados)
   js/duel-art.js Luchadores y objetos de los duelos, en ASCII
   js/duel-score.js La música dramática de cada duelo (datos puros, se prueba con npm test)

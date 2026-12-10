@@ -1,9 +1,9 @@
-// Colores de /pantalla en Navidad: pino oscuro de tarde, vino oscuro de noche.
+// Colores de /pantalla en Navidad: verde pino oscuro de tarde, azul oscuro de noche.
 // Datos y cuentas puras (sin DOM) para poder probarlas con node:test.
 //
 // Por qué oscuros: la proyección compite con la luz de media tarde y un tono claro se lava hasta
 // quedar gris. Por qué cambia: al caer la noche el proyector manda y un verde casi negro se pierde;
-// el vino es más claro y más saturado, y se lee bien en una sala a oscuras.
+// el azul es más claro y más saturado, y se lee bien en una sala a oscuras.
 
 // Cada color es [claridad %, croma, matiz°] en OKLCH, igual que los tokens de base.css.
 export const TARDE = {
@@ -18,14 +18,14 @@ export const TARDE = {
 };
 
 export const NOCHE = {
-  ground: [25, 0.09, 22],
-  raise: [30, 0.095, 22],
-  'raise-2': [35, 0.1, 22],
-  line: [45, 0.11, 22],
-  'line-strong': [63, 0.12, 24],
-  'ink-2': [91, 0.025, 20],
-  'ink-3': [82, 0.04, 20],
-  'on-cursor-2': [36, 0.06, 22],
+  ground: [26, 0.1, 262],
+  raise: [31, 0.105, 262],
+  'raise-2': [36, 0.11, 262],
+  line: [46, 0.12, 262],
+  'line-strong': [64, 0.125, 260],
+  'ink-2': [91, 0.025, 255],
+  'ink-3': [82, 0.04, 255],
+  'on-cursor-2': [36, 0.07, 262],
 };
 
 // Los tokens de CSS que se reemplazan. `--on-cursor` es el fondo mismo (texto de la fila invertida).
