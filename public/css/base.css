@@ -59,6 +59,9 @@
   --changed: oklch(84% 0.15 78);
   --on-changed: oklch(18% 0.03 60);
 
+  /* La mascota de /pantalla. Es el único color que no es de estado ni de cambio, y vive solo en el sprite. */
+  --mascot: oklch(70% 0.13 45);
+
   /* Estado. Solo conexión y errores. */
   --ok: oklch(82% 0.16 155);
   --bad: oklch(76% 0.16 25);

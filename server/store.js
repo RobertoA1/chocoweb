@@ -57,7 +57,7 @@ function seedState(now = Date.now()) {
       { id: 4, name: 'Pictionary de tecnología', mode: 'teams', players: 6, teams: 3, perTeam: 2, points: 2, played: false },
       { id: 5, name: 'Preguntas de redes', mode: 'ffa', players: 3, teams: 2, perTeam: 2, points: 3, played: false },
     ],
-    settings: { avoidRepeatGames: true, avoidRepeatPlayers: false, music: true },
+    settings: { avoidRepeatGames: true, avoidRepeatPlayers: false, music: true, sfx: true },
     draw: null,
     leaderboard: { top: 10 },
     prizes: [],
@@ -91,7 +91,7 @@ export class Store extends EventEmitter {
     s.rev ||= 0;
     s.log ||= [];
     s.prizes ||= [];
-    s.settings = { avoidRepeatGames: true, avoidRepeatPlayers: false, music: true, ...s.settings };
+    s.settings = { avoidRepeatGames: true, avoidRepeatPlayers: false, music: true, sfx: true, ...s.settings };
     s.leaderboard ||= { top: 10 };
     if (!SCENES.includes(s.scene)) s.scene = 'contador';
   }
@@ -320,6 +320,7 @@ const COMMANDS = {
     if (p.avoidRepeatGames !== undefined) s.avoidRepeatGames = bool(p.avoidRepeatGames);
     if (p.avoidRepeatPlayers !== undefined) s.avoidRepeatPlayers = bool(p.avoidRepeatPlayers);
     if (p.music !== undefined) s.music = bool(p.music);
+    if (p.sfx !== undefined) s.sfx = bool(p.sfx);
   },
 
   // Paso 1: sale la ruleta del juego.

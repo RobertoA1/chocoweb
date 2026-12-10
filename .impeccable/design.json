@@ -228,6 +228,21 @@
           "oklch(87% 0.16 25)",
           "oklch(95% 0.08 25)"
         ]
+      },
+      "mascot": {
+        "role": "tertiary",
+        "displayName": "Terracota de la mascota",
+        "canonical": "oklch(70% 0.13 45)",
+        "tonalRamp": [
+          "oklch(15% 0.065 45)",
+          "oklch(27% 0.13 45)",
+          "oklch(39% 0.13 45)",
+          "oklch(51% 0.13 45)",
+          "oklch(63% 0.13 45)",
+          "oklch(75% 0.13 45)",
+          "oklch(87% 0.13 45)",
+          "oklch(95% 0.065 45)"
+        ]
       }
     },
     "typographyMeta": {
@@ -302,6 +317,16 @@
         "name": "scene-transition",
         "value": "380ms cubre + 420ms revela",
         "purpose": "Siete efectos de pixel y consola al azar, sin repetir el anterior; no se usan con movimiento reducido."
+      },
+      {
+        "name": "mascot-walk",
+        "value": "22u/s en calma, 40u/s en la cuenta final",
+        "purpose": "La mascota cruza el pie en pasos, cada 70 a 150 s (22 a 45 s en la cuenta final)."
+      },
+      {
+        "name": "final-stretch",
+        "value": "5 min o menos",
+        "purpose": "Música tensa de 128 a 172 BPM, tic en cada segundo y mascota más seguido."
       }
     ],
     "breakpoints": [
@@ -382,6 +407,7 @@
       "Cero radios, cero sombras. Las superficies se separan con líneas de 1px.",
       "Lo actual se invierte: la fila del cursor es blanca con texto oscuro.",
       "El marco superior es un prompt de git: `main/chocoweb # Chocolatada de Sistemas`.",
+      "Una mascota pixel naranja cruza el pie de vez en cuando. Es el único color y el único adorno que no sale de los datos.",
       "Los números llevan formato de dirección (`0x0004`, `rev 0x0013`) donde ordenan algo, no como adorno.",
       "El contador es el protagonista de su escena: cuatro cifras gigantes en una cuadrícula de 2 por 2."
     ],
@@ -399,6 +425,11 @@
       {
         "name": "The Status Only Rule",
         "body": "Verde y rojo no aparecen fuera de estado de conexión, errores y el `[ ok ]` de la consola de transición.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mascot Only Rule",
+        "body": "La terracota existe para el sprite y nada más. Si aparece en un botón, un borde o un texto, está mal usada.",
         "section": "colors"
       },
       {
@@ -423,7 +454,17 @@
       },
       {
         "name": "The Silent By Default Rule",
-        "body": "El sonido empieza apagado en cada pantalla. El botón de /pantalla lo activa y /control solo permite o silencia la música de la sala.",
+        "body": "El sonido empieza apagado en cada pantalla. Los botones de /pantalla lo activan y /control solo permite o silencia cada canal de la sala.",
+        "section": "motion"
+      },
+      {
+        "name": "The Two Channels Rule",
+        "body": "Música y efectos se encienden por separado: puede sonar uno, los dos o ninguno. El tictac de los segundos es un efecto.",
+        "section": "motion"
+      },
+      {
+        "name": "The Final Stretch Rule",
+        "body": "Con 5 minutos o menos para empezar, la música pasa a 128 BPM y acelera hasta 172, y cada segundo suena. Al empezar vuelve la calma.",
         "section": "motion"
       }
     ],
@@ -434,7 +475,8 @@
       "Do mostrar direcciones hexadecimales (`0x0004`) solo donde identifican un elemento real, y `rev` en el marco inferior.",
       "Do mantener tinta 3 como el gris más claro bajo: `oklch(72% 0.01 70)` sobre `oklch(14.5% 0.012 55)` pasa 7:1.",
       "Do dar una ruta de movimiento reducido a cada animación nueva.",
-      "Do probar cualquier escena nueva a 1920×1080 y a 1280×1024 antes de dársela al operador."
+      "Do probar cualquier escena nueva a 1920×1080 y a 1280×1024 antes de dársela al operador.",
+      "Do mantener la mascota pequeña, en el pie y fuera de las transiciones y de las ruletas."
     ],
     "donts": [
       "Don't usar sombras, degradados, texto con degradado, vidrio ni radios mayores que 0.",
@@ -445,7 +487,9 @@
       "Don't poner negritas ni cursivas: las dos fuentes no las tienen y se verían falsas.",
       "Don't mostrar la dirección en la ruleta de jugadores cuando hay más de una fila de equipos: no cabe a una distancia que se lea.",
       "Don't repetir un jugador dentro de la misma partida; la regla vive en el servidor y la pantalla solo anima el resultado.",
-      "Don't encender sonido sin un gesto del usuario ni repetir la misma transición dos veces seguidas."
+      "Don't encender sonido sin un gesto del usuario ni repetir la misma transición dos veces seguidas.",
+      "Don't hacer que un canal de sonido dependa del otro: el tictac es un efecto y la música es música.",
+      "Don't usar la terracota fuera de la mascota."
     ]
   }
 }

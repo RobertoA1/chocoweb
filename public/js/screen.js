@@ -3,6 +3,8 @@ import { $, html, mount, clockText, startText, split, pad2, hex8 } from './dom.j
 import { SPIN, SCENE_LABEL, hex, modeText, teamLetter, slotsOf, playersSpinMs } from './shared.js';
 import { createReel, motionReduced } from './reel.js';
 import { createTransitions } from './fx.js';
+import { createMascot } from './mascot.js';
+import { TENSE_FROM } from './score.js';
 import sound from './sound.js';
 
 const params = new URLSearchParams(location.search);
@@ -14,6 +16,7 @@ let state = null;
 let sock = null;
 let current = { name: null, api: null };
 let transitioning = false;
+let mascot = null;
 
 if (motionReduced()) document.documentElement.classList.add('is-reduced');
 document.fonts?.load('8px "Press Start 2P"');
@@ -55,12 +58,37 @@ function spinning(now) {
   return now - d.playersStartedAt < playersSpinMs(d.players.length) + 300;
 }
 
+// Segundos que faltan para empezar (negativo si ya empezó), o null si no hay hora de inicio.
+function secondsToStart(now) {
+  const startsAt = state?.event.startsAt;
+  return startsAt ? (Date.parse(startsAt) - now) / 1000 : null;
+}
+
+let finalStretch = false;
+
 function tickClock() {
   if (!sock) return;
   const now = sock.now();
   $('#clock').textContent = clockText(now, state?.event.tz);
   current.api?.tick?.(now);
-  if (!preview) sound.duck(spinning(now));
+  if (preview) return;
+  sound.duck(spinning(now));
+  // Faltan 5 minutos o menos: la música se pone tensa, los segundos suenan y la mascota corre.
+  const left = secondsToStart(now);
+  sound.setCountdown(left);
+  const final = left !== null && left > 0 && left <= TENSE_FROM;
+  if (final !== finalStretch) {
+    finalStretch = final;
+    mascot?.setTense(final);
+    schedule();
+  }
+}
+
+// El reloj late cada 200ms; en la cuenta final, cada 100ms para que el segundo y su tic no se despeguen.
+let clockTimer = 0;
+function schedule() {
+  clearInterval(clockTimer);
+  clockTimer = setInterval(tickClock, finalStretch ? 100 : 200);
 }
 
 function show(name) {
@@ -568,7 +596,7 @@ sock = connect({
   onState(msg) {
     state = msg.state;
     drawFrame();
-    if (!preview) sound.setRoom(state.settings.music !== false);
+    if (!preview) sound.setRoom({ music: state.settings.music !== false, sfx: state.settings.sfx !== false });
     if (transitioning) {
       // La escena nueva se pinta a mitad de la transición con el estado más reciente.
       current.api?.update(state);
@@ -584,29 +612,50 @@ sock = connect({
     tickClock();
   },
 });
-setInterval(tickClock, 200);
+schedule();
 
-// ---------- sonido y cursor ----------
+// ---------- sonido, mascota y cursor ----------
 
 if (!preview) {
-  const btn = $('#sound');
-  const label = { off: 'sonido: off', on: 'sonido: on', wait: 'sonido: toca aquí', muted: 'sonido: en silencio' };
+  // Música y efectos se encienden por separado. Teclas: M y E.
+  const CH = {
+    music: { btn: $('#music'), name: 'música', key: 'm' },
+    sfx: { btn: $('#sfx'), name: 'efectos', key: 'e' },
+  };
+  const word = { off: 'off', on: 'on', wait: 'toca aquí', muted: 'en silencio' };
   sound.onChange((st) => {
-    btn.dataset.state = st;
-    btn.textContent = label[st];
-    btn.setAttribute('aria-pressed', String(st !== 'off'));
+    for (const [ch, { btn, name }] of Object.entries(CH)) {
+      btn.dataset.state = st[ch];
+      btn.textContent = `${name}: ${word[st[ch]]}`;
+      btn.setAttribute('aria-pressed', String(st[ch] !== 'off'));
+    }
   });
-  const flip = () => (sound.status === 'wait' ? sound.unlock() : sound.toggle());
-  btn.addEventListener('click', flip);
+  const flip = (ch) => (sound.status(ch) === 'wait' ? sound.unlock() : sound.toggle(ch));
+  for (const [ch, { btn }] of Object.entries(CH)) btn.addEventListener('click', () => flip(ch));
   addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) flip();
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const hit = Object.entries(CH).find(([, c]) => c.key === e.key.toLowerCase());
+    if (hit) flip(hit[0]);
   });
-  // Si la página se recargó con el sonido encendido, el primer toque o tecla lo retoma.
+  // Si la página se recargó con algo encendido, el primer toque o tecla lo retoma.
   const gesture = (e) => {
-    if (!e.target.closest?.('#sound') && !(e.type === 'keydown' && e.key.toLowerCase() === 's')) sound.unlock();
+    const own = e.target.closest?.('#music, #sfx') || (e.type === 'keydown' && ['m', 'e'].includes(e.key.toLowerCase()));
+    if (!own) sound.unlock();
   };
   addEventListener('pointerdown', gesture, true);
   addEventListener('keydown', gesture, true);
+
+  // La mascota cruza el pie de vez en cuando. Con movimiento reducido no aparece.
+  if (!motionReduced()) {
+    mascot = createMascot({
+      lane: $('#lane'),
+      first: params.get('mascot') === 'now' ? [1, 2] : [28, 48],
+      canGo: () => !transitioning && !spinning(sock?.now() ?? Date.now()),
+      onAppear: () => sound.fx.mascot(0),
+      onHop: () => sound.fx.mascot(1),
+    });
+    mascot.setTense(finalStretch);
+  }
 }
 
 // El puntero aparece al moverlo y se esconde a los segundos: el proyector no muestra cursor.

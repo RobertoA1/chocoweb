@@ -15,6 +15,7 @@ colors:
   on-cursor-2: "oklch(36% 0.014 55)"
   changed: "oklch(84% 0.15 78)"
   on-changed: "oklch(18% 0.03 60)"
+  mascot: "oklch(70% 0.13 45)"
   ok: "oklch(82% 0.16 155)"
   bad: "oklch(76% 0.16 25)"
 typography:
@@ -120,6 +121,7 @@ El sistema sale del direction contract de la superficie `/pantalla` (semilla `se
 - Lo actual se invierte: la fila del cursor es blanca con texto oscuro.
 - El marco superior es un prompt de git: `main/chocoweb # Chocolatada de Sistemas`. El evento es una rama.
 - Los números llevan formato de dirección (`0x0004`, `rev 0x0013`) donde ordenan algo, no como adorno.
+- Una mascota pixel naranja cruza el pie de vez en cuando. Es el único color y el único adorno que no sale de los datos.
 - El contador es el protagonista de su escena: cuatro cifras gigantes en una cuadrícula de 2 por 2 y nada más.
 
 ## Colors
@@ -131,6 +133,9 @@ Un negro con un grado de calor, blanco para casi todo y un solo ámbar con traba
 
 ### Secondary
 - **Ámbar del byte cambiado** (`oklch(84% 0.15 78)`): solo el valor que acaba de cambiar (puntaje que se movió, premio recién revelado, dígito del contador que acaba de caer) y el aviso de datos de ejemplo. Nunca decora.
+
+### Tertiary
+- **Terracota de la mascota** (`oklch(70% 0.13 45)`): solo el sprite de la mascota. No se usa en texto, bordes, filas ni estados.
 
 ### Neutral
 - **Negro cacao** (`oklch(14.5% 0.012 55)`): el fondo de todas las superficies.
@@ -145,6 +150,8 @@ Un negro con un grado de calor, blanco para casi todo y un solo ámbar con traba
 **The Inverted Cursor Rule.** Una sola cosa por lista está invertida: la fila actual. Si hay dos filas blancas, ninguna indica nada.
 
 **The Status Only Rule.** Verde y rojo no aparecen fuera de estado de conexión, errores y el `[ ok ]` de la consola de transición.
+
+**The Mascot Only Rule.** La terracota existe para el sprite y nada más. Si aparece en un botón, un borde o un texto, está mal usada.
 
 ## Typography
 
@@ -214,8 +221,11 @@ Fondo `raise`, borde de 1px en `line-strong`, sin radio, `1rem`. Etiqueta arriba
 ### Navigation
 Pestañas de texto en `/control`, la activa subrayada con una línea blanca de 2px y un cuadro verde si es la escena en pantalla. Sin iconos: el texto es la etiqueta.
 
-### Botón de sonido
-Texto subrayado en el marco inferior de `/pantalla`: `sonido: off` por defecto, `sonido: on` en blanco, `toca aquí` en ámbar cuando la preferencia está guardada pero el navegador aún pide un gesto, y `en silencio` cuando `/control` lo silenció. También responde a la tecla `S`. Oculto en la vista previa de `/control`.
+### Botones de sonido
+Dos textos subrayados en el marco inferior de `/pantalla`, uno para la música y otro para los efectos: `música: off` y `efectos: off` por defecto, `on` en blanco, `toca aquí` en ámbar cuando la preferencia está guardada pero el navegador aún pide un gesto, y `en silencio` cuando `/control` silenció ese canal. Responden a las teclas `M` y `E`. Ocultos en la vista previa de `/control`.
+
+### Mascota
+Un sprite de 16×8 píxeles (cuerpo rectangular, brazos cortos, ojos de ranura, cuatro patas) en terracota, de 11.2u de ancho. Camina de un lado al otro del pie de `/pantalla`, con un salto o un parpadeo al azar, cada 70 a 150 segundos (22 a 45 en la cuenta final, donde además corre casi al doble de velocidad). Vive en un carril transparente sobre el pie que recorta lo que se sale, no recibe clics y está oculta a los lectores de pantalla (`aria-hidden`). No cruza durante una transición ni mientras giran las ruletas. No aparece con movimiento reducido ni en la vista previa de `/control`. Con `?mascot=now` cruza a los 1 o 2 segundos, para ensayar.
 
 ### Notice
 Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de contorno ámbar. Solo para datos de ejemplo; el mismo estado aparece como `datos de ejemplo` en el marco inferior de `/pantalla`.
@@ -226,7 +236,11 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 
 **The Top-Down Rule.** Nada en las ruletas sube. Las cifras del contador también caen, nunca suben.
 
-**The Silent By Default Rule.** El sonido empieza apagado en cada pantalla porque el navegador pide un gesto y porque una sala no debe sonar sin que alguien lo quiera. El botón de `/pantalla` lo activa y se acuerda de la elección; `/control` solo permite o silencia la música de toda la sala. Es WebAudio sin archivos: música de espera tranquila (76 BPM, Am F C G, bajo triangular, arpegio de pulso al 25%, eco), que baja de volumen mientras giran las ruletas, y efectos cortos para transición, cambio de unidad, aterrizaje de ruleta y resultado.
+**The Silent By Default Rule.** El sonido empieza apagado en cada pantalla porque el navegador pide un gesto y porque una sala no debe sonar sin que alguien lo quiera.
+
+**The Two Channels Rule.** Música y efectos se encienden por separado: puede sonar uno, los dos o ninguno. Cada pantalla los activa con sus botones y recuerda la elección; `/control` solo permite o silencia cada canal para toda la sala. El tictac de los segundos es un efecto, así que no suena si los efectos están apagados.
+
+**The Final Stretch Rule.** Con 5 minutos o menos para empezar, la música pasa de la calma (76 BPM, Am F C G, bajo triangular, arpegio suave, eco) a la tensa: arranca en 128 BPM y acelera hasta 172, con bombo en cada pulso, bajo entrecortado, arpegio en semicorcheas, alarma de segunda menor y, en los últimos 15 segundos, un riser. Cada segundo que cambia suena un tic (alterna tic y toc; en los últimos 10 suena también a medio segundo; en 3, 2 y 1, pitido; en 0, un pitido agudo y una fanfarria). Al empezar vuelve la calma. Es WebAudio sin archivos; la partitura vive en `score.js` como datos y se prueba con `npm test`. La música baja mientras giran las ruletas; los efectos no.
 
 ## Do's and Don'ts
 
@@ -237,6 +251,7 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 - **Do** mostrar direcciones hexadecimales (`0x0004`) solo donde identifican un elemento real, y `rev` en el marco inferior.
 - **Do** mantener tinta 3 como el gris más claro bajo: `oklch(72% 0.01 70)` sobre `oklch(14.5% 0.012 55)` pasa 7:1.
 - **Do** dar una ruta de movimiento reducido a cada animación nueva.
+- **Do** mantener la mascota pequeña, en el pie y fuera de las transiciones y de las ruletas.
 - **Do** probar cualquier escena nueva a 1920×1080 y a 1280×1024 antes de dársela al operador.
 
 ### Don't:
@@ -249,3 +264,5 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 - **Don't** mostrar la dirección en la ruleta de jugadores cuando hay más de una fila de equipos: no cabe a una distancia que se lea.
 - **Don't** repetir un jugador dentro de la misma partida; la regla vive en el servidor y la pantalla solo anima el resultado.
 - **Don't** encender sonido sin un gesto del usuario ni repetir la misma transición dos veces seguidas.
+- **Don't** hacer que un canal de sonido dependa del otro: el tictac es un efecto y la música es música.
+- **Don't** usar la terracota fuera de la mascota.

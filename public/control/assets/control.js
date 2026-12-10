@@ -94,10 +94,13 @@ function renderRemote() {
     const on = state.scene === s;
     return html`<button class="scene-row ${on ? 'is-cursor' : ''}" data-act="scene" data-scene="${s}" aria-pressed="${on}"><span class="addr">${i + 1}</span><span>${SCENE_LABEL[s]}</span><span class="tag">${on ? 'en pantalla' : ''}</span></button>`;
   })}`);
-  const music = state.settings.music;
+  const { music, sfx } = state.settings;
   const mb = $('#music');
   mb.setAttribute('aria-pressed', String(music));
   mb.textContent = music ? 'Música: permitida' : 'Música: en silencio';
+  const eb = $('#sfx');
+  eb.setAttribute('aria-pressed', String(sfx));
+  eb.textContent = sfx ? 'Efectos: permitidos' : 'Efectos: en silencio';
 }
 
 function renderTabs() {
@@ -470,7 +473,8 @@ document.addEventListener('click', async (e) => {
     case 'win-team': return void (await run('draw.winner', { type: 'team', team: Number(b.dataset.team) }, 'Ganador registrado.'));
     case 'win-player': return void (await run('draw.winner', { type: 'player', participantId: id }, 'Ganador registrado.'));
     case 'pts': return void (await run('participants.points', { id, delta: Number(b.dataset.d) }));
-    case 'music': return void (await run('settings.set', { music: !state.settings.music }, state.settings.music ? 'Sala en silencio.' : 'Música permitida en la sala.'));
+    case 'music': return void (await run('settings.set', { music: !state.settings.music }, state.settings.music ? 'Música en silencio en la sala.' : 'Música permitida en la sala.'));
+    case 'sfx': return void (await run('settings.set', { sfx: !state.settings.sfx }, state.settings.sfx ? 'Efectos en silencio en la sala.' : 'Efectos permitidos en la sala.'));
     case 'undo': return void (await run('points.undo', {}, 'Movimiento deshecho.'));
     case 'reset-points': return void (await run('leaderboard.reset', {}, 'Puntajes reiniciados.'));
     case 'reset-played': return void (await run('participants.resetPlayed', {}, 'Participantes marcados como no jugados.'));

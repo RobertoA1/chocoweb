@@ -465,4 +465,5 @@ input[type="radio"] {
 }
 
 .music-btn { width: 100%; justify-content: flex-start; }
+.music-btn + .music-btn { margin-top: 0.5rem; }
 .music-btn[aria-pressed="false"] { color: var(--changed); border-color: var(--changed); }

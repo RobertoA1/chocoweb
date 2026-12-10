@@ -707,3 +707,33 @@ html.is-reduced .dg.is-drop {
   background: var(--ink);
   vertical-align: -0.05em;
 }
+
+/* ---- mascota ---- */
+/* Un carril transparente sobre el pie. La mascota camina por él; si se sale, se recorta. */
+.lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--u) * 12);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
+html.is-preview .lane {
+  display: none;
+}
+.mascot {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--u) * 0.2);
+  width: calc(var(--u) * 11.2);
+  color: var(--mascot);
+}
+.mascot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  shape-rendering: crispEdges;
+  fill: currentColor;
+}

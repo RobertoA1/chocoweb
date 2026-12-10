@@ -45,7 +45,9 @@ FINISH: "unreviewed and undocumented is unfinished; this build ends with the fin
 
 - Transición entre escenas: siete efectos (`polvo`, `escalera`, `lluvia`, `volcado`, `barras`, `consola`, `tubo`) elegidos al azar sin repetir el anterior. `?fx=<id>` fuerza uno.
 - Contador: la cifra que cambia cae en pasos y pasa de ámbar a blanco; minutos, horas y días tienen tres niveles de efecto propio.
-- Sonido: apagado por defecto, botón `sonido` en el marco inferior de `/pantalla` (tecla `S`), música de espera y efectos con WebAudio; `/control` permite o silencia la música de la sala.
+- Sonido: apagado por defecto. Música y efectos son dos canales con su propio botón en el marco inferior de `/pantalla` (teclas `M` y `E`), con WebAudio; `/control` permite o silencia cada uno para la sala.
+- Cuenta final: con 5 minutos o menos la música se pone tensa (128 a 172 BPM) y cada segundo suena como efecto; al empezar, fanfarria y vuelve la calma.
+- Mascota: un sprite pixel terracota cruza el pie de vez en cuando (más seguido y más rápido en la cuenta final). `?mascot=now` fuerza un cruce.
 - Movimiento reducido: sin transiciones ni giro de ruletas animado, salvo `?motion=full`.
 
 ## Open decisions

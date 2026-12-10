@@ -135,3 +135,18 @@ test('la música de la sala está permitida por defecto y se puede silenciar des
   s.apply('settings.set', { music: true });
   assert.equal(s.state.settings.music, true);
 });
+
+test('los efectos de la sala se permiten o silencian aparte de la música', () => {
+  const s = fresh();
+  assert.equal(s.state.settings.sfx, true);
+  s.apply('settings.set', { sfx: false });
+  assert.equal(s.state.settings.sfx, false);
+  assert.equal(s.state.settings.music, true, 'silenciar los efectos no toca la música');
+  assert.equal(s.view({ control: false }).settings.sfx, false);
+  s.apply('settings.set', { music: false });
+  s.apply('settings.set', { sfx: true });
+  assert.equal(s.state.settings.sfx, true);
+  assert.equal(s.state.settings.music, false, 'silenciar la música no toca los efectos');
+  s.apply('settings.set', { sfx: 'true' });
+  assert.equal(s.state.settings.sfx, false, 'solo un booleano verdadero lo activa');
+});

@@ -1,56 +1,104 @@
 // Sonido de /pantalla. Todo se sintetiza con WebAudio: no hay archivos de audio.
 //
-// Empieza apagado. El navegador solo deja sonar después de un gesto de la persona, así que el botón del pie
-// de /pantalla (o la tecla S) es quien lo enciende. La preferencia se guarda en este dispositivo; si la
-// pantalla se recarga con el sonido encendido, el primer toque o tecla lo retoma.
+// Hay dos canales que se encienden por separado: música (la de espera, y la tensa de los últimos 5
+// minutos) y efectos (transiciones, cambios del contador, ruletas, tictac de los segundos, mascota).
+// Pueden sonar los dos, uno solo o ninguno. Los dos empiezan apagados.
 //
-// /control puede silenciar la sala (settings.music): eso baja todo a cero sin tocar la preferencia local.
+// El navegador solo deja sonar después de un gesto de la persona, así que los botones del pie de /pantalla
+// (o las teclas M y E) son quienes lo encienden. La preferencia de cada canal se guarda en este dispositivo;
+// si la pantalla se recarga con algo encendido, el primer toque o tecla lo retoma.
+//
+// /control puede silenciar cada canal para toda la sala (settings.music, settings.sfx): eso baja ese canal a
+// cero sin tocar la preferencia local.
+//
+// Qué suena lo decide score.js. Aquí solo se convierten esas notas en osciladores y se reparte el tiempo.
 
-const KEY = 'chocoweb.sound';
-const STEP_BPM = 76; // pulsos por minuto; cada paso es una corchea
-const STEP = 60 / STEP_BPM / 2;
+import {
+  CALM_STEP,
+  TENSE_FROM,
+  isTense,
+  stepSeconds,
+  calmEvents,
+  tenseEvents,
+  alertEvents,
+  tickPlan,
+  startPlan,
+  hz,
+} from './score.js';
+
+const CHANNELS = ['music', 'sfx'];
+const KEY = { music: 'chocoweb.music', sfx: 'chocoweb.sfx' };
+const OLD_KEY = 'chocoweb.sound'; // versión anterior: un solo botón para todo
+const LOOK = 0.5; // cuánto se programa por adelantado, en segundos
+const TICK_LAG = 0.04; // el número se pinta unos milisegundos después de cruzar el segundo
 
 let ctx = null;
-let master = null;
-let music = null;
-let sfx = null;
-let wanted = false;
-let roomOk = true; // /control permite música
+let musicBus = null;
+let musicOut = null;
+let sfxBus = null;
+let sfxOut = null;
+let tone = null;
+let delay = null;
+let back = null; // retroalimentación del eco
 let ducked = false;
 let timer = null;
-let step = 0;
-let nextAt = 0;
+const want = { music: false, sfx: false };
+const room = { music: true, sfx: true }; // /control permite cada canal
 const listeners = new Set();
 
+// música
+let step = 0;
+let nextAt = 0;
+let mode = 'calm';
+
+// cuenta regresiva: { rem, at } con los segundos que faltaban cuando se avisó y performance.now() de ese momento
+let countdown = null;
+let lastK = Infinity; // último segundo entero ya programado
+
 try {
-  wanted = localStorage.getItem(KEY) === '1';
+  let any = false;
+  for (const ch of CHANNELS) {
+    const v = localStorage.getItem(KEY[ch]);
+    if (v !== null) {
+      want[ch] = v === '1';
+      any = true;
+    }
+  }
+  const old = localStorage.getItem(OLD_KEY);
+  if (!any && old !== null) {
+    want.music = want.sfx = old === '1';
+    localStorage.setItem(KEY.music, old);
+    localStorage.setItem(KEY.sfx, old);
+  }
+  localStorage.removeItem(OLD_KEY);
 } catch {
-  wanted = false;
+  want.music = want.sfx = false;
 }
 
-const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 const rand = (a, b) => a + Math.random() * (b - a);
 
-function status() {
-  if (!wanted) return 'off';
+function status(ch) {
+  if (!want[ch]) return 'off';
   if (!ctx || ctx.state !== 'running') return 'wait';
-  return roomOk ? 'on' : 'muted';
+  return room[ch] ? 'on' : 'muted';
 }
 
 function emit() {
-  const st = status();
+  const st = { music: status('music'), sfx: status('sfx') };
   listeners.forEach((fn) => fn(st));
 }
 
-function level() {
-  return wanted && roomOk ? (ducked ? 0.32 : 1) : 0;
+function applyLevels() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  musicOut.gain.cancelScheduledValues(t);
+  musicOut.gain.setTargetAtTime(want.music && room.music ? (ducked ? 0.32 : 1) : 0, t, 0.35);
+  sfxOut.gain.cancelScheduledValues(t);
+  sfxOut.gain.setTargetAtTime(want.sfx && room.sfx ? 1 : 0, t, 0.08);
 }
 
-function applyLevel() {
-  if (!master) return;
-  master.gain.cancelScheduledValues(ctx.currentTime);
-  master.gain.setTargetAtTime(level(), ctx.currentTime, 0.35);
-}
+const sfxLive = () => ctx && ctx.state === 'running' && want.sfx && room.sfx;
+const musicLive = () => ctx && ctx.state === 'running' && want.music && room.music;
 
 // ---------- notas ----------
 
@@ -84,180 +132,249 @@ function note({ freq, at, dur, gain, bus, wave = 'triangle', width = 0.5, attack
   osc.stop(at + dur + 0.05);
 }
 
+function play(e, base) {
+  note({ ...e, at: base + e.at, bus: e.bus === 'sfx' ? sfxBus : musicBus });
+}
+
+// ---------- cuenta regresiva ----------
+
+// Segundos que faltan, `ahead` segundos en el futuro. null si no hay hora de inicio.
+function remainingAt(ahead = 0) {
+  if (!countdown) return null;
+  return countdown.rem - (performance.now() - countdown.at) / 1000 - ahead;
+}
+
 // ---------- música ----------
-// Cuatro compases en la menor: Am, F, C, G. Bajo triangular, arpegio de pulso suave, y de vez en cuando
-// una nota larga de melodía con eco. Sin percusión, para que quede de fondo.
 
-const BARS = [
-  { root: 45, tones: [57, 60, 64, 67] },
-  { root: 41, tones: [53, 57, 60, 64] },
-  { root: 48, tones: [60, 64, 67, 71] },
-  { root: 43, tones: [55, 59, 62, 64] },
-];
-const PENTA = [69, 72, 74, 76, 79, 81]; // la menor pentatónica
-
-function scheduleStep(i, at) {
-  const bar = BARS[Math.floor(i / 8) % BARS.length];
-  const s = i % 8;
-  if (s === 0) note({ freq: hz(bar.root), at, dur: STEP * 3.6, gain: 0.2, bus: music, wave: 'triangle' });
-  if (s === 4) note({ freq: hz(bar.root + 7), at, dur: STEP * 2.6, gain: 0.13, bus: music, wave: 'triangle' });
-  if (Math.random() > 0.14) {
-    const tone = bar.tones[[0, 1, 2, 3, 2, 1, 2, 1][s]];
-    note({ freq: hz(tone), at, dur: STEP * 1.5, gain: s === 0 ? 0.075 : 0.045, bus: music, wave: 'pulse', width: 0.25 });
+function pumpMusic(now) {
+  if (nextAt < now) nextAt = now + 0.06;
+  while (nextAt < now + LOOK) {
+    const rem = remainingAt(nextAt - now);
+    const wanted = isTense(rem) ? 'tense' : 'calm';
+    if (wanted !== mode && step % 8 === 0) {
+      mode = wanted;
+      step = 0;
+      if (mode === 'tense') alertEvents().forEach((e) => play(e, nextAt));
+      tone.frequency.setTargetAtTime(mode === 'tense' ? 3800 : 2400, nextAt, 0.1);
+      back.gain.setTargetAtTime(mode === 'tense' ? 0.22 : 0.36, nextAt, 0.1);
+    }
+    const dur = mode === 'tense' ? stepSeconds(rem) : CALM_STEP;
+    delay.delayTime.setTargetAtTime(dur * 3, nextAt, 0.3);
+    const events = mode === 'tense' ? tenseEvents(step, rem, dur) : calmEvents(step);
+    for (const e of events) play(e, nextAt);
+    step += 1;
+    nextAt += dur;
   }
-  if ((s === 0 || s === 3 || s === 5) && Math.random() < 0.5) {
-    const m = PENTA[Math.floor(Math.random() * PENTA.length)];
-    note({ freq: hz(m), at, dur: STEP * 3.2, gain: 0.05, bus: music, wave: 'pulse', width: 0.125, attack: 0.02 });
+}
+
+// ---------- segundos ----------
+
+// Cada vez que el contador cambia de segundo (mientras faltan 5 minutos o menos) suena un tic.
+// Se programa con el reloj del audio para que el ritmo sea parejo aunque la pantalla se pinte a ratos.
+function pumpTicks(now) {
+  if (!countdown) return;
+  const ra = remainingAt(0);
+  if (ra > TENSE_FROM + LOOK || ra < -1) return;
+  for (let k = Math.min(TENSE_FROM, Math.floor(ra)); k >= Math.ceil(ra - LOOK) && k >= 0; k--) {
+    if (k >= lastK) continue;
+    lastK = k;
+    const at = now + (ra - k) + TICK_LAG;
+    if (at < now) continue;
+    const plan = k === 0 ? startPlan() : tickPlan(k - 1);
+    plan.forEach((e) => play(e, at));
   }
 }
 
 function pump() {
   if (!ctx || ctx.state !== 'running') return;
-  if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.06;
-  while (nextAt < ctx.currentTime + 0.5) {
-    scheduleStep(step, nextAt);
-    step += 1;
-    nextAt += STEP;
-  }
+  const now = ctx.currentTime;
+  if (musicLive()) pumpMusic(now);
+  if (sfxLive()) pumpTicks(now);
 }
+
+// ---------- circuito ----------
 
 function build() {
   ctx = new (window.AudioContext || window.webkitAudioContext)();
-  master = ctx.createGain();
-  master.gain.value = 0;
   const limiter = ctx.createDynamicsCompressor();
-  master.connect(limiter).connect(ctx.destination);
+  limiter.connect(ctx.destination);
 
-  music = ctx.createGain();
-  music.gain.value = 0.5;
-  const tone = ctx.createBiquadFilter();
+  musicOut = ctx.createGain();
+  musicOut.gain.value = 0;
+  musicOut.connect(limiter);
+  sfxOut = ctx.createGain();
+  sfxOut.gain.value = 0;
+  sfxOut.connect(limiter);
+
+  musicBus = ctx.createGain();
+  musicBus.gain.value = 0.5;
+  tone = ctx.createBiquadFilter();
   tone.type = 'lowpass';
   tone.frequency.value = 2400;
-  music.connect(tone);
-  tone.connect(master);
+  musicBus.connect(tone);
+  tone.connect(musicOut);
   // Eco largo para que las notas sueltas queden flotando.
-  const delay = ctx.createDelay(1.5);
-  delay.delayTime.value = STEP * 3;
-  const back = ctx.createGain();
+  delay = ctx.createDelay(1.5);
+  delay.delayTime.value = CALM_STEP * 3;
+  back = ctx.createGain();
   back.gain.value = 0.36;
   const dull = ctx.createBiquadFilter();
   dull.type = 'lowpass';
   dull.frequency.value = 1500;
   tone.connect(delay);
   delay.connect(dull).connect(back).connect(delay);
-  dull.connect(master);
+  dull.connect(musicOut);
 
-  sfx = ctx.createGain();
-  sfx.gain.value = 0.8;
-  sfx.connect(master);
+  sfxBus = ctx.createGain();
+  sfxBus.gain.value = 0.8;
+  sfxBus.connect(sfxOut);
 }
 
 function startLoop() {
   if (timer) return;
-  nextAt = 0;
-  timer = setInterval(pump, 120);
+  timer = setInterval(pump, 100);
   pump();
 }
 
-function stopLoop() {
+function stopLoopIfIdle() {
+  if (want.music || want.sfx) return;
   clearInterval(timer);
   timer = null;
 }
 
+function save(ch) {
+  try {
+    localStorage.setItem(KEY[ch], want[ch] ? '1' : '0');
+  } catch {}
+}
+
 // ---------- API ----------
 
-async function enable() {
-  wanted = true;
-  try {
-    localStorage.setItem(KEY, '1');
-  } catch {}
+async function enable(ch) {
+  want[ch] = true;
+  save(ch);
   if (!ctx) build();
   try {
     await ctx.resume();
   } catch {}
+  if (ch === 'music') {
+    nextAt = 0;
+    step = 0;
+    mode = 'calm';
+  }
   startLoop();
-  applyLevel();
+  applyLevels();
   emit();
 }
 
-function disable() {
-  wanted = false;
+function disable(ch) {
+  want[ch] = false;
+  save(ch);
+  applyLevels();
+  setTimeout(stopLoopIfIdle, 1500);
+  emit();
+}
+
+// Primer gesto después de recargar con algo encendido: retoma sin pedir nada más.
+async function unlock() {
+  if (!(want.music || want.sfx) || (ctx && ctx.state === 'running')) return;
+  if (!ctx) build();
   try {
-    localStorage.setItem(KEY, '0');
+    await ctx.resume();
   } catch {}
-  applyLevel();
-  setTimeout(() => {
-    if (!wanted) stopLoop();
-  }, 1500);
+  nextAt = 0;
+  step = 0;
+  mode = 'calm';
+  startLoop();
+  applyLevels();
   emit();
 }
-
-// Primer gesto después de recargar con el sonido encendido: retoma sin pedir nada más.
-function unlock() {
-  if (wanted && (!ctx || ctx.state !== 'running')) enable();
-}
-
-const live = () => ctx && ctx.state === 'running' && wanted && roomOk;
 
 const sound = {
-  get status() {
-    return status();
-  },
+  status,
   onChange(fn) {
     listeners.add(fn);
-    fn(status());
+    fn({ music: status('music'), sfx: status('sfx') });
   },
-  toggle() {
-    return wanted ? disable() : enable();
+  toggle(ch) {
+    return want[ch] ? disable(ch) : enable(ch);
   },
   unlock,
-  // /control permite o silencia la sala.
-  setRoom(ok) {
-    if (roomOk === ok) return;
-    roomOk = ok;
-    applyLevel();
+  // /control permite o silencia cada canal de la sala.
+  setRoom(next) {
+    let changed = false;
+    for (const ch of CHANNELS) {
+      if (next[ch] !== undefined && room[ch] !== next[ch]) {
+        room[ch] = next[ch];
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    applyLevels();
     emit();
   },
-  // Baja la música mientras giran las ruletas.
+  // Baja la música (no los efectos) mientras giran las ruletas.
   duck(on) {
     if (ducked === on) return;
     ducked = on;
-    applyLevel();
+    applyLevels();
+  },
+  // Segundos que faltan para empezar (null si no hay hora). Se llama seguido; la música y el tictac
+  // se ajustan solos.
+  setCountdown(rem) {
+    if (rem === null || !Number.isFinite(rem)) {
+      countdown = null;
+      lastK = Infinity;
+      return;
+    }
+    const expected = remainingAt(0);
+    if (expected === null || Math.abs(expected - rem) > 1.5) lastK = Infinity; // se cambió la hora de inicio
+    countdown = { rem, at: performance.now() };
   },
   fx: {
     // Barrido al taparse la pantalla y al destaparse.
     cover() {
-      if (!live()) return;
+      if (!sfxLive()) return;
       const t = ctx.currentTime;
-      note({ freq: 160, to: 760, at: t, dur: 0.34, gain: 0.07, bus: sfx, wave: 'pulse', width: 0.25 });
+      note({ freq: 160, to: 760, at: t, dur: 0.34, gain: 0.07, bus: sfxBus, wave: 'pulse', width: 0.25 });
     },
     reveal() {
-      if (!live()) return;
+      if (!sfxLive()) return;
       const t = ctx.currentTime;
-      note({ freq: 820, to: 240, at: t, dur: 0.38, gain: 0.07, bus: sfx, wave: 'pulse', width: 0.25 });
+      note({ freq: 820, to: 240, at: t, dur: 0.38, gain: 0.07, bus: sfxBus, wave: 'pulse', width: 0.25 });
     },
     type() {
-      if (!live()) return;
-      note({ freq: rand(1100, 1500), at: ctx.currentTime, dur: 0.03, gain: 0.04, bus: sfx, wave: 'square', attack: 0.002 });
+      if (!sfxLive()) return;
+      note({ freq: rand(1100, 1500), at: ctx.currentTime, dur: 0.03, gain: 0.04, bus: sfxBus, wave: 'square', attack: 0.002 });
     },
     // Un minuto (1), una hora (2) o un día (3) cambió. Cuanto más grande, más notas.
     unit(lv) {
-      if (!live()) return;
+      if (!sfxLive()) return;
       const t = ctx.currentTime + 0.02;
       const notes = lv === 1 ? [76, 81] : lv === 2 ? [69, 72, 76, 81] : [69, 76, 81, 84, 88];
-      notes.forEach((m, i) => note({ freq: hz(m), at: t + i * 0.075, dur: 0.22, gain: 0.07, bus: sfx, wave: 'pulse', width: 0.25 }));
-      if (lv >= 2) note({ freq: hz(45), at: t, dur: 0.7, gain: 0.16, bus: sfx, wave: 'triangle' });
+      notes.forEach((m, i) => note({ freq: hz(m), at: t + i * 0.075, dur: 0.22, gain: 0.07, bus: sfxBus, wave: 'pulse', width: 0.25 }));
+      if (lv >= 2) note({ freq: hz(45), at: t, dur: 0.7, gain: 0.16, bus: sfxBus, wave: 'triangle' });
     },
     land() {
-      if (!live()) return;
+      if (!sfxLive()) return;
       const t = ctx.currentTime;
-      note({ freq: hz(72), at: t, dur: 0.12, gain: 0.08, bus: sfx, wave: 'pulse', width: 0.5 });
-      note({ freq: hz(79), at: t + 0.07, dur: 0.18, gain: 0.08, bus: sfx, wave: 'pulse', width: 0.5 });
+      note({ freq: hz(72), at: t, dur: 0.12, gain: 0.08, bus: sfxBus, wave: 'pulse', width: 0.5 });
+      note({ freq: hz(79), at: t + 0.07, dur: 0.18, gain: 0.08, bus: sfxBus, wave: 'pulse', width: 0.5 });
     },
     win() {
-      if (!live()) return;
+      if (!sfxLive()) return;
       const t = ctx.currentTime + 0.05;
-      [72, 76, 79, 84, 79, 84].forEach((m, i) => note({ freq: hz(m), at: t + i * 0.09, dur: 0.2, gain: 0.07, bus: sfx, wave: 'pulse', width: 0.25 }));
+      [72, 76, 79, 84, 79, 84].forEach((m, i) => note({ freq: hz(m), at: t + i * 0.09, dur: 0.2, gain: 0.07, bus: sfxBus, wave: 'pulse', width: 0.25 }));
+    },
+    // La mascota entra en pantalla (0) o salta (1).
+    mascot(kind = 0) {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime;
+      if (kind === 1) {
+        note({ freq: hz(76), to: hz(88), at: t, dur: 0.16, gain: 0.05, bus: sfxBus, wave: 'pulse', width: 0.25 });
+      } else {
+        [84, 88].forEach((m, i) => note({ freq: hz(m), at: t + i * 0.08, dur: 0.1, gain: 0.045, bus: sfxBus, wave: 'pulse', width: 0.25 }));
+      }
     },
   },
 };
