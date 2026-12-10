@@ -45,6 +45,7 @@ let sfxOut = null;
 let tone = null;
 let delay = null;
 let back = null; // retroalimentación del eco
+let lastRow = -1; // último clic de ruleta (ctx.currentTime), para espaciarlos
 let ducked = 'none'; // 'none' | 'spin' (giran las ruletas) | 'duel' (hay un duelo a pantalla completa)
 let scene = null; // la escena que se ve; en el sorteo suena la música de fiesta
 let timer = null;
@@ -393,6 +394,16 @@ const sound = {
       const notes = lv === 1 ? [76, 81] : lv === 2 ? [69, 72, 76, 81] : [69, 76, 81, 84, 88];
       notes.forEach((m, i) => note({ freq: hz(m), at: t + i * 0.075, dur: 0.22, gain: 0.07, bus: sfxBus, wave: 'pulse', width: 0.25 }));
       if (lv >= 2) note({ freq: hz(45), at: t, dur: 0.7, gain: 0.16, bus: sfxBus, wave: 'triangle' });
+    },
+    // Una fila de una ruleta pasa por la ventana: un clic de tragamonedas. p (0 a 1) es el avance del giro, así
+    // que sube de tono mientras frena. Varias ruletas giran a la vez, por eso se espacian (nunca ametralla).
+    row(p = 0) {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime;
+      if (t - lastRow < 0.05) return;
+      lastRow = t;
+      const f = 520 + 520 * Math.min(1, Math.max(0, p));
+      note({ freq: f, at: t, dur: 0.04, gain: 0.05, bus: sfxBus, wave: 'pulse', width: 0.25, attack: 0.002 });
     },
     land() {
       if (!sfxLive()) return;

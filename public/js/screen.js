@@ -39,6 +39,11 @@ const fx = createTransitions({
   },
 });
 
+// Clic de tragamonedas cada vez que una fila pasa por la ventana de una ruleta (mientras gira).
+const rowClick = (p) => {
+  if (!preview) sound.fx.row(p);
+};
+
 // ---------- marco ----------
 
 function setLink(status) {
@@ -516,8 +521,15 @@ function sorteo(root) {
     const later = (ms, fn) => timers.push(setTimeout(() => !cancelled && fn(), Math.max(0, ms)));
     const flag = flagHost.querySelector('.tie-flag');
     const resolve = (ms) => {
-      flag.textContent = `venció a ${loser.name.split(/\s+/)[0]}`;
+      const rival = loser.name.split(/\s+/)[0];
       flag.classList.add('is-done');
+      // La etiqueta es de una línea y de alto fijo: si "venció a …" no cabe en una columna angosta, se acorta.
+      flag.textContent = `venció a ${rival}`;
+      const fit = () => {
+        if (flag.scrollWidth > flag.clientWidth) flag.textContent = `vs ${rival}`;
+      };
+      fit();
+      requestAnimationFrame(fit); // si la columna todavía no está en la página, mide en el cuadro siguiente
       live.textContent = `Ganó ${winner.name}.`;
       return reel.respin(target, ms);
     };
@@ -549,7 +561,7 @@ function sorteo(root) {
     mount(head, html``);
     mount(body, html`<div class="game-stage"><div class="reel-head"><span>dir</span><span>juego</span></div><div class="slot"></div><p class="game-meta" hidden></p></div>`);
     const fillers = st.games.map((g) => ({ text: g.name, addr: hex(g.id) }));
-    const reel = createReel({ kind: 'game', target: { text: d.game.name, addr: hex(d.game.id) }, fillers, durationMs: SPIN.game });
+    const reel = createReel({ kind: 'game', target: { text: d.game.name, addr: hex(d.game.id) }, fillers, durationMs: SPIN.game, onRow: rowClick });
     reels.push(reel);
     $('.slot', body).append(reel.el);
     const meta = $('.game-meta', body);
@@ -607,6 +619,7 @@ function sorteo(root) {
           target: { text: p.name, addr: hex(p.participantId) },
           fillers,
           durationMs: SPIN.player + SPIN.stagger * p.slot,
+          onRow: rowClick,
           data: { pid: p.participantId, team: p.team ?? '' },
           tie: isTie ? { a: asItem({ id: d.tie.a.participantId, name: d.tie.a.name }), b: asItem({ id: d.tie.b.participantId, name: d.tie.b.name }) } : null,
         });

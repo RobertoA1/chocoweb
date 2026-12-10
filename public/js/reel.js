@@ -39,10 +39,12 @@ const HALF = 'translateY(calc(var(--rh) * -0.5))';
 /**
  * kind: 'game' | 'player'
  * target: { text, addr? }  fillers: [{ text, addr? }]
+ * onRow(p): (opcional) se llama cada vez que una fila nueva pasa por la ventana mientras gira; p (0 a 1) es cuánto
+ *      del giro va, para que el sonido suba de tono al frenar. Con movimiento reducido no se llama nunca.
  * tie: { a, b } (opcional) la ruleta se queda atascada entre dos nombres, a medio camino, hasta que `respin`
  *      la hace girar de nuevo (siempre hacia abajo) y se queda en el ganador.
  */
-export function createReel({ kind, target, fillers, durationMs, travel = 28, data = {}, tie = null }) {
+export function createReel({ kind, target, fillers, durationMs, travel = 28, data = {}, tie = null, onRow = null }) {
   const pick = sampler(fillers.length ? fillers : [target]);
   const items = tie ? [pick(), tie.a, tie.b, pick(), ...Array.from({ length: travel }, pick)] : [pick(), target, pick(), ...Array.from({ length: travel }, pick)];
   let tied = Boolean(tie);
@@ -54,6 +56,26 @@ export function createReel({ kind, target, fillers, durationMs, travel = 28, dat
   const strip = el.querySelector('.strip');
   const shift = items.length - ROWS;
   let anim = null;
+
+  // Cuenta las filas que van pasando según el avance real de la animación (ya con la curva de frenado), así que
+  // los clics se espacian solos: rápidos al principio, lentos al final. Una pantalla que entra tarde no los
+  // dispara de golpe: empieza a contar desde donde va.
+  function watchRows(a, rows) {
+    if (!onRow || motionReduced()) return;
+    const at = () => Math.min(1, Math.max(0, a.effect?.getComputedTiming().progress ?? 0));
+    let seen = Math.floor(at() * rows);
+    const frame = () => {
+      if (anim !== a || a.playState === 'finished' || a.playState === 'idle') return; // 'pending' en el primer cuadro: sigue
+      const p = at();
+      const n = Math.floor(p * rows);
+      if (n > seen) {
+        seen = n;
+        onRow(p);
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
 
   function land() {
     anim?.cancel();
@@ -80,6 +102,7 @@ export function createReel({ kind, target, fillers, durationMs, travel = 28, dat
         fill: 'forwards',
       });
       anim.currentTime = Math.max(0, elapsed);
+      watchRows(anim, tied ? shift - 0.5 : shift);
       return anim.finished.then(land, () => {});
     },
     land,
@@ -98,6 +121,7 @@ export function createReel({ kind, target, fillers, durationMs, travel = 28, dat
       const from = `translateY(calc(var(--rh) * ${-(next.length - ROWS)}))`;
       strip.style.transform = from;
       anim = strip.animate([{ transform: from }, { transform: 'translateY(0)' }], { duration: ms, easing: EASE, fill: 'forwards' });
+      watchRows(anim, next.length - ROWS);
       return anim.finished.then(land, () => {});
     },
     destroy() {

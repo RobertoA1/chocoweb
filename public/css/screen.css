@@ -548,11 +548,17 @@ html.is-reduced .dg.is-drop {
   outline-offset: -1px;
 }
 .tie-flag {
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: 0.6em;
   padding: 0 0.4em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   background: var(--ink);
   color: var(--ground);
   font-style: normal;
+  line-height: 1.15;
 }
 .tie-flag.is-done {
   background: transparent;
@@ -674,7 +680,16 @@ html.is-reduced .dg.is-drop {
   min-width: 0;
 }
 .slot-label {
+  /* Una sola línea de alto fijo: la etiqueta de un empate ("venció a …") nunca empuja la ruleta ni la
+     desalinea de las de al lado; si el nombre no cabe, se corta con puntos suspensivos. */
+  display: flex;
+  align-items: center;
+  height: 1.3em;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: var(--t-meta);
+  line-height: 1.15;
   color: var(--ink-3);
 }
 .award {
