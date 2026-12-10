@@ -708,32 +708,99 @@ html.is-reduced .dg.is-drop {
   vertical-align: -0.05em;
 }
 
-/* ---- mascota ---- */
-/* Un carril transparente sobre el pie. La mascota camina por él; si se sale, se recorta. */
-.lane {
+/* ---- Navidad ---- */
+/* El canvas va primero y detrás de todo: la nieve nunca tapa un texto. */
+.noel {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: calc(var(--u) * 12);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 0;
+}
+.noel[hidden] {
+  display: none;
+}
+.top,
+.scene-host,
+.foot {
+  position: relative;
+  z-index: 1;
+}
+html.is-preview .noel,
+html.is-preview .props {
+  display: none;
+}
+
+/* ---- personajes y sucesos ---- */
+/* Una capa transparente sobre todo el escenario. Aquí caminan las mascotas, caen las letras, explotan los
+   dígitos y se abren los regalos. No recibe clics y recorta lo que se sale. */
+.props {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 3;
 }
-html.is-preview .lane {
-  display: none;
-}
-.mascot {
+.actor {
   position: absolute;
   left: 0;
   bottom: calc(var(--u) * 0.2);
-  width: calc(var(--u) * 11.2);
-  color: var(--mascot);
 }
-.mascot svg {
+.actor svg,
+.gift svg,
+.hat-fly svg {
   display: block;
   width: 100%;
   height: auto;
   shape-rendering: crispEdges;
-  fill: currentColor;
+}
+.actor svg[hidden] {
+  display: none;
+}
+.px-B { fill: var(--mascot); }
+.px-I,
+.px-W { fill: var(--ink); }
+.px-R { fill: var(--noel-red); }
+.px-G { fill: var(--noel-green); }
+/* Un golpe: Claude se pone blanco un instante. */
+.actor.is-hit .px-B { fill: var(--ink); }
+
+.spark,
+.chunk {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+.p-ink { background: var(--ink); }
+.p-ink2 { background: var(--ink-2); }
+.p-claude { background: var(--mascot); }
+.p-red { background: var(--noel-red); }
+.p-green { background: var(--noel-green); }
+.p-amber { background: var(--changed); }
+
+.loose {
+  position: absolute;
+  font-family: var(--font);
+  font-style: normal;
+  white-space: pre;
+}
+.hat-fly {
+  position: absolute;
+}
+.gift {
+  position: absolute;
+}
+.gift .lid,
+.gift .box {
+  line-height: 0;
+}
+
+/* Un dígito a punto de explotar se pone ámbar; el que explotó desaparece hasta que se rearma. */
+.digits .dg.is-armed {
+  color: var(--changed);
+}
+.digits .dg.is-gone {
+  visibility: hidden;
 }

@@ -65,7 +65,9 @@ El azar sale del servidor (`crypto.randomInt`). Las pantallas solo animan el res
 - Entre escenas hay una transición al azar (`polvo`, `escalera`, `lluvia`, `volcado`, `barras`, `consola`, `tubo`) que no repite la anterior. Para ensayar una abre `/pantalla?fx=consola`.
 - El sonido es WebAudio sin archivos y tiene dos canales que se encienden por separado. **Música**: espera tranquila de 76 BPM, que baja mientras giran las ruletas. **Efectos**: transiciones, cambios del contador, ruletas, mascota y el tictac de los segundos.
 - **Cuenta final**: cuando faltan 5 minutos o menos para la hora de inicio, la música pasa a ser tensa y rápida (de 128 a 172 BPM) y cada segundo suena como efecto. Al llegar a cero suena una fanfarria y vuelve la calma. Para ensayarlo en `/control` pon la hora de inicio unos 5 minutos hacia adelante.
-- **Mascota**: una criatura pixel naranja cruza el pie de la pantalla de vez en cuando (más seguido y corriendo en la cuenta final). No sale con movimiento reducido. Para verla enseguida abre `/pantalla?mascot=now`.
+- **Mascota**: una criatura pixel naranja cruza el pie de la pantalla de vez en cuando (más seguido y corriendo en la cuenta final). A veces lleva gorro de Navidad. No sale con movimiento reducido. Para verla enseguida abre `/pantalla?mascot=now`.
+- **Navidad**: nieve y una guirnalda de luces pixel en el borde de arriba, gorro en la mascota y regalos que caen. Se apaga con «Navidad» en `/control > Ambiente` (o `?noel=0`).
+- **Sorpresas**: mientras corre el contador pasa algo al azar cada 35 a 75 segundos: una letra se suelta y se rompe, un dígito explota y se rearma, el contador se descompone, cae un regalo, nieva fuerte, o la mascota de Codex (una nube con `>_`) le pega a la de Claude. «Sorpresas» en `/control > Ambiente` las apaga junto con las mascotas. Para ensayar una abre `/pantalla?gag=letra` (también `explota`, `glitch`, `pelea`, `regalo`, `ventisca`).
 
 ## Estructura
 
@@ -78,7 +80,11 @@ public/        Lo que se sirve al navegador, sin paso de build
   js/fx.js      Transiciones de pixeles entre escenas
   js/sound.js   Música y efectos 8-bit (WebAudio)
   js/score.js   Partitura: qué suena en cada paso (se prueba con npm test)
-  js/mascot.js  La mascota
+  js/mascot.js  Las mascotas (Claude y Codex) y la pelea
+  js/sprites.js Los dibujos pixel en ASCII
+  js/events.js  Sucesos al azar del contador
+  js/noel.js    Nieve y guirnalda
+  js/particles.js Chispas y confeti
   fonts/        Press Start 2P y VT323
   control.html, control/assets/control.js, control/assets/control.css
 test/          npm test

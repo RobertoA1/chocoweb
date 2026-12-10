@@ -132,6 +132,29 @@ function note({ freq, at, dur, gain, bus, wave = 'triangle', width = 0.5, attack
   osc.stop(at + dur + 0.05);
 }
 
+// Ruido filtrado: golpes y explosiones. Un buffer de 0.6 s que se reutiliza.
+let noiseBuf = null;
+function noise({ at, dur, gain, bus, from = 4000, to = 300 }) {
+  if (!noiseBuf) {
+    const n = Math.floor(ctx.sampleRate * 0.6);
+    noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = ctx.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.setValueAtTime(from, at);
+  f.frequency.exponentialRampToValueAtTime(to, at + Math.min(dur, 0.55));
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(gain, at);
+  env.gain.exponentialRampToValueAtTime(0.0001, at + Math.min(dur, 0.55));
+  src.connect(f).connect(env).connect(bus);
+  src.start(at);
+  src.stop(at + Math.min(dur, 0.55) + 0.05);
+}
+
 function play(e, base) {
   note({ ...e, at: base + e.at, bus: e.bus === 'sfx' ? sfxBus : musicBus });
 }
@@ -365,6 +388,47 @@ const sound = {
       if (!sfxLive()) return;
       const t = ctx.currentTime + 0.05;
       [72, 76, 79, 84, 79, 84].forEach((m, i) => note({ freq: hz(m), at: t + i * 0.09, dur: 0.2, gain: 0.07, bus: sfxBus, wave: 'pulse', width: 0.25 }));
+    },
+    // Un golpe: la mascota de Codex le pega a la de Claude.
+    hit() {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime;
+      note({ freq: 170, to: 48, at: t, dur: 0.16, gain: 0.22, bus: sfxBus, wave: 'sine', attack: 0.002 });
+      noise({ at: t, dur: 0.1, gain: 0.12, bus: sfxBus, from: 3000, to: 400 });
+      note({ freq: 1100, to: 300, at: t, dur: 0.08, gain: 0.05, bus: sfxBus, wave: 'pulse', width: 0.25 });
+    },
+    // Explosión de un dígito.
+    boom() {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime;
+      noise({ at: t, dur: 0.55, gain: 0.26, bus: sfxBus, from: 3200, to: 120 });
+      note({ freq: 120, to: 34, at: t, dur: 0.45, gain: 0.24, bus: sfxBus, wave: 'sine', attack: 0.003 });
+    },
+    // Una letra o un regalo cae: silbido que baja.
+    fall() {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime;
+      note({ freq: 1500, to: 280, at: t, dur: 0.7, gain: 0.045, bus: sfxBus, wave: 'pulse', width: 0.25 });
+    },
+    // Se rompe contra el suelo.
+    crack() {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime;
+      noise({ at: t, dur: 0.12, gain: 0.14, bus: sfxBus, from: 5000, to: 800 });
+      note({ freq: 520, to: 140, at: t, dur: 0.12, gain: 0.07, bus: sfxBus, wave: 'square', attack: 0.002 });
+    },
+    // Se abre un regalo.
+    gift() {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime + 0.02;
+      [76, 79, 83, 88, 91].forEach((m, i) => note({ freq: hz(m), at: t + i * 0.07, dur: 0.18, gain: 0.06, bus: sfxBus, wave: 'pulse', width: 0.25 }));
+    },
+    // El contador se descompone un momento.
+    glitch() {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime;
+      for (let i = 0; i < 5; i++) note({ freq: rand(180, 1600), at: t + i * 0.055, dur: 0.045, gain: 0.05, bus: sfxBus, wave: 'square', attack: 0.002 });
+      noise({ at: t, dur: 0.22, gain: 0.07, bus: sfxBus, from: 6000, to: 900 });
     },
     // La mascota entra en pantalla (0) o salta (1).
     mascot(kind = 0) {

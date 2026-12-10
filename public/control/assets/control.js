@@ -101,6 +101,12 @@ function renderRemote() {
   const eb = $('#sfx');
   eb.setAttribute('aria-pressed', String(sfx));
   eb.textContent = sfx ? 'Efectos: permitidos' : 'Efectos: en silencio';
+  const nb = $('#noel');
+  nb.setAttribute('aria-pressed', String(state.settings.noel));
+  nb.textContent = state.settings.noel ? 'Navidad: activada' : 'Navidad: apagada';
+  const sb = $('#surprises');
+  sb.setAttribute('aria-pressed', String(state.settings.surprises));
+  sb.textContent = state.settings.surprises ? 'Sorpresas: activadas' : 'Sorpresas: apagadas';
 }
 
 function renderTabs() {
@@ -474,6 +480,8 @@ document.addEventListener('click', async (e) => {
     case 'win-player': return void (await run('draw.winner', { type: 'player', participantId: id }, 'Ganador registrado.'));
     case 'pts': return void (await run('participants.points', { id, delta: Number(b.dataset.d) }));
     case 'music': return void (await run('settings.set', { music: !state.settings.music }, state.settings.music ? 'Música en silencio en la sala.' : 'Música permitida en la sala.'));
+    case 'noel': return void (await run('settings.set', { noel: !state.settings.noel }, state.settings.noel ? 'Navidad apagada.' : 'Navidad activada.'));
+    case 'surprises': return void (await run('settings.set', { surprises: !state.settings.surprises }, state.settings.surprises ? 'Sorpresas apagadas.' : 'Sorpresas activadas.'));
     case 'sfx': return void (await run('settings.set', { sfx: !state.settings.sfx }, state.settings.sfx ? 'Efectos en silencio en la sala.' : 'Efectos permitidos en la sala.'));
     case 'undo': return void (await run('points.undo', {}, 'Movimiento deshecho.'));
     case 'reset-points': return void (await run('leaderboard.reset', {}, 'Puntajes reiniciados.'));

@@ -62,6 +62,10 @@
   /* La mascota de /pantalla. Es el único color que no es de estado ni de cambio, y vive solo en el sprite. */
   --mascot: oklch(70% 0.13 45);
 
+  /* Navidad: solo decoración (guirnalda, gorro, regalos, confeti). Nunca texto, filas ni estados. */
+  --noel-red: oklch(62% 0.19 27);
+  --noel-green: oklch(68% 0.15 150);
+
   /* Estado. Solo conexión y errores. */
   --ok: oklch(82% 0.16 155);
   --bad: oklch(76% 0.16 25);

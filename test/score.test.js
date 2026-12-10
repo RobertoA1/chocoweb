@@ -12,7 +12,7 @@ import {
   tickPlan,
   startPlan,
 } from '../public/js/score.js';
-import { SPRITE, pathOf } from '../public/js/mascot.js';
+import { CLAUDE, HAT, CODEX, GIFT, giftTone, pathsOf, svgInner, size } from '../public/js/sprites.js';
 
 const valid = (e) =>
   Number.isFinite(e.freq) && e.freq > 20 && e.freq < 12000 && e.dur > 0 && e.gain > 0 && e.gain < 0.5 && e.at >= 0 && ['music', 'sfx'].includes(e.bus);
@@ -90,14 +90,40 @@ test('al empezar suena una fanfarria de efectos', () => {
   assert.ok(plan.every((e) => e.bus === 'sfx'));
 });
 
-test('el sprite de la mascota tiene 16×8 píxeles y todos sus cuadros dibujan algo', () => {
-  assert.equal(SPRITE.W, 16);
-  assert.equal(SPRITE.H, 8);
-  const names = Object.keys(SPRITE.frames);
-  assert.deepEqual(names.sort(), ['blink', 'jump', 'stand', 'stepA', 'stepB']);
-  for (const n of names) assert.match(SPRITE.frames[n], /^M\d+ \d+h\d+v1h-\d+z/, n);
-  assert.notEqual(SPRITE.frames.stepA, SPRITE.frames.stepB, 'la caminata alterna las patas');
-  assert.notEqual(SPRITE.frames.stand, SPRITE.frames.blink, 'al parpadear cambian los ojos');
-  const g = Array.from({ length: 8 }, (_, r) => Array.from({ length: 16 }, (_, c) => r === 0 && c < 3));
-  assert.equal(pathOf(g), 'M0 0h3v1h-3z');
+test('los sprites tienen las medidas y los colores que usa la pantalla', () => {
+  for (const [name, rows] of Object.entries(CLAUDE)) {
+    assert.deepEqual(size(rows), { w: 16, h: 8 }, `claude ${name}`);
+    assert.deepEqual(Object.keys(pathsOf(rows)), ['B'], `claude ${name} es de un solo color`);
+  }
+  assert.deepEqual(size(HAT), { w: 16, h: 5 });
+  assert.deepEqual(Object.keys(pathsOf(HAT)).sort(), ['R', 'W'], 'el gorro es rojo y blanco');
+  for (const [name, rows] of Object.entries(CODEX)) {
+    assert.deepEqual(size(rows), { w: 20, h: 8 }, `codex ${name}`);
+    assert.deepEqual(Object.keys(pathsOf(rows)), ['I'], `codex ${name} es blanco`);
+  }
+  assert.notEqual(svgInner(CLAUDE.stand), svgInner(CLAUDE.stepB), 'la caminata alterna las patas');
+  assert.notEqual(svgInner(CLAUDE.stand), svgInner(CLAUDE.blink), 'al parpadear cambian los ojos');
+  assert.notEqual(svgInner(CODEX.stand), svgInner(CODEX.punch), 'al pegar el brazo se estira');
+  const lit = (rows) => rows.join('').replaceAll('.', '').length;
+  assert.equal(lit(CODEX.punch) - lit(CODEX.stand), 4, 'el brazo gana dos columnas en dos filas');
+});
+
+test('el gorro cabe sobre la cabeza de Claude', () => {
+  // el cuerpo ocupa las columnas 2 a 13; el gorro no se sale de ellas ni un píxel por abajo
+  const brim = HAT[HAT.length - 1];
+  assert.equal(brim.indexOf('W'), 2);
+  assert.equal(brim.lastIndexOf('W'), 13);
+  for (const row of HAT) assert.equal(row.length, 16);
+});
+
+test('el regalo tiene tapa y caja, y se puede pintar de verde', () => {
+  assert.deepEqual(size(GIFT.lid), { w: 11, h: 4 });
+  assert.deepEqual(size(GIFT.box), { w: 11, h: 4 });
+  assert.deepEqual(Object.keys(pathsOf(giftTone(GIFT.lid, 'R'))).sort(), ['R', 'W']);
+  assert.deepEqual(Object.keys(pathsOf(giftTone(GIFT.lid, 'G'))).sort(), ['G', 'W']);
+});
+
+test('pathsOf une los píxeles contiguos del mismo color en un solo rectángulo', () => {
+  assert.deepEqual(pathsOf(['BB.B']), { B: 'M0 0h2v1h-2zM3 0h1v1h-1z' });
+  assert.deepEqual(pathsOf(['..', 'RW']), { R: 'M0 1h1v1h-1z', W: 'M1 1h1v1h-1z' });
 });

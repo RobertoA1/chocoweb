@@ -3,7 +3,9 @@ import { $, html, mount, clockText, startText, split, pad2, hex8 } from './dom.j
 import { SPIN, SCENE_LABEL, hex, modeText, teamLetter, slotsOf, playersSpinMs } from './shared.js';
 import { createReel, motionReduced } from './reel.js';
 import { createTransitions } from './fx.js';
-import { createMascot } from './mascot.js';
+import { createMascots } from './mascot.js';
+import { createNoel } from './noel.js';
+import { createDirector } from './events.js';
 import { TENSE_FROM } from './score.js';
 import sound from './sound.js';
 
@@ -16,7 +18,9 @@ let state = null;
 let sock = null;
 let current = { name: null, api: null };
 let transitioning = false;
-let mascot = null;
+let mascots = null;
+let noel = null;
+let director = null;
 
 if (motionReduced()) document.documentElement.classList.add('is-reduced');
 document.fonts?.load('8px "Press Start 2P"');
@@ -79,7 +83,7 @@ function tickClock() {
   const final = left !== null && left > 0 && left <= TENSE_FROM;
   if (final !== finalStretch) {
     finalStretch = final;
-    mascot?.setTense(final);
+    mascots?.setTense(final);
     schedule();
   }
 }
@@ -285,6 +289,35 @@ function contador(root) {
       } else {
         when.textContent = `Empieza a las ${startText(startsAt, last.event.tz)}`;
         hexline.textContent = `falta ${hex8(t.total)} s`;
+      }
+    },
+    // El contador se descompone un momento: los dígitos se mezclan, las celdas parpadean y todo tiembla.
+    // Al final cada cifra vuelve a su valor.
+    async glitch() {
+      if (!alive || UNITS.some((u) => unit[u].busy) || motionReduced()) return;
+      grid.animate(
+        [
+          { transform: 'translate(0, 0)' },
+          { transform: 'translate(calc(var(--u) * -1.2), 0)' },
+          { transform: 'translate(calc(var(--u) * 1.6), calc(var(--u) * 0.3))' },
+          { transform: 'translate(calc(var(--u) * -0.6), calc(var(--u) * -0.3))' },
+          { transform: 'translate(calc(var(--u) * 0.9), 0)' },
+          { transform: 'translate(0, 0)' },
+        ],
+        { duration: 460, easing: 'steps(1, end)' },
+      );
+      for (let i = 0; i < 8 && alive; i++) {
+        for (const u of UNITS) {
+          digitsOf(u).forEach((el) => {
+            if (Math.random() < 0.7) el.textContent = String(Math.floor(Math.random() * 10));
+          });
+          cells[u].classList.toggle('is-flash', Math.random() < 0.3);
+        }
+        await sleep(58);
+      }
+      for (const u of UNITS) {
+        cells[u].classList.remove('is-flash');
+        if (unit[u].text !== null) write(u, unit[u].text);
       }
     },
     destroy() {
@@ -587,6 +620,20 @@ function sorteo(root) {
 
 const SCENES = { contador, itinerario, sorteo, leaderboard, premios };
 
+// Navidad y sorpresas se cambian desde /control (o con ?noel=0 / ?noel=1 para ensayar).
+const noelActive = () => document.documentElement.classList.contains('is-noel');
+
+function applyLook() {
+  const s = state.settings;
+  const forced = params.get('noel');
+  const noelOn = forced === '1' || (forced !== '0' && s.noel !== false);
+  document.documentElement.classList.toggle('is-noel', noelOn);
+  noel?.set(noelOn, { calm: motionReduced() });
+  const surprises = s.surprises !== false;
+  mascots?.setEnabled(surprises);
+  director?.setEnabled(surprises);
+}
+
 // ---------- arranque ----------
 
 sock = connect({
@@ -596,7 +643,10 @@ sock = connect({
   onState(msg) {
     state = msg.state;
     drawFrame();
-    if (!preview) sound.setRoom({ music: state.settings.music !== false, sfx: state.settings.sfx !== false });
+    if (!preview) {
+      sound.setRoom({ music: state.settings.music !== false, sfx: state.settings.sfx !== false });
+      applyLook();
+    }
     if (transitioning) {
       // La escena nueva se pinta a mitad de la transición con el estado más reciente.
       current.api?.update(state);
@@ -645,16 +695,30 @@ if (!preview) {
   addEventListener('pointerdown', gesture, true);
   addEventListener('keydown', gesture, true);
 
-  // La mascota cruza el pie de vez en cuando. Con movimiento reducido no aparece.
+  // Navidad (nieve y guirnalda), mascotas y sucesos al azar. Con movimiento reducido solo queda la guirnalda quieta.
+  noel = createNoel({ canvas: $('#noel') });
   if (!motionReduced()) {
-    mascot = createMascot({
-      lane: $('#lane'),
+    const busyNow = () => transitioning || spinning(sock?.now() ?? Date.now());
+    mascots = createMascots({
+      layer: $('#props'),
       first: params.get('mascot') === 'now' ? [1, 2] : [28, 48],
-      canGo: () => !transitioning && !spinning(sock?.now() ?? Date.now()),
-      onAppear: () => sound.fx.mascot(0),
-      onHop: () => sound.fx.mascot(1),
+      canGo: () => !busyNow(),
+      hat: () => noelActive() && Math.random() < 0.55,
+      fx: { appear: () => sound.fx.mascot(0), hop: () => sound.fx.mascot(1), hit: () => sound.fx.hit(), boom: () => sound.fx.boom() },
     });
-    mascot.setTense(finalStretch);
+    mascots.setTense(finalStretch);
+    director = createDirector({
+      layer: $('#props'),
+      host,
+      scene: () => current,
+      mascots,
+      noel,
+      fx: sound.fx,
+      canRun: () => !busyNow(),
+      noelOn: noelActive,
+      remaining: () => secondsToStart(sock?.now() ?? Date.now()),
+      force: params.get('gag'),
+    });
   }
 }
 

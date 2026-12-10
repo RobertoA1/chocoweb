@@ -150,3 +150,20 @@ test('los efectos de la sala se permiten o silencian aparte de la música', () =
   s.apply('settings.set', { sfx: 'true' });
   assert.equal(s.state.settings.sfx, false, 'solo un booleano verdadero lo activa');
 });
+
+test('la Navidad y las sorpresas de la pantalla se encienden por defecto y se apagan desde /control', () => {
+  const s = fresh();
+  assert.equal(s.state.settings.noel, true);
+  assert.equal(s.state.settings.surprises, true);
+  s.apply('settings.set', { noel: false });
+  assert.equal(s.state.settings.noel, false);
+  assert.equal(s.state.settings.surprises, true, 'apagar la Navidad no apaga las sorpresas');
+  assert.equal(s.view({ control: false }).settings.noel, false, 'las pantallas reciben el ajuste');
+  s.apply('settings.set', { surprises: false });
+  assert.equal(s.view({ control: false }).settings.surprises, false);
+  s.apply('settings.set', { noel: 'true', surprises: 1 });
+  assert.equal(s.state.settings.noel, false, 'solo un booleano verdadero lo activa');
+  assert.equal(s.state.settings.surprises, false);
+  s.apply('settings.set', { noel: true, surprises: true });
+  assert.equal(s.state.settings.noel && s.state.settings.surprises, true);
+});
