@@ -123,3 +123,15 @@ test('se guarda en disco y se recupera', () => {
   const b = new Store({ dir });
   assert.equal(b.state.participants[1].points, 7);
 });
+
+test('la música de la sala está permitida por defecto y se puede silenciar desde /control', () => {
+  const s = fresh();
+  assert.equal(s.state.settings.music, true);
+  s.apply('settings.set', { music: false });
+  assert.equal(s.state.settings.music, false);
+  assert.equal(s.view({ control: false }).settings.music, false, 'las pantallas también reciben el ajuste');
+  s.apply('settings.set', { music: 'true' });
+  assert.equal(s.state.settings.music, false, 'solo un booleano verdadero la activa');
+  s.apply('settings.set', { music: true });
+  assert.equal(s.state.settings.music, true);
+});

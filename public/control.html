@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Control · Chocoweb</title>
-  <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/vt323-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/control/assets/control.css">
 </head>
@@ -34,6 +35,11 @@
           <h2 class="remote-title">Mostrar en pantalla</h2>
           <div id="scenes" class="scene-list"></div>
           <p class="help">Teclas 1 a 5 cambian la escena.</p>
+        </section>
+        <section>
+          <h2 class="remote-title">Sonido en sala</h2>
+          <button id="music" class="btn music-btn" type="button" data-act="music" aria-pressed="true"></button>
+          <p class="help">Cada pantalla activa su sonido con el botón «sonido» del pie de /pantalla (o la tecla S). Aquí solo se silencia o se libera.</p>
         </section>
       </aside>
 

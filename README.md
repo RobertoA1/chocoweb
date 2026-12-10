@@ -39,7 +39,7 @@ La primera vez, el servidor arranca con datos de ejemplo y `/control` muestra un
 4. **Datos > Juegos**: nombre, modo (todos contra todos o por equipos), cuántos jugadores y cuántos puntos reparte.
 5. **Premios Sistemas**: queda como "Por definir" hasta que cargues las categorías.
 
-Abre `/pantalla` en el equipo del proyector, ponla a pantalla completa (F11) y no la toques más. Si el equipo tiene desactivadas las animaciones del sistema, las ruletas no giran. Para forzarlas abre `/pantalla?motion=full`.
+Abre `/pantalla` en el equipo del proyector y ponla a pantalla completa (F11). Si quieres música, pulsa una vez `sonido` en el pie de la pantalla (o la tecla `S`): el navegador no deja sonar nada sin un gesto, así que esa preferencia se guarda pero hay que volver a tocar tras recargar. Si el equipo tiene desactivadas las animaciones del sistema, las ruletas no giran y no hay transiciones entre escenas. Para forzarlas abre `/pantalla?motion=full`.
 
 ## Durante el evento
 
@@ -55,6 +55,16 @@ Se puede repetir el sorteo de jugadores mientras no haya ganador. *Deshacer* en 
 
 El azar sale del servidor (`crypto.randomInt`). Las pantallas solo animan el resultado que el servidor ya decidió.
 
+**Sonido en sala** (panel de la izquierda): el botón «Música» permite o silencia la música de espera en todas las pantallas abiertas. No puede encenderla: cada `/pantalla` la activa con su propio botón.
+
+## Cómo se ve
+
+- Tipografía: Press Start 2P para lo que se juega (contador, títulos, puntos) y VT323 para lo que se lee. Van autoalojadas en `public/fonts`.
+- El marco superior es un prompt de git: `main/chocoweb # <nombre del evento>`.
+- El contador ocupa toda la escena con días, horas, minutos y segundos. Las cifras caen en pasos cuando cambian, y minutos, horas y días tienen un efecto más fuerte cada uno.
+- Entre escenas hay una transición al azar (`polvo`, `escalera`, `lluvia`, `volcado`, `barras`, `consola`, `tubo`) que no repite la anterior. Para ensayar una abre `/pantalla?fx=consola`.
+- El sonido es WebAudio sin archivos: música de espera de 76 BPM y efectos cortos. Baja mientras giran las ruletas.
+
 ## Estructura
 
 ```
@@ -63,6 +73,9 @@ server/        Express, WebSocket, sesión y reglas del sorteo
   store.js     Estado, comandos y persistencia
 public/        Lo que se sirve al navegador, sin paso de build
   pantalla.html, js/screen.js, css/screen.css
+  js/fx.js      Transiciones de pixeles entre escenas
+  js/sound.js   Música y efectos 8-bit (WebAudio)
+  fonts/        Press Start 2P y VT323
   control.html, control/assets/control.js, control/assets/control.css
 test/          npm test
 PRODUCT.md     Qué es el producto y para quién

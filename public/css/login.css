@@ -1,3 +1,7 @@
+html {
+  font-size: 125%;
+}
+
 .gate {
   min-height: 100vh;
   display: grid;
@@ -9,11 +13,12 @@
 }
 
 .gate h1 {
-  font-size: 1.5rem;
+  font-family: var(--font-game);
+  font-size: 1rem;
   font-weight: 400;
-  letter-spacing: -0.02em;
+  line-height: 1.5;
 }
-.gate h1 b { font-weight: 700; }
+.gate h1 b { font-weight: 400; }
 .gate h1 span { color: var(--ink-3); }
 
 form {
@@ -48,7 +53,6 @@ button {
   color: var(--on-cursor);
   border: 1px solid var(--cursor);
   border-radius: 0;
-  font-weight: 700;
   cursor: pointer;
 }
 button:hover { background: var(--ink-2); border-color: var(--ink-2); }

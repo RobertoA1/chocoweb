@@ -1,20 +1,37 @@
 /* Chocoweb: tokens y base compartidos por /pantalla, /control y el login.
-   Mundo: volcado de memoria. Negro cacao, texto blanco, líneas de 1px, cero radios. */
+   Mundo: volcado de memoria en una consola de juego. Negro cacao, texto blanco, líneas de 1px, cero radios.
+   Dos voces pixel: Press Start 2P (juego: números y titulares) y VT323 (consola: todo lo demás). */
 
 @font-face {
-  font-family: "JetBrains Mono";
+  font-family: "Press Start 2P";
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400;
   font-display: swap;
-  src: url("../fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+  src: url("../fonts/press-start-2p-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "JetBrains Mono";
+  font-family: "Press Start 2P";
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400;
   font-display: swap;
-  src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2");
+  src: url("../fonts/press-start-2p-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "VT323";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/vt323-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "VT323";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/vt323-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -46,7 +63,8 @@
   --ok: oklch(82% 0.16 155);
   --bad: oklch(76% 0.16 25);
 
-  --font: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font: "VT323", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-game: "Press Start 2P", "VT323", ui-monospace, monospace;
   --ease-out: cubic-bezier(0.16, 0.84, 0.24, 1);
 }
 
@@ -61,7 +79,8 @@ html {
   color: var(--ink);
   font-family: var(--font);
   font-variant-ligatures: none;
-  font-feature-settings: "zero" 1;
+  font-synthesis: none;
+  text-rendering: optimizeSpeed;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scrollbar-color: var(--line-strong) transparent;

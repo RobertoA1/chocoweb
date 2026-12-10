@@ -1,11 +1,13 @@
-/* /pantalla: un escenario 16:9 que escala con la ventana. 1u = 1/192 del ancho (10px en 1920x1080). */
+/* /pantalla: un escenario 16:9 que escala con la ventana. 1u = 1/192 del ancho (10px en 1920x1080).
+   Dos voces pixel. Press Start 2P (--font-game) para números y titulares, VT323 (--font) para todo el texto.
+   Press Start 2P queda nítida en múltiplos de 8px: a 1920x1080 los tamaños van en pasos de 0.8u. */
 
 :root {
   --u: min(100vw / 192, 100vh / 108);
-  --t-meta: calc(var(--u) * 2.2);
-  --t-body: calc(var(--u) * 3);
-  --t-lead: calc(var(--u) * 4);
-  --t-title: calc(var(--u) * 7.2);
+  --t-meta: calc(var(--u) * 3.2);
+  --t-body: calc(var(--u) * 4.4);
+  --t-lead: calc(var(--u) * 5.6);
+  --t-title: calc(var(--u) * 4.8);
 }
 
 html,
@@ -20,11 +22,13 @@ body {
   cursor: none;
 }
 
-html.is-preview body {
+html.is-preview body,
+body.is-active {
   cursor: default;
 }
 
 .stage {
+  position: relative;
   width: calc(var(--u) * 192);
   height: calc(var(--u) * 108);
   display: grid;
@@ -45,16 +49,31 @@ html.is-preview body {
 
 .top {
   border-bottom: 1px solid var(--line);
-  font-size: calc(var(--u) * 2.4);
+  font-size: calc(var(--u) * 4.4);
 }
-.brand b {
-  font-weight: 700;
+/* La cabecera es el prompt de git: main/chocoweb # nombre del evento. */
+.brand {
+  display: flex;
+  align-items: baseline;
+}
+.brand .branch {
+  color: var(--ink-2);
 }
 .brand .sep {
-  margin-inline: 0.7em;
   color: var(--ink-3);
 }
-.brand span:last-child,
+.brand b {
+  font-family: var(--font-game);
+  font-weight: 400;
+  font-size: calc(var(--u) * 2.4);
+}
+.brand .note {
+  margin-left: 1.2em;
+  color: var(--ink-3);
+}
+.brand .hash {
+  color: var(--ink-3);
+}
 .clock {
   color: var(--ink-2);
 }
@@ -66,7 +85,32 @@ html.is-preview body {
 }
 .foot .sample {
   color: var(--changed);
-  font-weight: 700;
+}
+.foot .tail {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 3);
+}
+.snd {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink-3);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 0.2em;
+}
+.snd:hover,
+.snd[data-state="on"] {
+  color: var(--ink);
+}
+.snd[data-state="wait"] {
+  color: var(--changed);
+}
+html.is-preview .snd {
+  display: none;
 }
 .link[data-state="down"] {
   color: var(--bad);
@@ -77,6 +121,9 @@ html.is-preview body {
   padding-block: calc(var(--u) * 4) calc(var(--u) * 3);
   overflow: hidden;
 }
+.scene-host[data-scene="contador"] {
+  padding-block: 0 calc(var(--u) * 1.6);
+}
 
 .sc {
   height: 100%;
@@ -85,10 +132,10 @@ html.is-preview body {
 }
 
 .title {
+  font-family: var(--font-game);
   font-size: var(--t-title);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  line-height: 1.2;
   text-wrap: balance;
 }
 
@@ -118,14 +165,16 @@ html.is-preview body {
   display: grid;
 }
 .row .what b {
-  font-size: calc(var(--u) * 4.2);
-  font-weight: 600;
+  font-size: calc(var(--u) * 5.6);
+  font-weight: 400;
+  line-height: 1.05;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .row .what small {
-  font-size: calc(var(--u) * 2.4);
+  font-size: calc(var(--u) * 3.6);
+  line-height: 1;
   color: var(--ink-2);
 }
 
@@ -140,59 +189,77 @@ html.is-preview body {
 .row.is-cursor .tag {
   color: var(--on-cursor-2);
 }
-.row.is-cursor .what b {
-  font-weight: 700;
-}
 
-/* ---- contador ---- */
+/* ---- contador ----
+   El contador es la escena. Cuatro celdas 2x2 con los dígitos en Press Start 2P a 36u (360px en 1080p). */
 
 .sc-contador {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 
 .digits {
-  align-self: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.digits .cell {
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  font-size: calc(var(--u) * 32);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 1.2) calc(var(--u) * 3);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
 }
-.digits[data-n="4"] {
-  font-size: calc(var(--u) * 24);
+.digits .cell:nth-child(odd) {
+  border-right: 1px solid var(--line);
 }
-.digits[data-sign="+"][data-n="3"] {
-  font-size: calc(var(--u) * 28);
-}
-.digits[data-sign="+"][data-n="4"] {
-  font-size: calc(var(--u) * 21);
-}
-.digits .unit {
+.digits .num {
   display: flex;
-  flex-direction: column;
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 36);
+  line-height: 0.92;
 }
-.digits .unit b {
-  font-weight: 700;
-}
-.digits .unit em {
-  margin-top: 0.1em;
+.digits .dg {
+  display: block;
   font-style: normal;
-  font-weight: 400;
-  font-size: calc(var(--u) * 2.6);
-  letter-spacing: 0;
+}
+.digits .cell em {
+  padding-bottom: calc(var(--u) * 1.2);
+  font-style: normal;
+  font-size: calc(var(--u) * 5.6);
+  line-height: 1;
   color: var(--ink-2);
 }
-.digits .colon,
-.digits .plus {
-  font-style: normal;
-  color: var(--ink-3);
-  font-weight: 400;
-  padding-inline: 0.08em;
+.digits .cell.is-flash {
+  background: var(--cursor);
+  color: var(--on-cursor);
 }
-.digits .plus {
-  color: var(--changed);
+.digits .cell.is-flash em {
+  color: var(--on-cursor-2);
+}
+.digits .px {
+  position: absolute;
+  z-index: 3;
+  width: calc(var(--u) * 2.4);
+  height: calc(var(--u) * 2.4);
+  background: var(--ink);
+  pointer-events: none;
+}
+.digits .px.is-amber {
+  background: var(--changed);
+}
+.digits .sweep {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--u) * 1.4);
+  background: var(--changed);
+  pointer-events: none;
 }
 
 .facts {
@@ -200,16 +267,32 @@ html.is-preview body {
   align-items: baseline;
   justify-content: space-between;
   gap: calc(var(--u) * 4);
-  font-size: calc(var(--u) * 3.2);
-  border-top: 1px solid var(--line);
-  padding-top: calc(var(--u) * 2);
+  padding-top: calc(var(--u) * 1.6);
+  font-size: calc(var(--u) * 5.2);
+  line-height: 1;
 }
 .facts .when {
   color: var(--ink);
 }
 .facts .hexline {
   color: var(--ink-3);
-  font-size: var(--t-lead);
+}
+
+/* El dígito que cambió cae un escalón por vez, de arriba hacia abajo, y vuelve del ámbar al blanco. */
+.dg.is-drop {
+  animation: drop 260ms steps(4, end);
+}
+@keyframes drop {
+  from { transform: translateY(-26%); color: var(--changed); }
+  75% { color: var(--changed); }
+  to { transform: none; color: inherit; }
+}
+html.is-reduced .dg.is-drop {
+  animation: drop-soft 900ms steps(1, end);
+}
+@keyframes drop-soft {
+  from { color: var(--changed); }
+  to { color: inherit; }
 }
 
 /* ---- itinerario ---- */
@@ -221,17 +304,13 @@ html.is-preview body {
   min-height: calc(var(--u) * 7.8);
 }
 .sc-itinerario .row.is-past .what b {
-  font-weight: 400;
   color: var(--ink-3);
 }
 .sc-itinerario .tag {
-  min-width: calc(var(--u) * 16);
+  min-width: calc(var(--u) * 20);
   text-align: right;
-  font-size: calc(var(--u) * 2.6);
+  font-size: calc(var(--u) * 4);
   color: var(--ink-2);
-}
-.sc-itinerario .is-cursor .tag {
-  font-weight: 700;
 }
 .empty {
   padding: calc(var(--u) * 4) calc(var(--u) * 2);
@@ -252,10 +331,10 @@ html.is-preview body {
   grid-template-columns: calc(var(--u) * 12) minmax(0, 1fr) auto;
 }
 .sc-leader .row .addr {
-  font-size: calc(var(--row-h) * 0.5);
+  font-size: calc(var(--row-h) * 0.68);
 }
 .sc-leader .row .what b {
-  font-size: calc(var(--row-h) * 0.52);
+  font-size: calc(var(--row-h) * 0.72);
 }
 .sc-leader .pts {
   display: flex;
@@ -265,13 +344,13 @@ html.is-preview body {
   min-width: calc(var(--u) * 30);
 }
 .sc-leader .pts .num {
-  font-size: calc(var(--row-h) * 0.58);
-  font-weight: 700;
-  padding-inline: 0.35em;
+  font-family: var(--font-game);
+  font-size: calc(var(--row-h) * 0.5);
+  padding: 0.3em 0.45em;
 }
 .sc-leader .pts .delta {
-  font-size: calc(var(--row-h) * 0.4);
-  font-weight: 700;
+  font-family: var(--font-game);
+  font-size: calc(var(--row-h) * 0.36);
   color: var(--changed);
 }
 .sc-leader .row.is-cursor .pts .delta {
@@ -293,8 +372,8 @@ html.is-preview body {
 }
 .sc-premios .winner {
   text-align: right;
-  font-size: calc(var(--u) * 4.2);
-  font-weight: 700;
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 3.2);
 }
 .sc-premios .row.is-hidden .winner {
   display: block;
@@ -315,8 +394,9 @@ html.is-preview body {
   padding: calc(var(--u) * 5) 0;
 }
 .sc-premios .pending b {
-  font-size: calc(var(--u) * 10);
-  letter-spacing: -0.03em;
+  font-family: var(--font-game);
+  font-weight: 400;
+  font-size: calc(var(--u) * 8);
 }
 .sc-premios .pending span {
   font-size: var(--t-lead);
@@ -346,10 +426,10 @@ html.is-preview body {
   display: none;
 }
 .game-name {
-  font-size: calc(var(--u) * 6);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 4);
+  font-weight: 400;
+  line-height: 1.3;
   min-width: 0;
   text-wrap: balance;
   display: -webkit-box;
@@ -358,10 +438,10 @@ html.is-preview body {
   overflow: hidden;
 }
 .game-name.is-long {
-  font-size: calc(var(--u) * 4.4);
+  font-size: calc(var(--u) * 3.2);
 }
 .game-meta {
-  font-size: calc(var(--u) * 3);
+  font-size: calc(var(--u) * 4.4);
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -373,9 +453,9 @@ html.is-preview body {
   gap: calc(var(--u) * 3);
 }
 .idle .prompt {
-  font-size: calc(var(--u) * 9);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 6.4);
+  line-height: 1.3;
 }
 .idle .meta {
   font-size: var(--t-lead);
@@ -413,7 +493,7 @@ html.is-preview body {
   width: calc(var(--u) * 164);
 }
 .game-stage .game-meta {
-  font-size: calc(var(--u) * 3.6);
+  font-size: calc(var(--u) * 5.6);
   color: var(--ink);
 }
 
@@ -473,16 +553,15 @@ html.is-preview body {
   padding-inline: calc(var(--u) * 2);
 }
 .reel--game .addr {
-  font-size: calc(var(--u) * 3);
+  font-size: calc(var(--u) * 5.2);
   color: var(--ink-3);
 }
 .reel--game[data-state="landed"] .cell.is-target .addr {
   color: var(--on-cursor-2);
 }
 .reel--game .name {
-  font-size: min(calc(var(--rh) * 0.5), calc(var(--u) * 136 / (var(--len, 20) * 0.62)));
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-game);
+  font-size: min(calc(var(--u) * 6.4), calc(var(--u) * 136 / var(--len, 20)));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -496,7 +575,8 @@ html.is-preview body {
   position: absolute;
   right: calc(var(--u) * 1.2);
   bottom: calc(var(--u) * 0.5);
-  font-size: calc(var(--u) * 1.9);
+  font-size: calc(var(--u) * 3);
+  line-height: 1;
   color: var(--ink-3);
 }
 .groups[data-rows="1"] .reel--player .addr {
@@ -512,13 +592,12 @@ html.is-preview body {
   line-height: 1.1;
 }
 .reel--player .first {
-  font-size: min(calc(var(--rh) * 0.36), 14cqw);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: min(calc(var(--rh) * 0.52), 21cqw);
+  line-height: 1;
 }
 .reel--player .last {
-  font-size: min(calc(var(--rh) * 0.27), 10.5cqw);
-  font-weight: 400;
+  font-size: min(calc(var(--rh) * 0.4), 17cqw);
+  line-height: 1;
   color: var(--ink-2);
 }
 .reel--player[data-state="landed"] .cell.is-target .last {
@@ -546,8 +625,10 @@ html.is-preview body {
   margin-bottom: calc(var(--u) * 1.6);
   padding-bottom: calc(var(--u) * 1);
   border-bottom: 1px solid var(--line);
-  font-size: calc(var(--u) * 2.8);
-  font-weight: 700;
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 2.4);
+  font-weight: 400;
+  line-height: 1.4;
   color: var(--ink);
 }
 .reels {
@@ -569,11 +650,12 @@ html.is-preview body {
   position: absolute;
   top: calc(var(--u) * -0.4);
   right: 0;
-  padding: 0.1em 0.5em;
+  padding: 0.3em 0.6em;
   background: var(--changed);
   color: var(--on-changed);
-  font-size: calc(var(--u) * 2.6);
-  font-weight: 700;
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 2.4);
+  line-height: 1;
 }
 .reel-col.is-lose .reel[data-state="landed"] .cell.is-target {
   background: transparent;
@@ -583,4 +665,45 @@ html.is-preview body {
 }
 .reel-col.is-lose .reel--player[data-state="landed"] .cell.is-target .last {
   color: var(--ink-3);
+}
+
+/* ---- transiciones entre escenas ----
+   Un lienzo de 128x72 píxeles escalado sin suavizar tapa el escenario; cada píxel mide 1.5u. */
+
+.fx {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.boot {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: none;
+  margin: 0;
+  padding: calc(var(--u) * 28) calc(var(--u) * 7) 0;
+  font: calc(var(--u) * 5.6) / 1.3 var(--font);
+  white-space: pre;
+  color: var(--ink);
+  pointer-events: none;
+}
+.boot.is-on {
+  display: block;
+}
+.boot .dim {
+  color: var(--ink-3);
+}
+.boot .ok {
+  color: var(--ok);
+}
+.boot .cur {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.85em;
+  background: var(--ink);
+  vertical-align: -0.05em;
 }

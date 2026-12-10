@@ -1,7 +1,9 @@
 import { connect } from './socket.js';
 import { $, html, mount, clockText, startText, split, pad2, hex8 } from './dom.js';
-import { SPIN, hex, modeText, teamLetter, slotsOf } from './shared.js';
+import { SPIN, SCENE_LABEL, hex, modeText, teamLetter, slotsOf, playersSpinMs } from './shared.js';
 import { createReel, motionReduced } from './reel.js';
+import { createTransitions } from './fx.js';
+import sound from './sound.js';
 
 const params = new URLSearchParams(location.search);
 const preview = params.get('preview') === '1';
@@ -11,6 +13,22 @@ const host = $('#scene');
 let state = null;
 let sock = null;
 let current = { name: null, api: null };
+let transitioning = false;
+
+if (motionReduced()) document.documentElement.classList.add('is-reduced');
+document.fonts?.load('8px "Press Start 2P"');
+
+const fx = createTransitions({
+  stage: $('#stage'),
+  host,
+  canvas: $('#fx'),
+  boot: $('#boot'),
+  hooks: {
+    cover: () => !preview && sound.fx.cover(),
+    reveal: () => !preview && sound.fx.reveal(),
+    type: () => !preview && sound.fx.type(),
+  },
+});
 
 // ---------- marco ----------
 
@@ -29,10 +47,20 @@ function drawFrame() {
   $('#sample').hidden = !state.meta.sample;
 }
 
+// ¿Siguen girando las ruletas? Mientras giran, la música baja.
+function spinning(now) {
+  const d = state?.draw;
+  if (!d || state.scene !== 'sorteo') return false;
+  if (d.phase === 'game') return now - d.gameStartedAt < SPIN.game + 300;
+  return now - d.playersStartedAt < playersSpinMs(d.players.length) + 300;
+}
+
 function tickClock() {
   if (!sock) return;
-  $('#clock').textContent = clockText(sock.now(), state?.event.tz);
-  current.api?.tick?.(sock.now());
+  const now = sock.now();
+  $('#clock').textContent = clockText(now, state?.event.tz);
+  current.api?.tick?.(now);
+  if (!preview) sound.duck(spinning(now));
 }
 
 function show(name) {
@@ -46,56 +74,183 @@ function show(name) {
 }
 
 // ---------- contador ----------
+// Cuatro celdas (días, horas, minutos, segundos). Un dígito que cambia cae un escalón por vez.
+// Cuando cambia un minuto, una hora o un día la celda entera hace algo más grande: cuanto mayor la unidad,
+// más parpadeos, más mezcla de dígitos, más píxeles y un barrido de arriba hacia abajo.
+
+const UNITS = ['d', 'h', 'm', 's'];
+const UNIT_LABEL = { d: 'días', h: 'horas', m: 'min', s: 'seg' };
+const UNIT_LEVEL = { s: 0, m: 1, h: 2, d: 3 };
+const BIG = {
+  1: { scramble: 420, flashes: 2, burst: 14, sweeps: 0 },
+  2: { scramble: 650, flashes: 3, burst: 24, sweeps: 1 },
+  3: { scramble: 900, flashes: 4, burst: 40, sweeps: 2 },
+};
+const rand = (a, b) => a + Math.random() * (b - a);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function contador(root) {
-  root.innerHTML = '<section class="sc sc-contador"><h1 class="title"></h1><div class="digits" role="timer"></div><p class="facts"><span class="when"></span><span class="hexline"></span></p></section>';
-  const title = $('.title', root);
-  const digits = $('.digits', root);
+  root.innerHTML = `<section class="sc sc-contador"><div class="digits" role="timer" aria-label="Cuenta regresiva">${UNITS.map(
+    (u) => `<div class="cell" data-u="${u}"><span class="num"><i class="dg">-</i><i class="dg">-</i></span><em>${UNIT_LABEL[u]}</em></div>`,
+  ).join('')}</div><p class="facts"><span class="when"></span><span class="hexline"></span></p></section>`;
+  const grid = $('.digits', root);
   const when = $('.when', root);
   const hexline = $('.hexline', root);
-  let shape = '';
+  const cells = Object.fromEntries(UNITS.map((u) => [u, $(`[data-u="${u}"]`, root)]));
+  const unit = Object.fromEntries(UNITS.map((u) => [u, { text: null, target: null, busy: false }]));
   let last = null;
+  let alive = true;
 
-  function build(units, negative) {
-    const labels = { d: 'días', h: 'horas', m: 'min', s: 'seg' };
-    const body = units.map((u, i) => html`${i ? html`<i class="colon">:</i>` : ''}<span class="unit"><b data-u="${u}">00</b><em>${labels[u]}</em></span>`);
-    mount(digits, html`${negative ? html`<i class="plus">+</i>` : ''}${body}`);
-    digits.dataset.n = String(units.length);
-    digits.dataset.sign = negative ? '+' : '-';
+  const digitsOf = (u) => [...cells[u].querySelectorAll('.dg')];
+
+  function write(u, txt) {
+    const cell = cells[u];
+    const dg = digitsOf(u);
+    if (dg.length !== txt.length) {
+      $('.num', cell).innerHTML = [...txt].map((c) => `<i class="dg">${c}</i>`).join('');
+      return;
+    }
+    dg.forEach((el, i) => {
+      if (el.textContent !== txt[i]) el.textContent = txt[i];
+    });
+  }
+
+  function drop(el) {
+    el.classList.remove('is-drop');
+    void el.offsetWidth;
+    el.classList.add('is-drop');
+  }
+
+  async function flash(cell, n) {
+    for (let i = 0; i < n && alive; i++) {
+      cell.classList.add('is-flash');
+      await sleep(95);
+      cell.classList.remove('is-flash');
+      await sleep(80);
+    }
+  }
+
+  function burst(cell, n, level) {
+    for (let i = 0; i < n; i++) {
+      const px = document.createElement('i');
+      px.className = `px${Math.random() < 0.3 ? ' is-amber' : ''}`;
+      px.style.left = `${rand(6, 94)}%`;
+      px.style.top = `${rand(25, 85)}%`;
+      cell.append(px);
+      const dx = rand(-7, 7);
+      const dy = rand(5, 18 + level * 6);
+      px
+        .animate(
+          [
+            { transform: 'translate(0, 0)', opacity: 1 },
+            { transform: `translate(calc(var(--u) * ${dx}), calc(var(--u) * ${dy}))`, opacity: 0 },
+          ],
+          { duration: rand(520, 940), delay: rand(0, 220), easing: 'steps(6, end)', fill: 'both' },
+        )
+        .finished.then(() => px.remove(), () => px.remove());
+    }
+  }
+
+  function sweep(cell, delay) {
+    const bar = document.createElement('i');
+    bar.className = 'sweep';
+    cell.append(bar);
+    bar
+      .animate([{ top: '-4%' }, { top: '100%' }], { duration: 520, delay, easing: 'steps(9, end)', fill: 'both' })
+      .finished.then(() => bar.remove(), () => bar.remove());
+  }
+
+  // Cambio grande: parpadeo, mezcla de dígitos que se fijan de izquierda a derecha, píxeles que caen.
+  async function big(u, level) {
+    const cfg = BIG[level];
+    const st = unit[u];
+    const cell = cells[u];
+    st.busy = true;
+    sound.fx.unit(level);
+    flash(cell, cfg.flashes);
+    burst(cell, cfg.burst, level);
+    for (let k = 0; k < cfg.sweeps; k++) sweep(cell, k * 420);
+    if (level === 3) {
+      grid.animate(
+        [
+          { transform: 'translate(0, 0)' },
+          { transform: 'translate(calc(var(--u) * -0.8), 0)' },
+          { transform: 'translate(calc(var(--u) * 0.8), calc(var(--u) * 0.4))' },
+          { transform: 'translate(0, calc(var(--u) * -0.4))' },
+          { transform: 'translate(0, 0)' },
+        ],
+        { duration: 360, easing: 'steps(5, end)' },
+      );
+    }
+    const t0 = performance.now();
+    const locked = new Set();
+    while (alive) {
+      const dt = performance.now() - t0;
+      const dg = digitsOf(u);
+      dg.forEach((el, i) => {
+        if (locked.has(i)) return;
+        if (dt >= (cfg.scramble * (i + 1)) / dg.length) {
+          locked.add(i);
+          el.textContent = st.target[i] ?? '';
+          drop(el);
+        } else {
+          el.textContent = String(Math.floor(Math.random() * 10));
+        }
+      });
+      if (locked.size >= dg.length) break;
+      await sleep(55);
+    }
+    st.busy = false;
+    st.text = st.target;
+    if (alive) write(u, st.target);
+  }
+
+  function setUnit(u, txt) {
+    const st = unit[u];
+    st.target = txt;
+    if (st.busy) return;
+    if (st.text === txt) return;
+    const old = st.text;
+    st.text = txt;
+    if (old === null || old === '--' || txt === '--') {
+      write(u, txt);
+      return;
+    }
+    if (motionReduced()) {
+      write(u, txt);
+      digitsOf(u).forEach(drop);
+      return;
+    }
+    const level = UNIT_LEVEL[u];
+    if (level === 0) {
+      const dg = digitsOf(u);
+      write(u, txt);
+      digitsOf(u).forEach((el, i) => {
+        if (dg.length !== txt.length || old[i] !== txt[i]) drop(el);
+      });
+    } else {
+      st.text = old;
+      big(u, level);
+    }
   }
 
   const api = {
     update(st) {
       last = st;
-      title.textContent = st.event.name;
       api.tick(sock?.now() ?? Date.now());
     },
     tick(now) {
       if (!last) return;
       const startsAt = last.event.startsAt;
       if (!startsAt) {
-        if (shape !== 'none') {
-          shape = 'none';
-          mount(digits, html`<span class="unit"><b>--:--:--</b></span>`);
-          digits.dataset.n = '3';
-        }
+        for (const u of UNITS) setUnit(u, '--');
         when.textContent = 'Todavía no hay hora de inicio.';
         hexline.textContent = '';
         return;
       }
       const diff = Date.parse(startsAt) - now;
       const t = split(diff);
-      const units = t.d > 0 ? ['d', 'h', 'm', 's'] : ['h', 'm', 's'];
-      const key = units.join('') + (diff < 0 ? '+' : '-');
-      if (shape !== key) {
-        shape = key;
-        build(units, diff < 0);
-      }
-      for (const u of units) {
-        const el = digits.querySelector(`[data-u="${u}"]`);
-        const txt = pad2(t[u]);
-        if (el && el.textContent !== txt) el.textContent = txt;
-      }
+      for (const u of UNITS) setUnit(u, pad2(t[u]));
       if (diff < 0) {
         when.textContent = `El evento empezó a las ${startText(startsAt, last.event.tz).split(' · ')[0]}.`;
         hexline.textContent = `transcurrido ${hex8(t.total)} s`;
@@ -103,6 +258,9 @@ function contador(root) {
         when.textContent = `Empieza a las ${startText(startsAt, last.event.tz)}`;
         hexline.textContent = `falta ${hex8(t.total)} s`;
       }
+    },
+    destroy() {
+      alive = false;
     },
   };
   return api;
@@ -257,6 +415,7 @@ function sorteo(root) {
   let shown = null;
   let reels = [];
   let cancelled = false;
+  let resultSeq; // undefined hasta la primera actualización: no suena nada al entrar tarde
 
   const clear = () => {
     reels.forEach((r) => r.destroy());
@@ -284,7 +443,9 @@ function sorteo(root) {
     meta.textContent = `${modeText(d.game)} · ${d.game.points} ${d.game.points === 1 ? 'punto' : 'puntos'}`;
     const elapsed = sock.now() - d.gameStartedAt;
     reel.play(elapsed).then(() => {
-      if (!cancelled) meta.hidden = false;
+      if (cancelled) return;
+      meta.hidden = false;
+      if (elapsed < SPIN.game - 200 && !preview) sound.fx.land();
     });
   }
 
@@ -338,12 +499,21 @@ function sorteo(root) {
         wrap.append(reel.el);
         wrap.insertAdjacentHTML('beforeend', '<span class="award" hidden></span>');
         row.append(wrap);
-        reel.play(base);
+        const dur = SPIN.player + SPIN.stagger * p.slot;
+        reel.play(base).then(() => {
+          if (!cancelled && base < dur - 200 && !preview) sound.fx.land();
+        });
       }
     }
   }
 
   function markResult(d) {
+    if (d.phase === 'result') {
+      if (resultSeq !== undefined && resultSeq !== d.seq && !preview) sound.fx.win();
+      resultSeq = d.seq;
+    } else if (resultSeq === undefined) {
+      resultSeq = null;
+    }
     for (const col of body.querySelectorAll('.reel-col')) {
       const pid = Number(col.querySelector('.reel').dataset.pid);
       const win = d.phase === 'result' && d.winner?.participantIds.includes(pid);
@@ -398,8 +568,51 @@ sock = connect({
   onState(msg) {
     state = msg.state;
     drawFrame();
-    show(state.scene);
+    if (!preview) sound.setRoom(state.settings.music !== false);
+    if (transitioning) {
+      // La escena nueva se pinta a mitad de la transición con el estado más reciente.
+      current.api?.update(state);
+    } else if (current.name && state.scene !== current.name && !motionReduced()) {
+      transitioning = true;
+      fx.run(() => show(state.scene), SCENE_LABEL[state.scene].toLowerCase().replace(/\s+/g, '-'), params.get('fx')).finally(() => {
+        transitioning = false;
+        if (state.scene !== current.name) show(state.scene);
+      });
+    } else {
+      show(state.scene);
+    }
     tickClock();
   },
 });
 setInterval(tickClock, 200);
+
+// ---------- sonido y cursor ----------
+
+if (!preview) {
+  const btn = $('#sound');
+  const label = { off: 'sonido: off', on: 'sonido: on', wait: 'sonido: toca aquí', muted: 'sonido: en silencio' };
+  sound.onChange((st) => {
+    btn.dataset.state = st;
+    btn.textContent = label[st];
+    btn.setAttribute('aria-pressed', String(st !== 'off'));
+  });
+  const flip = () => (sound.status === 'wait' ? sound.unlock() : sound.toggle());
+  btn.addEventListener('click', flip);
+  addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) flip();
+  });
+  // Si la página se recargó con el sonido encendido, el primer toque o tecla lo retoma.
+  const gesture = (e) => {
+    if (!e.target.closest?.('#sound') && !(e.type === 'keydown' && e.key.toLowerCase() === 's')) sound.unlock();
+  };
+  addEventListener('pointerdown', gesture, true);
+  addEventListener('keydown', gesture, true);
+}
+
+// El puntero aparece al moverlo y se esconde a los segundos: el proyector no muestra cursor.
+let idle = 0;
+addEventListener('pointermove', () => {
+  document.body.classList.add('is-active');
+  clearTimeout(idle);
+  idle = setTimeout(() => document.body.classList.remove('is-active'), 2500);
+});
