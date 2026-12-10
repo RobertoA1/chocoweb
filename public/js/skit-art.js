@@ -331,8 +331,10 @@ export const SLEIGHS = {
 
 // ---------- Burpy, el logo que rebota ----------
 // Burpy, la babosa de fuego de Bajoterra: cuerpo naranja y alto, dos antenas largas de punta amarilla, una llama
-// en la frente, ojos enojados de iris rojo (la pupila es un hueco: deja ver el fondo), media sonrisa, aletas a
-// los lados y la llama crema en la barriga. 16×18. La B es el cuerpo: fx.js la tiñe en cada rebote.
+// en la frente, ojos grandes y brillantes (cuadrados negros con un punto blanco: son huecos que dejan ver el
+// fondo), una sonrisa chica, aletas a los lados y la llama crema en la barriga. 16×18. La B es el cuerpo:
+// fx.js la tiñe en cada rebote. Probado: con blanco, iris rojo o cejas inclinadas asusta; y si se redondea solo una esquina de abajo, los
+// ojos se inclinan y vuelve a verse furiosa. Cuadrados enteros, con el brillo arriba a la izquierda.
 
 export const BURPY = [
   '..H..........H..',
@@ -341,12 +343,12 @@ export const BURPY = [
   '....BBBBBBBB....',
   '...BBBBOOBBBB...',
   '..BBBBOHHOBBBB..',
-  '..BWWWBOOBWWWB..',
-  '..BWX.WBBW.XWB..',
-  '..BBWWWBBWWWBB..',
-  '..BBB.BBBB.BBB..',
-  '..BBBB....BBBB..',
-  '...BBBBBBBBBB...',
+  '..BW..BOOBW..B..',
+  '..B...BBBB...B..',
+  '..B...BBBB...B..',
+  '..BBBBBBBBBBBB..',
+  '..BBBB.BB.BBBB..',
+  '...BBBB..BBBB...',
   '...BBBBOOBBBB...',
   '.B.BBBOHHOBBB.B.',
   '.BBBBOHHHHOBBBB.',
