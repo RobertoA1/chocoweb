@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Control · Chocoweb</title>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/control/assets/control.css">
+</head>
+<body>
+  <div class="app">
+    <header class="bar">
+      <h1 class="logo"><b>chocoweb</b><span>/control</span></h1>
+      <p id="conn" class="conn" role="status"><span class="dot" id="conn-dot"></span><span id="conn-text">conectando</span></p>
+      <form method="post" action="/control/logout"><button class="btn btn-quiet" type="submit">Salir</button></form>
+    </header>
+
+    <div id="notice" class="notice" hidden></div>
+
+    <div class="layout">
+      <aside class="remote" aria-label="Control remoto">
+        <section class="monitor">
+          <div class="monitor-head">
+            <h2>En la sala</h2>
+            <a class="textlink" href="/pantalla" target="_blank" rel="noopener">Abrir /pantalla</a>
+          </div>
+          <div class="monitor-frame">
+            <iframe src="/pantalla?preview=1" title="Vista previa de /pantalla" tabindex="-1"></iframe>
+          </div>
+        </section>
+        <section>
+          <h2 class="remote-title">Mostrar en pantalla</h2>
+          <div id="scenes" class="scene-list"></div>
+          <p class="help">Teclas 1 a 5 cambian la escena.</p>
+        </section>
+      </aside>
+
+      <main class="work">
+        <div id="tabs" class="tabs" role="tablist" aria-label="Paneles"></div>
+        <section id="panel" class="panel" role="tabpanel" tabindex="-1"></section>
+      </main>
+    </div>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </div>
+  <script type="module" src="/control/assets/control.js"></script>
+</body>
+</html>

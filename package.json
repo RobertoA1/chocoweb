@@ -1,0 +1,20 @@
+{
+  "name": "chocoweb",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Control remoto y pantalla en vivo para un evento de un solo día.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^5.3.0",
+    "ws": "^8.23.2"
+  }
+}

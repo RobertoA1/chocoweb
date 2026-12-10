@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Chocoweb</title>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/screen.css">
+</head>
+<body>
+  <div class="stage" id="stage">
+    <header class="top">
+      <p class="brand"><b>chocoweb</b><span class="sep">/</span><span id="event-name"></span></p>
+      <time id="clock" class="clock">--:--:--</time>
+    </header>
+    <main id="scene" class="scene-host" aria-live="polite"></main>
+    <footer class="foot">
+      <p id="link" class="link"><span class="dot" id="link-dot"></span><span id="link-text">conectando</span></p>
+      <p id="rev" class="rev"></p>
+    </footer>
+  </div>
+  <script type="module" src="/js/screen.js"></script>
+</body>
+</html>

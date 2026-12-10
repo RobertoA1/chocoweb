@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Control · Chocoweb</title>
+  <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/login.css">
+</head>
+<body>
+  <main class="gate">
+    <h1><b>chocoweb</b><span>/control</span></h1>
+    <form method="post" action="/control/login" autocomplete="off">
+      <label for="password">Contraseña</label>
+      <input id="password" name="password" type="password" required autofocus autocomplete="current-password" spellcheck="false">
+      <p id="error" class="error" role="alert" hidden></p>
+      <button type="submit">Entrar</button>
+    </form>
+    <p class="hint"><a href="/pantalla">Ver /pantalla</a></p>
+  </main>
+  <script src="/js/login.js"></script>
+</body>
+</html>

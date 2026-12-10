@@ -1,0 +1,7 @@
+node_modules/
+data/
+.impeccable/review/
+.impeccable/live/
+.impeccable/build/
+.env
+*.log

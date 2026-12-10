@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Store, CmdError } from '../server/store.js';
+
+const fresh = () => new Store({ rng: (n) => 0 });
+
+test('arranca con datos de ejemplo marcados como tales', () => {
+  const s = fresh();
+  assert.equal(s.state.meta.sample, true);
+  assert.ok(s.state.participants.length >= 20);
+  assert.equal(s.state.scene, 'contador');
+});
+
+test('el flujo completo: juego, jugadores, ganador y deshacer', () => {
+  const s = fresh();
+  s.apply('draw.game', { gameId: 2 }); // Depura el código: 2 equipos de 3, 2 puntos
+  assert.equal(s.state.draw.phase, 'game');
+  assert.equal(s.state.scene, 'sorteo');
+
+  s.apply('draw.players');
+  const d = s.state.draw;
+  assert.equal(d.phase, 'players');
+  assert.equal(d.players.length, 6);
+  assert.equal(new Set(d.players.map((p) => p.participantId)).size, 6);
+
+  s.apply('draw.winner', { type: 'team', team: 1 });
+  const winners = d.players.filter((p) => p.team === 1).map((p) => p.participantId);
+  for (const p of s.state.participants) {
+    assert.equal(p.points, winners.includes(p.id) ? 2 : 0);
+    assert.equal(p.played, d.players.some((x) => x.participantId === p.id));
+  }
+  assert.equal(s.state.draw.phase, 'result');
+  assert.equal(s.state.games.find((g) => g.id === 2).played, true);
+
+  s.apply('points.undo');
+  assert.ok(s.state.participants.every((p) => p.points === 0 && !p.played));
+  assert.equal(s.state.games.find((g) => g.id === 2).played, false);
+  assert.equal(s.state.draw.phase, 'players');
+  assert.equal(s.state.draw.winner, null);
+});
+
+test('no se puede dar ganador antes de sortear jugadores', () => {
+  const s = fresh();
+  assert.throws(() => s.apply('draw.winner', { type: 'player', participantId: 1 }), CmdError);
+  s.apply('draw.game', { gameId: 1 });
+  assert.throws(() => s.apply('draw.winner', { type: 'player', participantId: 1 }), CmdError);
+});
+
+test('sortear de nuevo los jugadores incrementa seq y se puede repetir', () => {
+  const s = fresh();
+  s.apply('draw.game', { gameId: 1 });
+  const seq1 = s.state.draw.seq;
+  s.apply('draw.players');
+  const seq2 = s.state.draw.seq;
+  s.apply('draw.players');
+  assert.ok(s.state.draw.seq > seq2 && seq2 > seq1);
+});
+
+test('exige juego y rechaza si no alcanzan los presentes', () => {
+  const s = fresh();
+  s.state.participants.forEach((p, i) => (p.present = i < 3));
+  assert.throws(() => s.apply('draw.game', { gameId: 3 }), /necesita 5 jugadores y hay 3/);
+  assert.throws(() => s.apply('draw.players'), /Primero sortea un juego/);
+});
+
+test('importar participantes limpia viñetas y duplicados', () => {
+  const s = fresh();
+  s.apply('participants.import', { mode: 'replace', text: '1. Ana Pérez\n- Luis Gómez\n\nana pérez\n  María  ' });
+  assert.deepEqual(s.state.participants.map((p) => p.name), ['Ana Pérez', 'Luis Gómez', 'María']);
+  s.apply('participants.import', { mode: 'append', text: 'Luis Gómez\nZoe' });
+  assert.deepEqual(s.state.participants.map((p) => p.name), ['Ana Pérez', 'Luis Gómez', 'María', 'Zoe']);
+  assert.equal(s.state.meta.sample, false);
+});
+
+test('el itinerario valida horas y conserva la actividad actual al reordenar', () => {
+  const s = fresh();
+  s.apply('itinerary.current', { index: 2 });
+  const currentId = s.state.itinerary.items[2].id;
+  const items = [...s.state.itinerary.items].reverse();
+  s.apply('itinerary.set', { items });
+  assert.equal(s.state.itinerary.items[s.state.itinerary.current].id, currentId);
+  assert.throws(() => s.apply('itinerary.set', { items: [{ time: '25:00', title: 'X' }] }), /Usa HH:MM/);
+});
+
+test('puntos manuales y límites', () => {
+  const s = fresh();
+  s.apply('participants.points', { id: 1, delta: 5 });
+  s.apply('participants.points', { id: 1, delta: -2 });
+  assert.equal(s.state.participants[0].points, 3);
+  assert.throws(() => s.apply('participants.points', { id: 999, delta: 1 }), CmdError);
+  assert.throws(() => s.apply('participants.points', { id: 1, delta: 0 }), CmdError);
+  s.apply('points.undo');
+  assert.equal(s.state.participants[0].points, 5);
+});
+
+test('premios: no se revela uno sin ganador', () => {
+  const s = fresh();
+  s.apply('prizes.set', { items: [{ title: 'Mejor proyecto', winner: '' }] });
+  const id = s.state.prizes[0].id;
+  assert.throws(() => s.apply('prizes.reveal', { id, revealed: true }), /sin ganador|no tiene ganador/);
+  s.apply('prizes.set', { items: [{ id, title: 'Mejor proyecto', winner: 'Equipo X' }] });
+  s.apply('prizes.reveal', { id, revealed: true });
+  assert.equal(s.state.prizes[0].revealed, true);
+});
+
+test('la vista pública no incluye el historial ni contadores internos', () => {
+  const s = fresh();
+  s.apply('participants.points', { id: 1, delta: 1 });
+  assert.equal(s.view().log, undefined);
+  assert.equal(s.view().nextId, undefined);
+  assert.equal(s.view({ control: true }).log.length, 1);
+});
+
+test('se guarda en disco y se recupera', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'chocoweb-'));
+  const a = new Store({ dir });
+  a.apply('participants.points', { id: 2, delta: 7 });
+  a.flush();
+  assert.ok(JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')).participants[1].points === 7);
+  const b = new Store({ dir });
+  assert.equal(b.state.participants[1].points, 7);
+});

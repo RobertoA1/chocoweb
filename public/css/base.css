@@ -1,0 +1,136 @@
+/* Chocoweb: tokens y base compartidos por /pantalla, /control y el login.
+   Mundo: volcado de memoria. Negro cacao, texto blanco, líneas de 1px, cero radios. */
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Superficies: negro cacao. */
+  --ground: oklch(14.5% 0.012 55);
+  --raise: oklch(19.5% 0.018 52);
+  --raise-2: oklch(25% 0.022 50);
+  --line: oklch(34% 0.016 55);
+  --line-strong: oklch(52% 0.016 55);
+
+  /* Tinta: blanco y dos grises que siguen pasando 7:1 sobre el fondo. */
+  --ink: oklch(98.5% 0.004 85);
+  --ink-2: oklch(86% 0.008 75);
+  --ink-3: oklch(72% 0.01 70);
+
+  /* La fila que el cursor invierte: es la fila actual o la seleccionada. */
+  --cursor: oklch(98.5% 0.004 85);
+  --on-cursor: oklch(14.5% 0.012 55);
+  --on-cursor-2: oklch(36% 0.014 55);
+
+  /* El byte que cambió: puntaje que acaba de moverse. */
+  --changed: oklch(84% 0.15 78);
+  --on-changed: oklch(18% 0.03 60);
+
+  /* Estado. Solo conexión y errores. */
+  --ok: oklch(82% 0.16 155);
+  --bad: oklch(76% 0.16 25);
+
+  --font: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ease-out: cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font);
+  font-variant-ligatures: none;
+  font-feature-settings: "zero" 1;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--ground);
+}
+
+h1, h2, h3, p, ul, ol, dl, dd, figure {
+  margin: 0;
+}
+
+ul, ol {
+  padding: 0;
+  list-style: none;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--cursor);
+  color: var(--on-cursor);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Punto de estado dibujado con CSS: no es un glifo. */
+.dot {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.55em;
+  background: var(--ink-3);
+  vertical-align: baseline;
+}
+.dot[data-on="ok"] { background: var(--ok); }
+.dot[data-on="bad"] { background: var(--bad); }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
