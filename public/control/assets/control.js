@@ -1,6 +1,6 @@
 import { connect } from '/js/socket.js';
 import { $, $$, html, mount, split, pad2, toLocalInput, esc } from '/js/dom.js';
-import { SCENES, SCENE_LABEL, SPIN, hex, modeText, playersSpinMs, teamLetter } from '/js/shared.js';
+import { SCENES, SCENE_LABEL, SPIN, DUELS, DUEL_KINDS, DUEL, hex, modeText, playersSettleMs, teamLetter } from '/js/shared.js';
 
 const TABS = [
   ['contador', 'Contador'],
@@ -20,6 +20,7 @@ const ui = {
   tab: TABS.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'contador',
   dirty: false,
   gameSel: 'random',
+  duelSel: 'random',
   filter: '',
   timer: null,
 };
@@ -149,7 +150,7 @@ function afterRender() {
     if (d) {
       const end = Math.max(
         d.gameStartedAt + SPIN.game,
-        d.players ? d.playersStartedAt + playersSpinMs(d.players.length) : 0,
+        d.players ? d.playersStartedAt + playersSettleMs(d) : 0,
       );
       const wait = end - sock.now();
       if (wait > 0) ui.timer = setTimeout(renderPanel, wait + 80);
@@ -215,7 +216,8 @@ function panelSorteo() {
   const played = participants.filter((p) => p.played).length;
   const gamesLeft = games.filter((g) => !g.played).length;
   const gameLanded = d && now >= d.gameStartedAt + SPIN.game;
-  const playersLanded = d?.players && now >= d.playersStartedAt + playersSpinMs(d.players.length);
+  const playersLanded = d?.players && now >= d.playersStartedAt + playersSettleMs(d);
+  const tie = d?.tie ?? null;
 
   const opts = html`<option value="random" ${ui.gameSel === 'random' ? 'selected' : ''}>Al azar (${gamesLeft} sin jugar)</option>${games.map(
     (g) => html`<option value="${g.id}" ${String(ui.gameSel) === String(g.id) ? 'selected' : ''}>${g.name} · ${modeText(g)}${g.played ? ' · jugado' : ''}</option>`,
@@ -227,6 +229,7 @@ function panelSorteo() {
     summary = html`<ol class="dump"><li class="row is-cursor"><span class="addr">${hex(g.id)}</span><span class="what"><b>${g.name}</b><small>${modeText(g)} · ${g.points} ${g.points === 1 ? 'punto' : 'puntos'}</small></span><span class="tag">${d.phase === 'game' ? (gameLanded ? 'salió' : 'girando') : 'juego'}</span></li></ol>`;
   }
 
+  const tieOpen = Boolean(tie) && !playersLanded;
   let playersBlock = '';
   if (d?.players) {
     let groups;
@@ -234,12 +237,13 @@ function panelSorteo() {
       groups = Array.from({ length: d.game.teams }, (_, t) => {
         const members = d.players.filter((p) => p.team === t);
         const won = d.winner?.type === 'team' && d.winner.team === t;
-        return html`<section class="team"><div class="team-head"><b>Equipo ${teamLetter(t)}</b>${d.phase === 'players' ? html`<button class="btn btn-sm btn-primary" data-act="win-team" data-team="${t}" ${playersLanded ? '' : 'disabled'}>Ganó el equipo ${teamLetter(t)}</button>` : won ? html`<span class="award">+${d.winner.points} c/u</span>` : ''}</div><ul>${members.map((p) => html`<li class="row"><span class="addr">${hex(p.participantId)}</span><span class="what"><b>${p.name}</b></span><span class="tag"></span></li>`)}</ul></section>`;
+        return html`<section class="team"><div class="team-head"><b>Equipo ${teamLetter(t)}</b>${d.phase === 'players' ? html`<button class="btn btn-sm btn-primary" data-act="win-team" data-team="${t}" ${playersLanded ? '' : 'disabled'}>Ganó el equipo ${teamLetter(t)}</button>` : won ? html`<span class="award">+${d.winner.points} c/u</span>` : ''}</div><ul>${members.map((p) => html`<li class="row"><span class="addr">${hex(p.participantId)}</span><span class="what"><b>${tieOpen && tie.slot === p.slot ? `${tie.a.name} vs ${tie.b.name}` : p.name}</b></span><span class="tag">${tie?.slot === p.slot ? (tieOpen ? 'duelo' : 'ganó el duelo') : ''}</span></li>`)}</ul></section>`;
       });
     } else {
       groups = html`<ol class="dump">${d.players.map((p) => {
         const won = d.winner?.participantIds.includes(p.participantId);
-        return html`<li class="row has-ops ${won ? 'is-cursor' : ''}"><span class="addr">${hex(p.participantId)}</span><span class="what"><b>${p.name}</b></span><span class="tag">${won ? `+${d.winner.points}` : ''}</span><span class="ops">${d.phase === 'players' ? html`<button class="btn btn-sm" data-act="win-player" data-id="${p.participantId}" ${playersLanded ? '' : 'disabled'}>Ganó</button>` : ''}</span></li>`;
+        const dueling = tieOpen && tie.slot === p.slot;
+        return html`<li class="row has-ops ${won ? 'is-cursor' : ''}"><span class="addr">${dueling ? '' : hex(p.participantId)}</span><span class="what"><b>${dueling ? `${tie.a.name} vs ${tie.b.name}` : p.name}</b>${tie?.slot === p.slot ? html`<small>${dueling ? `Desempate: ${DUELS[tie.duel].label.toLowerCase()}` : `Ganó el duelo a ${tie[tie.winner === 'a' ? 'b' : 'a'].name}`}</small>` : ''}</span><span class="tag">${won ? `+${d.winner.points}` : ''}</span><span class="ops">${d.phase === 'players' ? html`<button class="btn btn-sm" data-act="win-player" data-id="${p.participantId}" ${playersLanded ? '' : 'disabled'}>Ganó</button>` : ''}</span></li>`;
       })}</ol>`;
     }
     playersBlock = html`${groups}${d.phase === 'result' ? html`<p class="help">${state.log.at(-1)?.label ?? 'Ganador registrado.'} Ya sumó en el Leaderboard.</p>` : ''}`;
@@ -262,15 +266,24 @@ function panelSorteo() {
           ? html`<button class="btn btn-primary" data-act="draw-close">Cerrar sorteo</button>`
           : html`<button class="btn btn-primary" data-act="draw-players" ${gameLanded ? '' : 'disabled'}>${d.players ? 'Repetir jugadores' : 'Sortear jugadores'}</button><button class="btn btn-quiet" data-act="draw-close">Cerrar sin ganador</button>`}
       </div>
-      ${!gameLanded ? html`<p class="help">La ruleta del juego sigue girando en la sala.</p>` : d.players && !playersLanded ? html`<p class="help">Las ruletas siguen girando en la sala. Los botones de ganador se activan cuando se detienen.</p>` : ''}
+      ${!gameLanded ? html`<p class="help">La ruleta del juego sigue girando en la sala.</p>` : d.players && !playersLanded ? html`<p class="help">${tie ? 'Hay un desempate: cuando terminen las ruletas, sale el duelo a pantalla completa y después se decide el cupo. ' : 'Las ruletas siguen girando en la sala. '}Los botones de ganador se activan cuando todo se detiene.</p>` : ''}
       ${playersBlock}
     </div>` : ''}
     <div class="section">
       <h3>Reglas del sorteo</h3>
       <label class="check"><input type="checkbox" data-setting="avoidRepeatGames" ${settings.avoidRepeatGames ? 'checked' : ''}>Al azar, no repetir juegos que ya salieron</label>
       <label class="check"><input type="checkbox" data-setting="avoidRepeatPlayers" ${settings.avoidRepeatPlayers ? 'checked' : ''}>No repetir jugadores que ya jugaron en otro juego</label>
-      <p class="help">Dentro de una misma partida nadie se repite nunca.</p>
-    </div>`;
+      <label class="check"><input type="checkbox" data-setting="duels" ${settings.duels !== false ? 'checked' : ''}>Desempates: a veces (${Math.round(DUEL.chance * 100)} %) dos candidatos se disputan un cupo en un duelo</label>
+      <p class="help">Dentro de una misma partida nadie se repite nunca. En un desempate el perdedor no entra a la partida.</p>
+    </div>
+    ${d && d.phase !== 'result' ? html`<div class="section">
+      <h3>Probar un desempate</h3>
+      <div class="pick">
+        <select data-pick="duel" aria-label="Duelo">${html`<option value="random" ${ui.duelSel === 'random' ? 'selected' : ''}>Duelo al azar</option>${DUEL_KINDS.map((k) => html`<option value="${k}" ${ui.duelSel === k ? 'selected' : ''}>${DUELS[k].label}</option>`)}`}</select>
+        <button class="btn" data-act="draw-tie" ${gameLanded ? '' : 'disabled'}>Sortear jugadores con desempate</button>
+      </div>
+      <p class="help">Fuerza un desempate ahora, sin esperar al azar. Hacen falta más participantes presentes que cupos.</p>
+    </div>` : ''}`;
 }
 
 // ---- leaderboard ----
@@ -475,6 +488,7 @@ document.addEventListener('click', async (e) => {
       return void (await run('draw.game', { gameId: sel }, 'Sorteando juego en la sala.'));
     }
     case 'draw-players': return void (await run('draw.players', {}, 'Sorteando jugadores en la sala.'));
+    case 'draw-tie': return void (await run('draw.players', { tie: true, duel: ui.duelSel === 'random' ? undefined : ui.duelSel }, 'Sorteando jugadores con desempate en la sala.'));
     case 'draw-close': return void (await run('draw.close', {}, 'Sorteo cerrado.'));
     case 'win-team': return void (await run('draw.winner', { type: 'team', team: Number(b.dataset.team) }, 'Ganador registrado.'));
     case 'win-player': return void (await run('draw.winner', { type: 'player', participantId: id }, 'Ganador registrado.'));
@@ -519,6 +533,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.matches('[data-pick="game"]')) ui.gameSel = t.value;
+  else if (t.matches('[data-pick="duel"]')) ui.duelSel = t.value;
   else if (t.matches('[data-top]')) run('leaderboard.set', { top: Number(t.value) }, 'Posiciones en pantalla actualizadas.');
   else if (t.matches('[data-setting]')) run('settings.set', { [t.dataset.setting]: t.checked });
   else if (t.matches('[data-present]')) run('participants.present', { id: Number(t.dataset.present), present: t.checked });

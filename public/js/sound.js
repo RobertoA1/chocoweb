@@ -15,11 +15,14 @@
 
 import {
   CALM_STEP,
+  PARTY_STEP,
   TENSE_FROM,
   isTense,
   stepSeconds,
   calmEvents,
   tenseEvents,
+  partyEvents,
+  partyIntro,
   alertEvents,
   tickPlan,
   startPlan,
@@ -30,6 +33,8 @@ const CHANNELS = ['music', 'sfx'];
 const KEY = { music: 'chocoweb.music', sfx: 'chocoweb.sfx' };
 const OLD_KEY = 'chocoweb.sound'; // versión anterior: un solo botón para todo
 const LOOK = 0.5; // cuánto se programa por adelantado, en segundos
+// Cuánto baja la música: mientras giran las ruletas (la fiesta casi no baja) y durante un duelo (para que se oigan los golpes).
+const DUCK = { none: { party: 1, other: 1 }, spin: { party: 0.8, other: 0.32 }, duel: { party: 0.38, other: 0.3 } };
 const TICK_LAG = 0.04; // el número se pinta unos milisegundos después de cruzar el segundo
 
 let ctx = null;
@@ -40,7 +45,8 @@ let sfxOut = null;
 let tone = null;
 let delay = null;
 let back = null; // retroalimentación del eco
-let ducked = false;
+let ducked = 'none'; // 'none' | 'spin' (giran las ruletas) | 'duel' (hay un duelo a pantalla completa)
+let scene = null; // la escena que se ve; en el sorteo suena la música de fiesta
 let timer = null;
 const want = { music: false, sfx: false };
 const room = { music: true, sfx: true }; // /control permite cada canal
@@ -92,7 +98,7 @@ function applyLevels() {
   if (!ctx) return;
   const t = ctx.currentTime;
   musicOut.gain.cancelScheduledValues(t);
-  musicOut.gain.setTargetAtTime(want.music && room.music ? (ducked ? 0.32 : 1) : 0, t, 0.35);
+  musicOut.gain.setTargetAtTime(want.music && room.music ? DUCK[ducked][mode === 'party' ? 'party' : 'other'] : 0, t, 0.35);
   sfxOut.gain.cancelScheduledValues(t);
   sfxOut.gain.setTargetAtTime(want.sfx && room.sfx ? 1 : 0, t, 0.08);
 }
@@ -134,7 +140,7 @@ function note({ freq, at, dur, gain, bus, wave = 'triangle', width = 0.5, attack
 
 // Ruido filtrado: golpes y explosiones. Un buffer de 0.6 s que se reutiliza.
 let noiseBuf = null;
-function noise({ at, dur, gain, bus, from = 4000, to = 300 }) {
+function noise({ at, dur, gain, bus, from = 4000, to = 300, hp = false }) {
   if (!noiseBuf) {
     const n = Math.floor(ctx.sampleRate * 0.6);
     noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate);
@@ -144,7 +150,7 @@ function noise({ at, dur, gain, bus, from = 4000, to = 300 }) {
   const src = ctx.createBufferSource();
   src.buffer = noiseBuf;
   const f = ctx.createBiquadFilter();
-  f.type = 'lowpass';
+  f.type = hp ? 'highpass' : 'lowpass';
   f.frequency.setValueAtTime(from, at);
   f.frequency.exponentialRampToValueAtTime(to, at + Math.min(dur, 0.55));
   const env = ctx.createGain();
@@ -156,7 +162,9 @@ function noise({ at, dur, gain, bus, from = 4000, to = 300 }) {
 }
 
 function play(e, base) {
-  note({ ...e, at: base + e.at, bus: e.bus === 'sfx' ? sfxBus : musicBus });
+  const bus = e.bus === 'sfx' ? sfxBus : musicBus;
+  if (e.noise) noise({ ...e, at: base + e.at, bus });
+  else note({ ...e, at: base + e.at, bus });
 }
 
 // ---------- cuenta regresiva ----------
@@ -173,17 +181,20 @@ function pumpMusic(now) {
   if (nextAt < now) nextAt = now + 0.06;
   while (nextAt < now + LOOK) {
     const rem = remainingAt(nextAt - now);
-    const wanted = isTense(rem) ? 'tense' : 'calm';
+    // La tensión de los últimos 5 minutos manda; después el sorteo; si no, la espera tranquila.
+    const wanted = isTense(rem) ? 'tense' : scene === 'sorteo' ? 'party' : 'calm';
     if (wanted !== mode && step % 8 === 0) {
       mode = wanted;
       step = 0;
       if (mode === 'tense') alertEvents().forEach((e) => play(e, nextAt));
-      tone.frequency.setTargetAtTime(mode === 'tense' ? 3800 : 2400, nextAt, 0.1);
-      back.gain.setTargetAtTime(mode === 'tense' ? 0.22 : 0.36, nextAt, 0.1);
+      if (mode === 'party') partyIntro().forEach((e) => play(e, nextAt));
+      tone.frequency.setTargetAtTime(mode === 'tense' ? 3800 : mode === 'party' ? 4200 : 2400, nextAt, 0.1);
+      back.gain.setTargetAtTime(mode === 'tense' ? 0.22 : mode === 'party' ? 0.16 : 0.36, nextAt, 0.1);
+      applyLevels();
     }
-    const dur = mode === 'tense' ? stepSeconds(rem) : CALM_STEP;
+    const dur = mode === 'tense' ? stepSeconds(rem) : mode === 'party' ? PARTY_STEP : CALM_STEP;
     delay.delayTime.setTargetAtTime(dur * 3, nextAt, 0.3);
-    const events = mode === 'tense' ? tenseEvents(step, rem, dur) : calmEvents(step);
+    const events = mode === 'tense' ? tenseEvents(step, rem, dur) : mode === 'party' ? partyEvents(step, dur) : calmEvents(step);
     for (const e of events) play(e, nextAt);
     step += 1;
     nextAt += dur;
@@ -336,11 +347,16 @@ const sound = {
     applyLevels();
     emit();
   },
-  // Baja la música (no los efectos) mientras giran las ruletas.
-  duck(on) {
-    if (ducked === on) return;
-    ducked = on;
+  // Baja la música (no los efectos): 'spin' mientras giran las ruletas, 'duel' durante un duelo, 'none' si no.
+  duck(level = 'none') {
+    const next = level === true ? 'spin' : level || 'none';
+    if (ducked === next) return;
+    ducked = next;
     applyLevels();
+  },
+  // Qué escena se ve. En el sorteo suena la música de fiesta (la tensión de los últimos 5 minutos la supera).
+  setScene(name) {
+    scene = name ?? null;
   },
   // Segundos que faltan para empezar (null si no hay hora). Se llama seguido; la música y el tictac
   // se ajustan solos.
@@ -429,6 +445,102 @@ const sound = {
       const t = ctx.currentTime;
       for (let i = 0; i < 5; i++) note({ freq: rand(180, 1600), at: t + i * 0.055, dur: 0.045, gain: 0.05, bus: sfxBus, wave: 'square', attack: 0.002 });
       noise({ at: t, dur: 0.22, gain: 0.07, bus: sfxBus, from: 6000, to: 900 });
+    },
+    // Los duelos de desempate: cada nombre es un momento del guion (ver duels.js).
+    duel(kind) {
+      if (!sfxLive()) return;
+      const t = ctx.currentTime;
+      const tone = (freq, at, dur, gain = 0.07, wave = 'pulse', to = null) =>
+        note({ freq, to, at: t + at, dur, gain, bus: sfxBus, wave, width: 0.25, attack: 0.004 });
+      switch (kind) {
+        case 'curtain': // las barras tapan o destapan
+          for (let i = 0; i < 5; i++) tone(hz(60 + i * 3), i * 0.05, 0.07, 0.04, 'square');
+          break;
+        case 'plate': // entran los nombres
+          tone(hz(64), 0, 0.09);
+          tone(hz(71), 0.09, 0.14);
+          break;
+        case 'vs': // golpe de VS
+          tone(180, 0, 0.3, 0.2, 'sine', 40);
+          noise({ at: t, dur: 0.25, gain: 0.12, bus: sfxBus, from: 3000, to: 200 });
+          tone(hz(48), 0.02, 0.5, 0.1, 'square');
+          break;
+        case 'tick': // un pulso de espera
+          tone(hz(69), 0, 0.12, 0.08);
+          break;
+        case 'go': // la señal
+          tone(hz(81), 0, 0.09, 0.1);
+          tone(hz(88), 0.09, 0.22, 0.1);
+          break;
+        case 'shot': // un disparo
+          noise({ at: t, dur: 0.22, gain: 0.2, bus: sfxBus, from: 7000, to: 500 });
+          tone(900, 0, 0.14, 0.09, 'square', 90);
+          break;
+        case 'hit': // un golpe que da en el blanco
+          tone(170, 0, 0.16, 0.22, 'sine', 48);
+          noise({ at: t, dur: 0.1, gain: 0.12, bus: sfxBus, from: 3000, to: 400 });
+          break;
+        case 'gong': // el gong antes del cruce
+          tone(hz(43), 0, 1.4, 0.14, 'triangle');
+          tone(hz(50), 0, 1.1, 0.07, 'triangle');
+          tone(hz(55), 0, 0.9, 0.04, 'sine');
+          break;
+        case 'slash': // cruce de espadas: un silbido que sube
+          noise({ at: t, dur: 0.3, gain: 0.14, bus: sfxBus, from: 500, to: 7000 });
+          tone(400, 0, 0.18, 0.05, 'square', 2400);
+          break;
+        case 'cut': // la línea del corte
+          tone(2200, 0, 0.05, 0.05, 'square');
+          tone(3000, 0.06, 0.04, 0.04, 'square');
+          break;
+        case 'sheath': // la espada vuelve a la funda
+          tone(1500, 0, 0.03, 0.06, 'square');
+          tone(1000, 0.05, 0.04, 0.06, 'square');
+          break;
+        case 'motor': // los tanques avanzan
+          for (let i = 0; i < 8; i++) tone(62 + (i % 2) * 8, i * 0.1, 0.09, 0.07, 'square');
+          break;
+        case 'servo': // el cañón sube
+          tone(200, 0, 0.45, 0.04, 'square', 520);
+          break;
+        case 'cannon': // un cañonazo
+          noise({ at: t, dur: 0.4, gain: 0.26, bus: sfxBus, from: 2500, to: 100 });
+          tone(130, 0, 0.3, 0.22, 'sine', 36);
+          break;
+        case 'beam': // los rayos nacen
+          tone(180, 0, 0.7, 0.07, 'pulse', 900);
+          tone(184, 0, 0.7, 0.05, 'square', 905);
+          break;
+        case 'clash': // chispa de choque
+          tone(rand(900, 1500), 0, 0.06, 0.05, 'square');
+          noise({ at: t, dur: 0.08, gain: 0.05, bus: sfxBus, from: 6000, to: 1500 });
+          break;
+        case 'wind': // se toma impulso
+          tone(300, 0, 0.3, 0.03, 'triangle', 520);
+          break;
+        case 'throw': // sale la bola
+          noise({ at: t, dur: 0.14, gain: 0.08, bus: sfxBus, from: 800, to: 3500 });
+          break;
+        case 'splat': // la bola revienta
+          noise({ at: t, dur: 0.18, gain: 0.16, bus: sfxBus, from: 2800, to: 300 });
+          tone(220, 0, 0.1, 0.1, 'sine', 80);
+          break;
+        case 'whiff': // pasa de largo
+          tone(900, 0, 0.35, 0.03, 'pulse', 260);
+          break;
+        case 'push': // forcejeo
+          tone(rand(90, 130), 0, 0.14, 0.12, 'square');
+          break;
+        case 'thud': // cae
+          tone(90, 0, 0.25, 0.22, 'sine', 40);
+          noise({ at: t, dur: 0.12, gain: 0.1, bus: sfxBus, from: 1500, to: 200 });
+          break;
+        case 'win': // gana
+          [72, 76, 79, 84, 79, 84, 88].forEach((m, i) => tone(hz(m), i * 0.1, 0.22, 0.08));
+          tone(hz(48), 0, 0.9, 0.14, 'triangle');
+          break;
+        default:
+      }
     },
     // La mascota entra en pantalla (0) o salta (1).
     mascot(kind = 0) {

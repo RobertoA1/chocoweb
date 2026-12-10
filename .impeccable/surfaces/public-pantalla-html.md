@@ -50,7 +50,15 @@ FINISH: "unreviewed and undocumented is unfinished; this build ends with the fin
 - Mascota: un sprite pixel terracota cruza el pie de vez en cuando (más seguido y más rápido en la cuenta final). `?mascot=now` fuerza un cruce.
 - Movimiento reducido: sin transiciones ni giro de ruletas animado, salvo `?motion=full`.
 
+## Rondas 4 y 5 (pedidas por el usuario)
+
+- Navidad: nieve y guirnalda en el borde de arriba, gorro en la mascota, regalos. Rojo y verde de Navidad (`noel-red`, `noel-green`) son solo decoración y se apagan en `/control > Ambiente`. `?noel=0|1` fuerza.
+- Sorpresas del contador cada 35 a 75 s: `letra`, `explota`, `glitch`, `pelea` (Codex contra Claude), `regalo`, `ventisca`. `?gag=<id>` fuerza una.
+- Desempate: con 10 % de probabilidad un puesto del sorteo de jugadores queda entre dos nombres (ruleta detenida a media fila con un `vs`). Cuando todas las ruletas se detuvieron se juega un duelo pixel a pantalla completa (`vaqueros`, `samurai`, `tanques`, `magos`, `nieve`, `sumo`), con la inicial del nombre sobre la cabeza de cada luchador, bando A blanco y bando B terracota, señal ámbar, cortina de nueve barras, banner `gana <nombre>` y confeti. Luego la ruleta gira hacia abajo y se detiene en el ganador. El servidor decide ganador y tipo de duelo; la pantalla solo anima. Sin duelo con movimiento reducido, en la vista previa de `/control` ni para una pantalla que entra a mitad. `?duel=<tipo>&win=a|b&a=<Nombre>&b=<Nombre>` ensaya uno.
+- Música de fiesta en la escena Sorteo (132 BPM, do mayor, estilo juego de mesa de consola). Prioridad: cuenta final > fiesta > calma. La música baja mientras giran las ruletas y más durante un duelo.
+
 ## Open decisions
 
 - Contenido de "Premios Sistemas": lo define el usuario más adelante. La escena existe con estado vacío honesto.
 - Fecha de inicio, itinerario, juegos y participantes reales: los carga el operador. Los datos de ejemplo se marcan como tales.
+- Referencia «combate de pureya»: no se conoce; se interpretó como un desempate por duelo pixel. Pendiente de confirmar con el usuario.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T06:03:42Z",
+  "generatedAt": "2026-12-10T07:15:09Z",
   "title": "Design System: Chocoweb",
   "extensions": {
     "colorMeta": {
@@ -231,7 +231,7 @@
       },
       "mascot": {
         "role": "tertiary",
-        "displayName": "Terracota de la mascota",
+        "displayName": "Terracota de la mascota y del bando B",
         "canonical": "oklch(70% 0.13 45)",
         "tonalRamp": [
           "oklch(15% 0.065 45)",
@@ -242,6 +242,36 @@
           "oklch(75% 0.13 45)",
           "oklch(87% 0.13 45)",
           "oklch(95% 0.065 45)"
+        ]
+      },
+      "noel-red": {
+        "role": "tertiary",
+        "displayName": "Rojo de Navidad",
+        "canonical": "oklch(62% 0.19 27)",
+        "tonalRamp": [
+          "oklch(15% 0.095 27)",
+          "oklch(27% 0.19 27)",
+          "oklch(39% 0.19 27)",
+          "oklch(51% 0.19 27)",
+          "oklch(63% 0.19 27)",
+          "oklch(75% 0.19 27)",
+          "oklch(87% 0.19 27)",
+          "oklch(95% 0.095 27)"
+        ]
+      },
+      "noel-green": {
+        "role": "tertiary",
+        "displayName": "Verde de Navidad",
+        "canonical": "oklch(68% 0.15 150)",
+        "tonalRamp": [
+          "oklch(15% 0.075 150)",
+          "oklch(27% 0.15 150)",
+          "oklch(39% 0.15 150)",
+          "oklch(51% 0.15 150)",
+          "oklch(63% 0.15 150)",
+          "oklch(75% 0.15 150)",
+          "oklch(87% 0.15 150)",
+          "oklch(95% 0.075 150)"
         ]
       }
     },
@@ -327,6 +357,26 @@
         "name": "final-stretch",
         "value": "5 min o menos",
         "purpose": "Música tensa de 128 a 172 BPM, tic en cada segundo y mascota más seguido."
+      },
+      {
+        "name": "duel",
+        "value": "9500 a 10000ms por duelo; cortina de 9 barras 350ms + 350ms",
+        "purpose": "Desempate a pantalla completa, seis variantes al azar (vaqueros, samurái, tanques, magos, bolas de nieve, sumo). Solo cuenta lo que el servidor ya decidió; se omite con movimiento reducido y en la vista previa."
+      },
+      {
+        "name": "tie-respin",
+        "value": "1800ms, steps de la ruleta",
+        "purpose": "Tras el duelo la ruleta empatada gira otra vez hacia abajo y se detiene en el ganador."
+      },
+      {
+        "name": "party-music",
+        "value": "132 BPM, do mayor, 8 compases",
+        "purpose": "Música de fiesta en la escena Sorteo; baja a 0.8 mientras giran las ruletas y a 0.38 durante un duelo. Prioridad: cuenta final > fiesta > calma."
+      },
+      {
+        "name": "gags",
+        "value": "cada 35 a 75 s en la escena del contador",
+        "purpose": "Letra que se suelta, dígito que explota, glitch, regalo, ventisca o pelea Codex contra Claude."
       }
     ],
     "breakpoints": [
@@ -407,14 +457,16 @@
       "Cero radios, cero sombras. Las superficies se separan con líneas de 1px.",
       "Lo actual se invierte: la fila del cursor es blanca con texto oscuro.",
       "El marco superior es un prompt de git: `main/chocoweb # Chocolatada de Sistemas`.",
-      "Una mascota pixel naranja cruza el pie de vez en cuando. Es el único color y el único adorno que no sale de los datos.",
+      "Dos mascotas pixel (Claude en terracota y Codex, una nube con `>_`) cruzan el pie de vez en cuando y a veces pelean. Son adorno que no sale de los datos.",
       "Los números llevan formato de dirección (`0x0004`, `rev 0x0013`) donde ordenan algo, no como adorno.",
-      "El contador es el protagonista de su escena: cuatro cifras gigantes en una cuadrícula de 2 por 2."
+      "El contador es el protagonista de su escena: cuatro cifras gigantes en una cuadrícula de 2 por 2.",
+      "En Navidad el borde lleva nieve, guirnalda, gorros y regalos con rojo y verde que existen solo para decorar.",
+      "Un empate en el sorteo se resuelve en un duelo pixel a pantalla completa con la inicial de cada nombre sobre la cabeza y un solo ganador."
     ],
     "rules": [
       {
         "name": "The Changed Byte Rule",
-        "body": "El ámbar significa \"esto cambió\". Si un elemento ámbar no cambió, está mal usado.",
+        "body": "El ámbar significa \"esto cambió\". Si un elemento ámbar no cambió, está mal usado. La única extensión es la señal de un duelo (¡FUEGO!, el destello del disparo).",
         "section": "colors"
       },
       {
@@ -429,7 +481,7 @@
       },
       {
         "name": "The Mascot Only Rule",
-        "body": "La terracota existe para el sprite y nada más. Si aparece en un botón, un borde o un texto, está mal usada.",
+        "body": "La terracota existe para sprites: la mascota de Claude y el bando B de un duelo. En un botón, un borde o un texto está mal usada.",
         "section": "colors"
       },
       {
@@ -466,6 +518,21 @@
         "name": "The Final Stretch Rule",
         "body": "Con 5 minutos o menos para empezar, la música pasa a 128 BPM y acelera hasta 172, y cada segundo suena. Al empezar vuelve la calma.",
         "section": "motion"
+      },
+      {
+        "name": "The Decoration Only Rule",
+        "body": "El rojo y el verde de Navidad son decoración dibujada en pixeles y se apagan con Ambiente > Navidad. Si llevan información, están mal usados.",
+        "section": "colors"
+      },
+      {
+        "name": "The Party Rule",
+        "body": "En la escena Sorteo la música es de fiesta: 132 BPM en do mayor, bajo rebotado, melodía de pulso, bombo y caja. Sin campanas ni monedas de casino.",
+        "section": "motion"
+      },
+      {
+        "name": "The Music Priority Rule",
+        "body": "Si coinciden, manda la cuenta final: tensa > fiesta > calma. La música baja mientras giran las ruletas y baja más durante un duelo.",
+        "section": "motion"
       }
     ],
     "dos": [
@@ -476,7 +543,9 @@
       "Do mantener tinta 3 como el gris más claro bajo: `oklch(72% 0.01 70)` sobre `oklch(14.5% 0.012 55)` pasa 7:1.",
       "Do dar una ruta de movimiento reducido a cada animación nueva.",
       "Do probar cualquier escena nueva a 1920×1080 y a 1280×1024 antes de dársela al operador.",
-      "Do mantener la mascota pequeña, en el pie y fuera de las transiciones y de las ruletas."
+      "Do mantener la mascota pequeña, en el pie y fuera de las transiciones y de las ruletas.",
+      "Do que el servidor decida el ganador de un duelo y la animación solo lo cuente.",
+      "Do poner la inicial del nombre sobre la cabeza de cada luchador y mantener cada sprite legible a diez metros (24 píxeles de arte a 1.6u)."
     ],
     "donts": [
       "Don't usar sombras, degradados, texto con degradado, vidrio ni radios mayores que 0.",
@@ -489,7 +558,10 @@
       "Don't repetir un jugador dentro de la misma partida; la regla vive en el servidor y la pantalla solo anima el resultado.",
       "Don't encender sonido sin un gesto del usuario ni repetir la misma transición dos veces seguidas.",
       "Don't hacer que un canal de sonido dependa del otro: el tictac es un efecto y la música es música.",
-      "Don't usar la terracota fuera de la mascota."
+      "Don't usar la terracota fuera de los sprites (mascota y bando B de un duelo).",
+      "Don't usar rojo o verde de Navidad para estado, datos o texto.",
+      "Don't mostrar un duelo con el sorteo en curso, con movimiento reducido ni en la vista previa de /control.",
+      "Don't poner campanas, monedas ni destellos de casino en la música de fiesta."
     ]
   }
 }

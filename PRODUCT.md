@@ -23,7 +23,7 @@ Chocoweb conduce un evento de un solo día: itinerario, desarrollo y cierre. `/c
 
 ## Positioning
 
-Es una herramienta a medida para un evento de Sistemas, hecha en código y con aspecto de código. No es un sistema de eventos genérico. Su mecanismo propio es el sorteo en dos pasos con ruleta tipo tragamonedas: primero sale el juego y después los jugadores, sin repetir jugadores dentro de una misma partida.
+Es una herramienta a medida para un evento de Sistemas, hecha en código y con aspecto de código. No es un sistema de eventos genérico. Su mecanismo propio es el sorteo en dos pasos con ruleta tipo tragamonedas: primero sale el juego y después los jugadores, sin repetir jugadores dentro de una misma partida. A veces, con baja probabilidad, un puesto queda empatado entre dos participantes y lo decide un duelo pixel.
 
 ## Operating Context
 
@@ -37,6 +37,7 @@ Es una herramienta a medida para un evento de Sistemas, hecha en código y con a
 Confirmado:
 - `/control` permite: ver el itinerario, ver el contador hasta el inicio del evento, sortear personas al azar para un juego, ver el leaderboard en vivo y mostrar los "Premios Sistemas".
 - Sorteo: la ruleta del juego sale primero y la de jugadores después. Las ruletas giran solo de arriba hacia abajo, como una tragamonedas. Un jugador no puede repetirse dentro de la misma partida.
+- Desempate: con un 10 % de probabilidad por sorteo de jugadores (y solo si hay más presentes que puestos) un puesto queda entre dos participantes; el servidor elige el ganador y el tipo de duelo. El duelo se muestra a pantalla completa cuando todas las ruletas se han detenido. Quien pierde no entra a la partida. El operador puede apagar los desempates o forzar uno desde `/control`.
 - Leaderboard individual. En un juego por equipos, el operador marca el equipo ganador y cada integrante suma. En todos contra todos suma quien gana.
 - Interfaz en español.
 
@@ -44,10 +45,11 @@ Sin definir (no inventar):
 - Contenido y mecánica de los "Premios Sistemas". Se deja un espacio preparado hasta que el usuario lo defina.
 - Fecha y hora reales del inicio, itinerario real, lista real de participantes y catálogo real de juegos. Hay datos de ejemplo, marcados como de ejemplo, que se reemplazan desde `/control`.
 - Si quien ya jugó puede salir en otros juegos. Por defecto sí puede, con una opción para excluirlo.
+- Qué referencia exacta quiso el usuario con «el combate de pureya entre números cuando quedaban empatados». Se interpretó como un desempate entre dos candidatos resuelto con un duelo corto y animado; si era otra mecánica, se ajusta.
 
 ## Brand Commitments
 
-Nombre: Chocoweb. Estética pedida por el usuario: colores principalmente oscuros, alto contraste, texto preferiblemente blanco, estilo minimalista que se sienta como "programación". En una segunda ronda pidió además tipografía pixel (mezcla de juego retro y consola), transiciones de pixeles o tipo hacker entre escenas, un marco superior tipo git (`main/chocoweb`) y sonido 8-bit tranquilo, apagado por defecto. En una tercera ronda pidió música más rápida y tensa con los segundos sonando cuando faltan 5 minutos o menos, una mascota pixel con la figura de Claude que pase de vez en cuando, y música y efectos como controles separados.
+Nombre: Chocoweb. Estética pedida por el usuario: colores principalmente oscuros, alto contraste, texto preferiblemente blanco, estilo minimalista que se sienta como "programación". En una segunda ronda pidió además tipografía pixel (mezcla de juego retro y consola), transiciones de pixeles o tipo hacker entre escenas, un marco superior tipo git (`main/chocoweb`) y sonido 8-bit tranquilo, apagado por defecto. En una tercera ronda pidió música más rápida y tensa con los segundos sonando cuando faltan 5 minutos o menos, una mascota pixel con la figura de Claude que pase de vez en cuando, y música y efectos como controles separados. En la cuarta pidió un gorro de Navidad para la mascota, formato navideño en pixeles y cosas al azar mientras avanza el contador (una letra que cae, algo que explota, la mascota de Codex pegándole a la de Claude). En la quinta pidió que, con baja probabilidad, un sorteo de jugadores pueda quedar empatado entre dos participantes y se resuelva con un duelo pixel a pantalla completa (vaqueros y otros), con la inicial del nombre sobre la cabeza de cada luchador y un solo ganador, después de que se hayan sorteado todos, y que el sorteo suene con música alegre al estilo Mario Party.
 
 ## Evidence on Hand
 
@@ -63,4 +65,4 @@ No hay logo, marca, fotos ni datos reales del evento. Los nombres, horarios y ju
 
 ## Accessibility & Inclusion
 
-Contraste mínimo 4.5:1 en texto de lectura y 7:1 en lo que se proyecta. Respetar `prefers-reduced-motion` en `/control`. En `/pantalla` el giro de las ruletas es el contenido del evento, y con movimiento reducido pasa a una revelación sin giro; las transiciones entre escenas y los efectos de cambio del contador se reemplazan por un cambio simple. El sonido nunca arranca solo: música y efectos son dos canales y cada pantalla los activa por separado con sus botones (teclas `M` y `E`); `/control` puede silenciar cada uno para toda la sala. La mascota tampoco aparece con movimiento reducido.
+Contraste mínimo 4.5:1 en texto de lectura y 7:1 en lo que se proyecta. Respetar `prefers-reduced-motion` en `/control`. En `/pantalla` el giro de las ruletas es el contenido del evento, y con movimiento reducido pasa a una revelación sin giro; las transiciones entre escenas y los efectos de cambio del contador se reemplazan por un cambio simple. El sonido nunca arranca solo: música y efectos son dos canales y cada pantalla los activa por separado con sus botones (teclas `M` y `E`); `/control` puede silenciar cada uno para toda la sala. La mascota tampoco aparece con movimiento reducido, y con movimiento reducido el desempate no juega el duelo: la ruleta resuelve al ganador sin animación y la etiqueta dice quién venció.

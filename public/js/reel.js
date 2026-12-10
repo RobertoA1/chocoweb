@@ -34,18 +34,23 @@ function sampler(pool) {
   };
 }
 
+const HALF = 'translateY(calc(var(--rh) * -0.5))';
+
 /**
  * kind: 'game' | 'player'
  * target: { text, addr? }  fillers: [{ text, addr? }]
+ * tie: { a, b } (opcional) la ruleta se queda atascada entre dos nombres, a medio camino, hasta que `respin`
+ *      la hace girar de nuevo (siempre hacia abajo) y se queda en el ganador.
  */
-export function createReel({ kind, target, fillers, durationMs, travel = 28, data = {} }) {
+export function createReel({ kind, target, fillers, durationMs, travel = 28, data = {}, tie = null }) {
   const pick = sampler(fillers.length ? fillers : [target]);
-  const items = [pick(), target, pick(), ...Array.from({ length: travel }, pick)];
+  const items = tie ? [pick(), tie.a, tie.b, pick(), ...Array.from({ length: travel }, pick)] : [pick(), target, pick(), ...Array.from({ length: travel }, pick)];
+  let tied = Boolean(tie);
   const el = document.createElement('div');
   el.className = `reel reel--${kind}`;
   el.dataset.state = 'idle';
   for (const [k, v] of Object.entries(data)) el.dataset[k] = v;
-  el.innerHTML = `<div class="win"><div class="strip">${items.map((it, i) => cellHtml(kind, it, i === 1).s).join('')}</div></div>`;
+  el.innerHTML = `<div class="win"><div class="strip">${items.map((it, i) => cellHtml(kind, it, i === 1 || (tie && i === 2)).s).join('')}</div></div>`;
   const strip = el.querySelector('.strip');
   const shift = items.length - ROWS;
   let anim = null;
@@ -53,8 +58,8 @@ export function createReel({ kind, target, fillers, durationMs, travel = 28, dat
   function land() {
     anim?.cancel();
     anim = null;
-    strip.style.transform = '';
-    el.dataset.state = 'landed';
+    strip.style.transform = tied ? HALF : '';
+    el.dataset.state = tied ? 'tied' : 'landed';
   }
 
   return {
@@ -69,7 +74,7 @@ export function createReel({ kind, target, fillers, durationMs, travel = 28, dat
       el.dataset.state = 'spinning';
       const from = `translateY(calc(var(--rh) * ${-shift}))`;
       strip.style.transform = from;
-      anim = strip.animate([{ transform: from }, { transform: 'translateY(0)' }], {
+      anim = strip.animate([{ transform: from }, { transform: tied ? HALF : 'translateY(0)' }], {
         duration: durationMs,
         easing: EASE,
         fill: 'forwards',
@@ -78,6 +83,23 @@ export function createReel({ kind, target, fillers, durationMs, travel = 28, dat
       return anim.finished.then(land, () => {});
     },
     land,
+    // Después del duelo: gira otra vez, de arriba hacia abajo, y se queda en el ganador.
+    respin(winner, ms = 1800) {
+      anim?.cancel();
+      anim = null;
+      tied = false;
+      const next = [pick(), winner, pick(), ...Array.from({ length: 10 }, pick)];
+      strip.innerHTML = next.map((it, i) => cellHtml(kind, it, i === 1).s).join('');
+      if (motionReduced() || ms <= 0) {
+        land();
+        return Promise.resolve();
+      }
+      el.dataset.state = 'spinning';
+      const from = `translateY(calc(var(--rh) * ${-(next.length - ROWS)}))`;
+      strip.style.transform = from;
+      anim = strip.animate([{ transform: from }, { transform: 'translateY(0)' }], { duration: ms, easing: EASE, fill: 'forwards' });
+      return anim.finished.then(land, () => {});
+    },
     destroy() {
       anim?.cancel();
       el.remove();

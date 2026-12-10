@@ -1,13 +1,17 @@
 // Partitura de /pantalla: qué notas suenan en cada paso. Son datos puros, sin WebAudio, para que se puedan
 // probar con node (test/score.test.js). sound.js los convierte en osciladores.
 //
-// Dos músicas:
+// Tres músicas, de menos a más urgente:
 //   calma  — la de espera: 76 BPM, Am F C G, bajo triangular, arpegio suave y una melodía suelta con eco.
 //   tensa  — los últimos 5 minutos antes de empezar: arranca en 128 BPM y acelera hasta 172, bombo en cada
 //            pulso, bajo de pulso entrecortado, arpegio en semicorcheas, alarma de segunda menor y, en los
 //            últimos 15 segundos, un riser que sube. Am F G E (el mi mayor es la dominante: pide resolver).
+//   fiesta — la del sorteo: do mayor, 132 BPM, saltarina como la de un juego de mesa con minijuegos.
+//            Ocho compases (C Am F G | C Em F G), bajo que rebota, acordes a contratiempo, melodía de
+//            pulso brillante y batería de ruido (bombo, caja y platillo). Gana la tensa si faltan 5 minutos.
 //
 // Un evento es { at, freq, to?, dur, gain, wave, width?, attack?, bus } con at y dur en segundos.
+// La batería es { noise: true, hp?, from, to, at, dur, gain, bus }: ruido filtrado en vez de un tono.
 
 export const TENSE_FROM = 300; // segundos: desde aquí la música se pone tensa y los segundos suenan
 export const CALM_BPM = 76;
@@ -107,6 +111,68 @@ export function tenseEvents(i, remaining, step) {
     out.push({ at: 0, freq: hz(base), to: hz(base + 5), dur: step, gain: 0.04 + 0.03 * (1 - remaining / 15), wave: 'pulse', width: 0.25, bus: 'music' });
   }
   return out;
+}
+
+// ---------- música de fiesta (el sorteo) ----------
+
+export const PARTY_BPM = 132;
+export const PARTY_STEP = 60 / PARTY_BPM / 2; // una corchea
+export const PARTY_BARS = 8;
+
+// Cada compás: raíz del bajo (MIDI), las tres notas del acorde y la melodía en ocho corcheas (null = silencio).
+const PARTY = [
+  { root: 48, chord: [60, 64, 67], tune: [79, null, 76, 79, 84, null, 79, 76] }, // C
+  { root: 45, chord: [57, 60, 64], tune: [76, null, 81, 84, 81, null, 76, 72] }, // Am
+  { root: 41, chord: [57, 60, 65], tune: [77, null, 81, 84, 89, null, 84, 81] }, // F
+  { root: 43, chord: [59, 62, 67], tune: [79, 81, 83, 86, 83, null, 79, null] }, // G
+  { root: 48, chord: [60, 64, 67], tune: [84, null, 84, 86, 88, null, 84, 79] }, // C
+  { root: 40, chord: [59, 64, 67], tune: [83, null, 79, 83, 88, null, 83, 79] }, // Em
+  { root: 41, chord: [57, 60, 65], tune: [81, 84, 89, 84, 81, null, 77, null] }, // F
+  { root: 43, chord: [59, 62, 67], tune: [79, 83, 86, 83, 91, 91, null, null] }, // G, remata hacia el do
+];
+
+// i: número de paso (8 por compás, 64 en la vuelta completa). step: duración de una corchea en segundos.
+export function partyEvents(i, step = PARTY_STEP) {
+  const n = i % (PARTY_BARS * 8);
+  const bar = PARTY[Math.floor(n / 8)];
+  const s = n % 8;
+  const out = [];
+
+  // Bajo que rebota: raíz, octava corta, quinta, octava corta.
+  const bass = { 0: 0, 2: 12, 4: 7, 6: 12 }[s];
+  if (bass !== undefined) out.push({ at: 0, freq: hz(bar.root + bass), dur: step * (s % 4 === 0 ? 1.7 : 0.8), gain: s % 4 === 0 ? 0.2 : 0.14, wave: 'triangle', bus: 'music' });
+
+  // Acordes cortos a contratiempo.
+  if (s % 2 === 1) for (const m of bar.chord) out.push({ at: 0, freq: hz(m), dur: step * 0.6, gain: 0.022, wave: 'pulse', width: 0.5, bus: 'music' });
+
+  // Melodía.
+  const m = bar.tune[s];
+  if (m !== null) {
+    const hold = bar.tune[(s + 1) % 8] === null ? 1.7 : 0.9;
+    out.push({ at: 0, freq: hz(m), dur: step * hold, gain: 0.055, wave: 'pulse', width: 0.25, attack: 0.004, bus: 'music' });
+    out.push({ at: 0.012, freq: hz(m) * 1.004, dur: step * hold, gain: 0.025, wave: 'pulse', width: 0.125, attack: 0.004, bus: 'music' });
+  }
+
+  // Arpegio chispeante en semicorcheas, una octava abajo de la melodía, solo en la segunda mitad de cada compás.
+  if (s >= 4) {
+    const a = bar.chord[(s - 4) % 3] + 12;
+    out.push({ at: step / 2, freq: hz(a), dur: step * 0.4, gain: 0.018, wave: 'pulse', width: 0.125, bus: 'music' });
+  }
+
+  // Batería: bombo en 1 y 3 (y un contratiempo antes del compás siguiente), caja en 2 y 4, platillo en cada corchea.
+  if (s === 0 || s === 4 || (s === 7 && n % 16 === 15)) out.push({ at: 0, freq: 150, to: 42, dur: 0.14, gain: 0.2, wave: 'sine', attack: 0.002, bus: 'music' });
+  if (s === 2 || s === 6) out.push({ noise: true, at: 0, from: 5200, to: 900, dur: 0.12, gain: 0.07, bus: 'music' });
+  out.push({ noise: true, hp: true, at: 0, from: 7000, to: 7000, dur: 0.03, gain: s % 2 ? 0.026 : 0.04, bus: 'music' });
+  out.push({ noise: true, hp: true, at: step / 2, from: 7000, to: 7000, dur: 0.02, gain: 0.014, bus: 'music' });
+
+  // Cada cuatro compases, un redoble de caja antes de volver a empezar.
+  if (n >= 56 && s >= 4) out.push({ noise: true, at: step / 2, from: 5200, to: 1200, dur: 0.08, gain: 0.05, bus: 'music' });
+  return out;
+}
+
+// Un arpegio que sube al entrar al sorteo.
+export function partyIntro() {
+  return [72, 76, 79, 84, 88].map((m, i) => ({ at: i * 0.07, freq: hz(m), dur: 0.16, gain: 0.05, wave: 'pulse', width: 0.25, bus: 'music' }));
 }
 
 // Barrido que marca el paso de la calma a la tensión.

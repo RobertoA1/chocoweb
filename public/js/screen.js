@@ -1,11 +1,12 @@
 import { connect } from './socket.js';
 import { $, html, mount, clockText, startText, split, pad2, hex8 } from './dom.js';
-import { SPIN, SCENE_LABEL, hex, modeText, teamLetter, slotsOf, playersSpinMs } from './shared.js';
+import { SPIN, DUEL, DUELS, SCENE_LABEL, hex, modeText, teamLetter, slotsOf, playersSpinMs, playersSettleMs } from './shared.js';
 import { createReel, motionReduced } from './reel.js';
 import { createTransitions } from './fx.js';
 import { createMascots } from './mascot.js';
 import { createNoel } from './noel.js';
 import { createDirector } from './events.js';
+import { createDuels } from './duels.js';
 import { TENSE_FROM } from './score.js';
 import sound from './sound.js';
 
@@ -21,6 +22,7 @@ let transitioning = false;
 let mascots = null;
 let noel = null;
 let director = null;
+const duels = createDuels({ root: $('#duel'), sound: preview ? null : sound });
 
 if (motionReduced()) document.documentElement.classList.add('is-reduced');
 document.fonts?.load('8px "Press Start 2P"');
@@ -54,12 +56,22 @@ function drawFrame() {
   $('#sample').hidden = !state.meta.sample;
 }
 
-// ¿Siguen girando las ruletas? Mientras giran, la música baja.
+// ¿Siguen girando las ruletas, o hay un duelo? Mientras tanto, la música baja.
 function spinning(now) {
   const d = state?.draw;
   if (!d || state.scene !== 'sorteo') return false;
   if (d.phase === 'game') return now - d.gameStartedAt < SPIN.game + 300;
-  return now - d.playersStartedAt < playersSpinMs(d.players.length) + 300;
+  return now - d.playersStartedAt < playersSettleMs(d) + 300;
+}
+
+// Cuánto baja la música: durante un duelo, mucho (se oyen los golpes); mientras giran las ruletas, un poco.
+function duckLevel(now) {
+  const d = state?.draw;
+  if (d?.tie && d.phase !== 'game' && state.scene === 'sorteo') {
+    const t = now - d.playersStartedAt - playersSpinMs(d.players.length) - DUEL.beat;
+    if (t >= 0 && t < DUELS[d.tie.duel].ms) return 'duel';
+  }
+  return spinning(now) ? 'spin' : 'none';
 }
 
 // Segundos que faltan para empezar (negativo si ya empezó), o null si no hay hora de inicio.
@@ -76,7 +88,8 @@ function tickClock() {
   $('#clock').textContent = clockText(now, state?.event.tz);
   current.api?.tick?.(now);
   if (preview) return;
-  sound.duck(spinning(now));
+  sound.setScene(current.name);
+  sound.duck(duckLevel(now));
   // Faltan 5 minutos o menos: la música se pone tensa, los segundos suenan y la mascota corre.
   const left = secondsToStart(now);
   sound.setCountdown(left);
@@ -477,11 +490,50 @@ function sorteo(root) {
   let reels = [];
   let cancelled = false;
   let resultSeq; // undefined hasta la primera actualización: no suena nada al entrar tarde
+  let timers = [];
+  // Para lectores de pantalla: lo que pasa en el duelo, dicho en palabras.
+  const live = document.createElement('p');
+  live.className = 'sr-only';
+  live.setAttribute('role', 'status');
+  sc.append(live);
 
   const clear = () => {
     reels.forEach((r) => r.destroy());
     reels = [];
+    timers.forEach(clearTimeout);
+    timers = [];
+    duels.abort();
   };
+
+  // Desempate: la ruleta del cupo queda entre dos nombres, y cuando todas pararon sale el duelo a pantalla completa.
+  // Todo sale del reloj del servidor (base = cuánto lleva el sorteo), así que todas las pantallas coinciden.
+  function scheduleTie(d, tie, reel, label, flagHost, base) {
+    const beginAt = playersSpinMs(d.players.length) + DUEL.beat;
+    const endAt = beginAt + DUELS[tie.duel].ms;
+    const winner = tie[tie.winner];
+    const loser = tie[tie.winner === 'a' ? 'b' : 'a'];
+    const target = { text: winner.name, addr: hex(winner.participantId) };
+    const later = (ms, fn) => timers.push(setTimeout(() => !cancelled && fn(), Math.max(0, ms)));
+    const flag = flagHost.querySelector('.tie-flag');
+    const resolve = (ms) => {
+      flag.textContent = `venció a ${loser.name.split(/\s+/)[0]}`;
+      flag.classList.add('is-done');
+      live.textContent = `Ganó ${winner.name}.`;
+      return reel.respin(target, ms);
+    };
+    live.textContent = `Desempate por el cupo ${label}: ${tie.a.name} contra ${tie.b.name}.`;
+    if (base >= endAt + DUEL.respin) {
+      resolve(0);
+      return;
+    }
+    if (base >= endAt) {
+      resolve(Math.max(300, endAt + DUEL.respin - base));
+      return;
+    }
+    const canPlay = !preview && !motionReduced() && base < beginAt + 600;
+    if (canPlay) later(beginAt - base, () => duels.play(tie, label));
+    later(endAt - base, () => resolve(DUEL.respin));
+  }
 
   function renderIdle(st) {
     clear();
@@ -519,6 +571,10 @@ function sorteo(root) {
     const lay = layoutFor(g);
     const chosen = new Set(d.players.map((p) => p.participantId));
     const asItem = (p) => ({ text: p.name, addr: hex(p.id) });
+    if (d.tie) {
+      chosen.add(d.tie.a.participantId);
+      chosen.add(d.tie.b.participantId);
+    }
     let fillers = st.participants.filter((p) => p.present && !chosen.has(p.id)).map(asItem);
     if (fillers.length < 4) fillers = st.participants.filter((p) => p.present).map(asItem);
 
@@ -545,18 +601,21 @@ function sorteo(root) {
       groups.append(grp);
       const members = d.players.filter((p) => (g.mode === 'teams' ? p.team === gi : true));
       for (const p of members) {
+        const isTie = d.tie && d.tie.slot === p.slot;
         const reel = createReel({
           kind: 'player',
           target: { text: p.name, addr: hex(p.participantId) },
           fillers,
           durationMs: SPIN.player + SPIN.stagger * p.slot,
           data: { pid: p.participantId, team: p.team ?? '' },
+          tie: isTie ? { a: asItem({ id: d.tie.a.participantId, name: d.tie.a.name }), b: asItem({ id: d.tie.b.participantId, name: d.tie.b.name }) } : null,
         });
         reels.push(reel);
         const wrap = document.createElement('div');
         wrap.className = 'reel-col';
-        if (g.mode !== 'teams') wrap.insertAdjacentHTML('afterbegin', `<span class="slot-label">J${p.slot + 1}</span>`);
-        else wrap.insertAdjacentHTML('afterbegin', `<span class="slot-label">${teamLetter(gi)}${(p.slot % g.perTeam) + 1}</span>`);
+        const label = g.mode !== 'teams' ? `J${p.slot + 1}` : `${teamLetter(gi)}${(p.slot % g.perTeam) + 1}`;
+        wrap.insertAdjacentHTML('afterbegin', `<span class="slot-label">${label}${isTie ? '<em class="tie-flag">empate</em>' : ''}</span>`);
+        if (isTie) scheduleTie(d, d.tie, reel, label, wrap, base);
         wrap.append(reel.el);
         wrap.insertAdjacentHTML('beforeend', '<span class="award" hidden></span>');
         row.append(wrap);
@@ -719,6 +778,13 @@ if (!preview) {
       remaining: () => secondsToStart(sock?.now() ?? Date.now()),
       force: params.get('gag'),
     });
+  }
+
+  // Ensayo de un duelo sin sortear nada: /pantalla?duel=vaqueros&win=b&a=Ana&b=Beto
+  const rehearse = params.get('duel');
+  if (rehearse && duels.kinds.includes(rehearse)) {
+    const who = (key, fallback) => ({ name: params.get(key) || fallback });
+    setTimeout(() => duels.play({ duel: rehearse, a: who('a', 'Ana Pérez'), b: who('b', 'Beto Ruiz'), winner: params.get('win') === 'b' ? 'b' : 'a' }, 'J1'), 1500);
   }
 }
 

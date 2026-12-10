@@ -9,6 +9,7 @@
   <link rel="preload" href="/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/screen.css">
+  <link rel="stylesheet" href="/css/duel.css">
 </head>
 <body>
   <div class="stage" id="stage">
@@ -24,6 +25,7 @@
       <p class="tail"><button id="music" class="snd" type="button" data-state="off" aria-pressed="false" title="Música de esta pantalla (tecla M)">música: off</button><button id="sfx" class="snd" type="button" data-state="off" aria-pressed="false" title="Efectos de esta pantalla (tecla E)">efectos: off</button><span id="rev" class="rev"></span></p>
     </footer>
     <div id="props" class="props" aria-hidden="true"></div>
+    <div id="duel" class="duel" aria-hidden="true" hidden></div>
     <canvas id="fx" class="fx" width="128" height="72" aria-hidden="true"></canvas>
     <pre id="boot" class="boot" aria-hidden="true"></pre>
   </div>

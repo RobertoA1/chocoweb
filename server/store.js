@@ -1,8 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { SCENES, MAX_SLOTS, slotsOf } from '../public/js/shared.js';
-import { DrawError, pickGame, pickPlayers, secureRng } from './draw.js';
+import { SCENES, MAX_SLOTS, DUEL_KINDS, slotsOf } from '../public/js/shared.js';
+import { DrawError, pickGame, pickDraw, DUEL_CHANCE, secureRng } from './draw.js';
 
 export class CmdError extends Error {}
 
@@ -57,7 +57,7 @@ function seedState(now = Date.now()) {
       { id: 4, name: 'Pictionary de tecnología', mode: 'teams', players: 6, teams: 3, perTeam: 2, points: 2, played: false },
       { id: 5, name: 'Preguntas de redes', mode: 'ffa', players: 3, teams: 2, perTeam: 2, points: 3, played: false },
     ],
-    settings: { avoidRepeatGames: true, avoidRepeatPlayers: false, music: true, sfx: true, noel: true, surprises: true },
+    settings: { avoidRepeatGames: true, avoidRepeatPlayers: false, music: true, sfx: true, noel: true, surprises: true, duels: true },
     draw: null,
     leaderboard: { top: 10 },
     prizes: [],
@@ -323,6 +323,7 @@ const COMMANDS = {
     if (p.sfx !== undefined) s.sfx = bool(p.sfx);
     if (p.noel !== undefined) s.noel = bool(p.noel);
     if (p.surprises !== undefined) s.surprises = bool(p.surprises);
+    if (p.duels !== undefined) s.duels = bool(p.duels);
   },
 
   // Paso 1: sale la ruleta del juego.
@@ -347,19 +348,26 @@ const COMMANDS = {
       playersStartedAt: null,
       game: { ...game },
       players: null,
+      tie: null,
       winner: null,
     };
     this.state.scene = 'sorteo';
   },
 
   // Paso 2: salen las ruletas de jugadores. Se puede repetir mientras no haya ganador.
-  'draw.players'() {
+  // Con `tie: true` (o un `duel` con nombre) el operador pide un desempate; si no, sale solo con baja probabilidad.
+  'draw.players'({ tie, duel } = {}) {
     const d = this.state.draw;
     if (!d || d.phase === 'result') throw new CmdError('Primero sortea un juego.');
-    d.players = pickPlayers(this.state.participants, d.game, {
+    const asked = tie === true || DUEL_KINDS.includes(duel);
+    const { players, tie: found } = pickDraw(this.state.participants, d.game, {
       avoidPlayed: this.state.settings.avoidRepeatPlayers,
       rng: this.rng,
+      tie: asked ? true : this.state.settings.duels ? DUEL_CHANCE : false,
+      duel,
     });
+    d.players = players;
+    d.tie = found;
     d.phase = 'players';
     d.seq += 1;
     d.playersStartedAt = this.now();

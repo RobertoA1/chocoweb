@@ -1,0 +1,330 @@
+/* Duelos de desempate de /pantalla: pantalla completa, en pixeles. Ver duels.js y duel-art.js.
+   Los dos bandos se distinguen por el color de siempre: el A es blanco y el B terracota (el color de la
+   mascota, que ya se usa solo para sprites). El ámbar sale una sola vez por duelo: la señal "¡FUEGO!". */
+
+.duel {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+  font-family: var(--font);
+}
+.duel[hidden] {
+  display: none;
+}
+.duel.is-on {
+  background: var(--ground);
+}
+.duel:not(.is-on) .duel-body {
+  visibility: hidden;
+}
+html.is-preview .duel {
+  display: none;
+}
+.duel-body,
+.duel-arena {
+  position: absolute;
+  inset: 0;
+}
+
+.side-a { --side: var(--ink); }
+.side-b { --side: var(--mascot); }
+.px-S { fill: var(--side, var(--ink)); }
+.px-N { fill: var(--ground); }
+.px-L { fill: var(--ink-3); }
+.px-D { fill: var(--line-strong); }
+.px-Y { fill: var(--changed); }
+
+/* ---- cortina ---- */
+.duel-curtain {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: repeat(9, 1fr);
+  z-index: 9;
+}
+.duel-curtain i {
+  display: block;
+  background: var(--ink-3);
+  transform: scaleY(0);
+}
+
+/* ---- marco del duelo ---- */
+.duel-hud {
+  position: absolute;
+  top: calc(var(--u) * 3);
+  left: calc(var(--u) * 7);
+  right: calc(var(--u) * 7);
+  display: flex;
+  gap: calc(var(--u) * 3);
+  padding-bottom: calc(var(--u) * 1.4);
+  border-bottom: 1px solid var(--line);
+  font-size: calc(var(--u) * 4.4);
+  color: var(--ink-2);
+}
+.duel-hud .hud-slot { color: var(--ink); }
+.duel-hud .hud-kind { margin-left: auto; color: var(--ink-3); }
+
+.duel-ground {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: calc(var(--u) * 0.5);
+  background: var(--line-strong);
+}
+.duel-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 0.8);
+  height: calc(var(--u) * 0.8);
+  background: var(--line);
+}
+
+/* piezas sueltas y personajes */
+.dp,
+.df {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.dp svg,
+.df svg.df-body,
+.df svg.df-hat {
+  display: block;
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+  overflow: visible;
+}
+.dp.dim { opacity: 0.55; }
+.dp.moon { opacity: 1; }
+.dp.moon .px-W { fill: var(--line); }
+.petal .px-W { fill: var(--ink-3); }
+.is-nieve .petal .px-W { fill: var(--ink); }
+.is-nieve .petal { opacity: 0.7; }
+.dp.orb svg { transform: scale(0.8); }
+.dp.orb.is-big svg { transform: scale(1.3); }
+
+.df-flip,
+.df-fall,
+.df-half {
+  position: absolute;
+  inset: 0;
+}
+.df.side-b .df-flip { transform: scaleX(-1); }
+.df-fall { transform-origin: 18% 100%; }
+.df-hat { position: absolute; inset: 0; }
+.df-half.h1 { clip-path: polygon(0 0, 100% 0, 0 100%); }
+.df-half.h2 { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.df.is-in { animation: duel-in 420ms steps(4, end) both; }
+@keyframes duel-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* La inicial sobre la cabeza. */
+.df-tag {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: calc(var(--u) * 1.2);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.df-tag b {
+  display: grid;
+  place-items: center;
+  min-width: calc(var(--u) * 7.2);
+  height: calc(var(--u) * 7.2);
+  box-sizing: border-box;
+  border: calc(var(--u) * 0.5) solid var(--side);
+  background: var(--ground);
+  color: var(--side);
+  font-family: var(--font-game);
+  font-weight: 400;
+  font-size: calc(var(--u) * 4);
+  line-height: 1;
+}
+.df-tag.is-two b {
+  font-size: calc(var(--u) * 3.2);
+  padding-inline: calc(var(--u) * 0.8);
+}
+.df-tag svg {
+  display: block;
+  width: calc(var(--u) * 2.5);
+  height: calc(var(--u) * 1.5);
+  fill: var(--side);
+  shape-rendering: crispEdges;
+}
+.df-tag.is-win b {
+  background: var(--side);
+  color: var(--ground);
+}
+.df-tag.is-off { animation: tag-off 640ms steps(1, end) forwards; }
+@keyframes tag-off {
+  0% { opacity: 1; }
+  20% { opacity: 0; }
+  40% { opacity: 1; }
+  60% { opacity: 0; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Nombres abajo, como en un juego de peleas. */
+.duel-plates {
+  position: absolute;
+  left: calc(var(--u) * 7);
+  right: calc(var(--u) * 7);
+  bottom: calc(var(--u) * 5);
+  display: flex;
+  justify-content: space-between;
+}
+.duel-plates[hidden] { display: none; }
+.plate {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  font-size: calc(var(--u) * 5.6);
+  color: var(--ink);
+  animation: duel-in 420ms steps(4, end) both;
+}
+.plate.side-b { flex-direction: row-reverse; }
+.plate b {
+  display: grid;
+  place-items: center;
+  min-width: calc(var(--u) * 7.2);
+  height: calc(var(--u) * 7.2);
+  background: var(--side);
+  color: var(--ground);
+  font-family: var(--font-game);
+  font-weight: 400;
+  font-size: calc(var(--u) * 3.6);
+  padding-inline: calc(var(--u) * 0.6);
+  box-sizing: border-box;
+}
+
+/* Letreros */
+.duel-call {
+  position: absolute;
+  top: calc(var(--u) * 22);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 7.2);
+  color: var(--ink);
+}
+.duel-call[hidden] { display: none; }
+.duel-call.is-amber { color: var(--changed); }
+.duel-vs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 26);
+  text-align: center;
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 12.8);
+  color: var(--ink);
+  animation: vs-slam 380ms steps(4, end) both;
+}
+.duel-vs[hidden] { display: none; }
+@keyframes vs-slam {
+  from { transform: scale(3); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.duel-win {
+  position: absolute;
+  top: calc(var(--u) * 14);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 1.6);
+  animation: vs-slam 420ms steps(4, end) both;
+}
+.duel-win[hidden] { display: none; }
+.duel-win small {
+  font-size: calc(var(--u) * 5.6);
+  color: var(--ink-2);
+}
+.duel-win b {
+  font-family: var(--font-game);
+  font-weight: 400;
+  font-size: calc(var(--u) * 9.6);
+  color: var(--ink);
+}
+.duel-win b.is-long { font-size: calc(var(--u) * 6.4); }
+.duel-win span {
+  font-size: calc(var(--u) * 5.6);
+  color: var(--ink-2);
+}
+.duel-flash {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  z-index: 7;
+}
+
+/* Escenografía y efectos */
+.duel-slash {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: calc(var(--u) * 1.4);
+  background: var(--ink);
+}
+.duel-cut {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 34);
+  height: calc(var(--u) * 1.2);
+  background: var(--ink);
+  transform-origin: 0 0;
+}
+.duel-brick {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 7.5);
+  box-sizing: border-box;
+  background: var(--line-strong);
+  border-top: calc(var(--u) * 0.4) solid var(--ink-3);
+  border-right: calc(var(--u) * 0.4) solid var(--ground);
+}
+.duel-beam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: calc(var(--u) * 4.5);
+  background: var(--side);
+}
+.duel-beam .core {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 1.5);
+  height: calc(var(--u) * 1.5);
+  background: var(--ink);
+}
+.duel-ring {
+  position: absolute;
+  height: calc(var(--u) * 1);
+  background: var(--ink);
+}
+.duel-bale {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 4.8);
+  height: calc(var(--u) * 3.2);
+  background: var(--ink-3);
+}

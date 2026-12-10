@@ -528,6 +528,37 @@ html.is-reduced .dg.is-drop {
 .reel[data-state="landed"] .win::after {
   display: none;
 }
+/* Atascada entre dos nombres: el tramo de enmedio se vuelve una etiqueta "vs" y los dos quedan a la vista. */
+.reel[data-state="tied"] .win::after {
+  content: "vs";
+  inset-inline: 38%;
+  top: calc(var(--rh) * 1.5 - var(--u) * 1.5);
+  height: calc(var(--u) * 3);
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: var(--ink);
+  color: var(--ground);
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 1.6);
+  line-height: 1;
+}
+.reel[data-state="tied"] .cell.is-target {
+  outline: 1px solid var(--line-strong);
+  outline-offset: -1px;
+}
+.tie-flag {
+  margin-left: 0.6em;
+  padding: 0 0.4em;
+  background: var(--ink);
+  color: var(--ground);
+  font-style: normal;
+}
+.tie-flag.is-done {
+  background: transparent;
+  color: var(--ink-2);
+  outline: 1px solid var(--line-strong);
+}
 .reel .strip {
   display: flex;
   flex-direction: column;

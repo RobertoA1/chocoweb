@@ -16,6 +16,8 @@ colors:
   changed: "oklch(84% 0.15 78)"
   on-changed: "oklch(18% 0.03 60)"
   mascot: "oklch(70% 0.13 45)"
+  noel-red: "oklch(62% 0.19 27)"
+  noel-green: "oklch(68% 0.15 150)"
   ok: "oklch(82% 0.16 155)"
   bad: "oklch(76% 0.16 25)"
 typography:
@@ -121,7 +123,9 @@ El sistema sale del direction contract de la superficie `/pantalla` (semilla `se
 - Lo actual se invierte: la fila del cursor es blanca con texto oscuro.
 - El marco superior es un prompt de git: `main/chocoweb # Chocolatada de Sistemas`. El evento es una rama.
 - Los números llevan formato de dirección (`0x0004`, `rev 0x0013`) donde ordenan algo, no como adorno.
-- Una mascota pixel naranja cruza el pie de vez en cuando. Es el único color y el único adorno que no sale de los datos.
+- Dos mascotas pixel cruzan el pie de vez en cuando: Claude (terracota) y Codex (una nube blanca con `>_`). A veces pelean. Son adorno que no sale de los datos.
+- En diciembre el borde se viste de Navidad (nieve, una guirnalda, gorros, regalos) con dos colores que solo existen para eso.
+- Un empate en el sorteo se resuelve en un duelo pixel a pantalla completa: dos luchadores con la inicial del nombre sobre la cabeza y un solo ganador.
 - El contador es el protagonista de su escena: cuatro cifras gigantes en una cuadrícula de 2 por 2 y nada más.
 
 ## Colors
@@ -135,7 +139,8 @@ Un negro con un grado de calor, blanco para casi todo y un solo ámbar con traba
 - **Ámbar del byte cambiado** (`oklch(84% 0.15 78)`): solo el valor que acaba de cambiar (puntaje que se movió, premio recién revelado, dígito del contador que acaba de caer) y el aviso de datos de ejemplo. Nunca decora.
 
 ### Tertiary
-- **Terracota de la mascota** (`oklch(70% 0.13 45)`): solo el sprite de la mascota. No se usa en texto, bordes, filas ni estados.
+- **Terracota de la mascota** (`oklch(70% 0.13 45)`): el sprite de la mascota de Claude y el bando B de los duelos de desempate. No se usa en texto, bordes, filas ni estados.
+- **Rojo y verde de Navidad** (`oklch(62% 0.19 27)` y `oklch(68% 0.15 150)`): solo decoración navideña dibujada en pixeles (luces de la guirnalda, regalos, confeti, gorro, abetos y bufandas de los duelos). Nunca en texto, filas, bordes ni estados, y nunca para decir "ok" o "error".
 
 ### Neutral
 - **Negro cacao** (`oklch(14.5% 0.012 55)`): el fondo de todas las superficies.
@@ -145,13 +150,15 @@ Un negro con un grado de calor, blanco para casi todo y un solo ámbar con traba
 - **Verde de estado** (`oklch(82% 0.16 155)`) y **rojo de error** (`oklch(76% 0.16 25)`): solo conexión, errores y el `[ ok ]` de la consola de transición.
 
 ### Named Rules
-**The Changed Byte Rule.** El ámbar significa "esto cambió". Si un elemento ámbar no cambió, está mal usado.
+**The Changed Byte Rule.** El ámbar significa "esto cambió". Si un elemento ámbar no cambió, está mal usado. La única extensión es la señal de un duelo (`¡FUEGO!`, el destello del disparo): es el instante en que el estado cambia.
 
 **The Inverted Cursor Rule.** Una sola cosa por lista está invertida: la fila actual. Si hay dos filas blancas, ninguna indica nada.
 
 **The Status Only Rule.** Verde y rojo no aparecen fuera de estado de conexión, errores y el `[ ok ]` de la consola de transición.
 
-**The Mascot Only Rule.** La terracota existe para el sprite y nada más. Si aparece en un botón, un borde o un texto, está mal usada.
+**The Mascot Only Rule.** La terracota existe para sprites: la mascota de Claude y el bando B de un duelo. Si aparece en un botón, un borde o un texto, está mal usada.
+
+**The Decoration Only Rule.** El rojo y el verde de Navidad son decoración y se apagan con un interruptor (`Ambiente > Navidad`). Si llevan información, están mal usados.
 
 ## Typography
 
@@ -225,7 +232,27 @@ Pestañas de texto en `/control`, la activa subrayada con una línea blanca de 2
 Dos textos subrayados en el marco inferior de `/pantalla`, uno para la música y otro para los efectos: `música: off` y `efectos: off` por defecto, `on` en blanco, `toca aquí` en ámbar cuando la preferencia está guardada pero el navegador aún pide un gesto, y `en silencio` cuando `/control` silenció ese canal. Responden a las teclas `M` y `E`. Ocultos en la vista previa de `/control`.
 
 ### Mascota
-Un sprite de 16×8 píxeles (cuerpo rectangular, brazos cortos, ojos de ranura, cuatro patas) en terracota, de 11.2u de ancho. Camina de un lado al otro del pie de `/pantalla`, con un salto o un parpadeo al azar, cada 70 a 150 segundos (22 a 45 en la cuenta final, donde además corre casi al doble de velocidad). Vive en un carril transparente sobre el pie que recorta lo que se sale, no recibe clics y está oculta a los lectores de pantalla (`aria-hidden`). No cruza durante una transición ni mientras giran las ruletas. No aparece con movimiento reducido ni en la vista previa de `/control`. Con `?mascot=now` cruza a los 1 o 2 segundos, para ensayar.
+Un sprite de 16×8 píxeles (cuerpo rectangular, brazos cortos, ojos de ranura, cuatro patas) en terracota, de 11.2u de ancho. Camina de un lado al otro del pie de `/pantalla`, con un salto o un parpadeo al azar, cada 70 a 150 segundos (22 a 45 en la cuenta final, donde además corre casi al doble de velocidad). A veces lleva un gorro de Navidad. Vive en un carril transparente sobre el pie que recorta lo que se sale, no recibe clics y está oculta a los lectores de pantalla (`aria-hidden`). No cruza durante una transición ni mientras giran las ruletas. No aparece con movimiento reducido ni en la vista previa de `/control`. Con `?mascot=now` cruza a los 1 o 2 segundos, para ensayar.
+
+La segunda mascota es Codex: una nube pixel blanca con `>_` en la cara, dibujada en el mismo estilo y del mismo tamaño. Aparece solo en la pelea.
+
+### Navidad
+Nieve en un lienzo de 384×216 píxeles ampliado sin suavizar, detrás del contenido para que nunca tape un texto, una guirnalda de cuatro arcos con luces cuadradas rojas, verdes y blancas que se prenden por turnos en los 3u de arriba, un gorro en la mascota y regalos pixel que caen al pie. Todo con `aria-hidden` y sin recibir clics. Se apaga con `Ambiente > Navidad` en `/control` (o `?noel=0`; `?noel=1` la fuerza).
+
+### Sorpresas del contador
+Mientras la escena del contador está en pantalla pasa algo al azar cada 35 a 75 segundos, y nunca mientras cruza una mascota: una letra del título se suelta y se rompe (`letra`), un dígito explota en cuadrados y se rearma (`explota`), el contador se descompone en franjas (`glitch`), Codex le pega a Claude (`pelea`), cae un regalo (`regalo`) o nieva fuerte (`ventisca`). `Ambiente > Sorpresas` las apaga junto con las mascotas. `?gag=<id>` fuerza una.
+
+### Ruleta empatada
+Cuando el servidor decide un desempate, la ruleta de ese puesto gira como las demás pero se detiene a media fila, entre dos nombres, con un `vs` en la ventana y una etiqueta `empate` junto al puesto. Cuando termina el duelo la ruleta gira otra vez, hacia abajo, y se detiene en el ganador; la etiqueta pasa a `venció a <nombre>`. El perdedor no entra a la partida.
+
+### Duelo de desempate
+Ocurre con baja probabilidad (10 %) y solo cuando hay más presentes que puestos, y empieza cuando todas las ruletas se han detenido. Una cortina de nueve barras horizontales cubre la escena a pantalla completa, y sobre el fondo cacao se juega un duelo pixel de unos 10 segundos con seis variantes al azar: `vaqueros` (desenfundar y disparar), `samurai` (cruzar y cortar), `tanques` (artillería de lado), `magos` (rayos que chocan), `nieve` (bolas de nieve entre fuertes) y `sumo` (empujar fuera del ring). Reglas del duelo:
+- Dos bandos: A en blanco, B en terracota. Los luchadores miran al centro; el B es el espejo del A.
+- Sobre la cabeza de cada luchador (o sobre la torreta, en los tanques) va la inicial del nombre en Press Start 2P; si las dos iniciales coinciden, se añade la inicial del apellido. Los nombres completos van en dos placas abajo y un `VS` abre el duelo.
+- Los sprites se dibujan con rejillas de caracteres (`duel-art.js`) a 1.6u por píxel, el mismo recurso de la mascota; los detalles que se pierden contra el cuerpo usan el color del fondo.
+- La señal es ámbar y única (`¡FUEGO!`, destello, flash del gong). El ganador no depende de la animación: lo fijó el servidor y la secuencia solo lo cuenta.
+- Cierre: banner `gana <nombre>`, confeti de cuadrados y la cortina se abre.
+- No se juega con movimiento reducido ni en la vista previa de `/control`; una pantalla que entra a mitad del duelo no lo ve y resuelve la ruleta a la hora compartida. `?duel=<tipo>&win=a|b&a=<Nombre>&b=<Nombre>` ensaya uno.
 
 ### Notice
 Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de contorno ámbar. Solo para datos de ejemplo; el mismo estado aparece como `datos de ejemplo` en el marco inferior de `/pantalla`.
@@ -240,11 +267,17 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 
 **The Two Channels Rule.** Música y efectos se encienden por separado: puede sonar uno, los dos o ninguno. Cada pantalla los activa con sus botones y recuerda la elección; `/control` solo permite o silencia cada canal para toda la sala. El tictac de los segundos es un efecto, así que no suena si los efectos están apagados.
 
+**The Party Rule.** En la escena Sorteo la música pasa a ser de fiesta: 132 BPM en do mayor (C Am F G, C Em F G, ocho compases), bajo rebotado, acordes en el contrapulso, melodía de pulso con doble desafinado, bombo y caja, y un arpegio de semicorcheas en la segunda mitad de cada compás. Es la música de un juego de mesa en consola, no de casino: sin campanas, sin monedas. Al entrar suena una entradilla corta y al salir vuelve la calma.
+
+**The Music Priority Rule.** Si coinciden, manda la cuenta final: tensa > fiesta > calma. Mientras giran las ruletas la música baja (la de fiesta a 0.8, las demás a 0.32); durante un duelo baja más (fiesta a 0.38, las demás a 0.3) para que se oigan los efectos del duelo, que tienen su propio juego de sonidos (disparos, gong, cortes, motores, cañonazos, rayos, empujones) y una fanfarria al final.
+
 **The Final Stretch Rule.** Con 5 minutos o menos para empezar, la música pasa de la calma (76 BPM, Am F C G, bajo triangular, arpegio suave, eco) a la tensa: arranca en 128 BPM y acelera hasta 172, con bombo en cada pulso, bajo entrecortado, arpegio en semicorcheas, alarma de segunda menor y, en los últimos 15 segundos, un riser. Cada segundo que cambia suena un tic (alterna tic y toc; en los últimos 10 suena también a medio segundo; en 3, 2 y 1, pitido; en 0, un pitido agudo y una fanfarria). Al empezar vuelve la calma. Es WebAudio sin archivos; la partitura vive en `score.js` como datos y se prueba con `npm test`. La música baja mientras giran las ruletas; los efectos no.
 
 ## Do's and Don'ts
 
 ### Do:
+- **Do** mantener cada luchador de un duelo a un tamaño que se lea a diez metros (24 píxeles de arte a 1.6u) y poner la inicial del nombre sobre su cabeza.
+- **Do** que el servidor decida el ganador y el duelo solo lo cuente: la animación no puede cambiar el resultado.
 - **Do** usar Press Start 2P para lo que se juega y VT323 para lo que se lee, y nada más, siempre en peso 400.
 - **Do** mantener los tamaños de Press Start 2P en múltiplos de 8px a 1080p (pasos de 0.8u).
 - **Do** invertir la fila actual con `cursor` y `on-cursor`, una por lista.
@@ -255,6 +288,10 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 - **Do** probar cualquier escena nueva a 1920×1080 y a 1280×1024 antes de dársela al operador.
 
 ### Don't:
+- **Don't** usar rojo o verde de Navidad para estado, datos o texto.
+- **Don't** mostrar un duelo si hay sorteo en curso: se espera a que todas las ruletas se hayan detenido.
+- **Don't** reproducir el duelo con movimiento reducido ni en la vista previa de `/control`.
+- **Don't** poner campanas, monedas ni destellos de casino en la música de fiesta.
 - **Don't** usar sombras, degradados, texto con degradado, vidrio ni radios mayores que 0.
 - **Don't** pintar en ámbar nada que no haya cambiado.
 - **Don't** usar verde fósforo, lluvia de caracteres de matriz ni neón. Las transiciones pueden verse a hacker, pero con la paleta de cacao, blanco y ámbar.
@@ -265,4 +302,4 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 - **Don't** repetir un jugador dentro de la misma partida; la regla vive en el servidor y la pantalla solo anima el resultado.
 - **Don't** encender sonido sin un gesto del usuario ni repetir la misma transición dos veces seguidas.
 - **Don't** hacer que un canal de sonido dependa del otro: el tictac es un efecto y la música es música.
-- **Don't** usar la terracota fuera de la mascota.
+- **Don't** usar la terracota fuera de los sprites (mascota y bando B de un duelo).

@@ -167,3 +167,40 @@ test('la Navidad y las sorpresas de la pantalla se encienden por defecto y se ap
   s.apply('settings.set', { noel: true, surprises: true });
   assert.equal(s.state.settings.noel && s.state.settings.surprises, true);
 });
+
+test('draw.players con tie: true guarda el desempate y el ganador ocupa el cupo', () => {
+  const s = new Store();
+  s.apply('draw.game', { gameId: 1 }); // 4 jugadores
+  assert.equal(s.state.draw.tie, null);
+  s.apply('draw.players', { tie: true, duel: 'vaqueros' });
+  const { tie, players } = s.state.draw;
+  assert.equal(tie.duel, 'vaqueros');
+  assert.equal(players.length, 4);
+  assert.equal(players[tie.slot].participantId, tie[tie.winner].participantId);
+  // sortear otra vez sin pedir nada borra el desempate anterior (con rng en 0 no sale ninguno)
+  const s2 = new Store({ rng: () => 0 });
+  s2.apply('draw.game', { gameId: 1 });
+  s2.apply('draw.players', { tie: true });
+  assert.ok(s2.state.draw.tie);
+  s2.apply('draw.players');
+  assert.equal(s2.state.draw.tie, null);
+});
+
+test('el desempate se puede apagar y el ganador del duelo es quien puntúa', () => {
+  const s = new Store({ rng: (n) => n - 1 }); // la tirada siempre da el máximo: con duels activo, siempre hay desempate
+  s.apply('draw.game', { gameId: 1 });
+  s.apply('draw.players');
+  assert.ok(s.state.draw.tie, 'activo por defecto');
+  s.apply('settings.set', { duels: false });
+  assert.equal(s.state.settings.duels, false);
+  s.apply('draw.players');
+  assert.equal(s.state.draw.tie, null);
+  s.apply('settings.set', { duels: true });
+  s.apply('draw.players');
+  const { tie, players } = s.state.draw;
+  const w = players[tie.slot];
+  s.apply('draw.winner', { type: 'player', participantId: w.participantId });
+  assert.equal(s.state.participants.find((p) => p.id === w.participantId).points, 3);
+  const loser = tie[tie.winner === 'a' ? 'b' : 'a'];
+  assert.equal(s.state.participants.find((p) => p.id === loser.participantId).played, false);
+});

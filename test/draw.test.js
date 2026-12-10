@@ -81,3 +81,50 @@ test('pickGame respeta los jugados y falla cuando ya salieron todos', () => {
   assert.ok(pickGame(games.map((g) => ({ ...g, played: true })), { avoidRepeat: false }));
   assert.throws(() => pickGame([]), DrawError);
 });
+
+// ---- desempates ----
+
+const { pickDraw } = await import('../server/draw.js');
+const { DUEL_KINDS } = await import('../public/js/shared.js');
+
+test('un desempate deja un solo ganador en el cupo y nadie se repite, en 2000 sorteos', () => {
+  const ps = people(9);
+  for (let i = 0; i < 2000; i++) {
+    const { players, tie } = pickDraw(ps, ffa, { tie: true });
+    assert.ok(tie, 'tie: true siempre da desempate si sobran candidatos');
+    assert.equal(players.length, 5);
+    assert.equal(new Set(players.map((x) => x.participantId)).size, 5);
+    assert.ok(tie.slot >= 0 && tie.slot < 5);
+    assert.notEqual(tie.a.participantId, tie.b.participantId);
+    assert.ok(DUEL_KINDS.includes(tie.duel));
+    const winner = tie[tie.winner];
+    const loser = tie[tie.winner === 'a' ? 'b' : 'a'];
+    assert.equal(players[tie.slot].participantId, winner.participantId);
+    assert.ok(!players.some((x) => x.participantId === loser.participantId), 'el perdedor no entra a la partida');
+  }
+});
+
+test('un desempate no pasa si no sobra nadie, y pedirlo avisa', () => {
+  assert.equal(pickDraw(people(5), ffa, { tie: 1 }).tie, null);
+  assert.throws(() => pickDraw(people(5), ffa, { tie: true }), (e) => e instanceof DrawError && /desempate/.test(e.message));
+});
+
+test('sin tie no hay desempate, y con un generador en cero tampoco', () => {
+  assert.equal(pickDraw(people(9), ffa).tie, null);
+  assert.equal(pickDraw(people(9), ffa, { tie: 0.1, rng: () => 0 }).tie, null);
+  assert.ok(pickDraw(people(9), ffa, { tie: 0.1, rng: (n) => n - 1 }).tie);
+});
+
+test('la probabilidad del desempate es la pedida', () => {
+  const ps = people(9);
+  let n = 0;
+  const runs = 20000;
+  for (let i = 0; i < runs; i++) if (pickDraw(ps, ffa, { tie: 0.1 }).tie) n++;
+  assert.ok(n / runs > 0.08 && n / runs < 0.12, `salió ${n / runs}`);
+});
+
+test('el duelo se puede elegir por nombre y en equipos el cupo conserva su equipo', () => {
+  const { players, tie } = pickDraw(people(12), teams, { tie: true, duel: 'tanques' });
+  assert.equal(tie.duel, 'tanques');
+  assert.equal(players[tie.slot].team, Math.floor(tie.slot / teams.perTeam));
+});
