@@ -124,14 +124,17 @@ El azar sale del servidor (`crypto.randomInt`). Las pantallas solo animan el res
 
 1. En Google Cloud, crea o elige un proyecto y configura **Google Auth Platform**. En **Clients**, crea un cliente OAuth de tipo **Aplicación web**.
 2. En **URI de redireccionamiento autorizados**, registra `http://localhost:3000/jugador/google/retorno`. Usa el mismo host y puerto al abrir el sitio.
-3. Configura estas variables en PowerShell y arranca el servidor:
+3. Pon las variables en tu `.env` (o en la terminal) y arranca el servidor:
 
-   ```powershell
-   $env:GOOGLE_CLIENT_ID = 'tu-id-de-cliente'
-   $env:GOOGLE_CLIENT_SECRET = 'tu-secreto-de-cliente'
-   $env:GOOGLE_REDIRECT_URI = 'http://localhost:3000/jugador/google/retorno'
-   npm start
    ```
+   GOOGLE_CLIENT_ID=tu-id-de-cliente
+   GOOGLE_CLIENT_SECRET=tu-secreto-de-cliente
+   GOOGLE_REDIRECT_URI=http://localhost:3000/jugador/google/retorno
+   ```
+
+   Al arrancar, el servidor imprime la dirección de retorno que le manda a Google y de qué variable sale (`[chocoweb] Google    retorno ...`). Esa línea debe estar copiada tal cual en **URI de redireccionamiento autorizados**: mismo `http` o `https`, mismo host (`localhost` no es `127.0.0.1`), mismo puerto y la ruta `/jugador/google/retorno` sin barra final. Si Google responde `Error 400: redirect_uri_mismatch`, la causa es que esa línea y la lista de Google no coinciden.
+
+   Si en el `.env` hay un `PUBLIC_URL` de producción (o el de ejemplo, `tu-proyecto.vercel.app`) y no pones `GOOGLE_REDIRECT_URI`, la dirección sale de `PUBLIC_URL` y Google te devolvería al sitio publicado en vez de a tu computadora. Para ensayar en local, define `GOOGLE_REDIRECT_URI` con `localhost` o comenta `PUBLIC_URL`.
 
 4. Abre `http://localhost:3000/jugador` e inicia sesión con una cuenta `@unitru.edu.pe`. En el primer ingreso el jugador escribe sus nombres y apellidos. El perfil queda vinculado al identificador de Google y conserva el nombre entre sesiones.
 

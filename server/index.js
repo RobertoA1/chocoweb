@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws';
 import { Store, CmdError } from './store.js';
 import { createCloudStore, PHOTO_TYPES, PHOTO_LIMIT, PHOTO_KEY } from './supabase.js';
 import { COOKIE, createAuth, createLimiter, parseCookies } from './auth.js';
-import { createPlayerAuth, GOOGLE_FLOW_COOKIE, PLAYER_COOKIE, PLAYER_TTL } from './player-auth.js';
+import { createPlayerAuth, GOOGLE_FLOW_COOKIE, googleRedirect, PLAYER_COOKIE, PLAYER_TTL } from './player-auth.js';
 import { normalizeEmail } from './bets.js';
 import { MUSIC_DIR, listTracks } from './music.js';
 import { loadEnv } from './env.js';
@@ -419,6 +419,7 @@ export function start({ port = Number(process.env.PORT) || 3000, host = process.
     console.warn(`[chocoweb] Contraseña temporal para /control (cambia en cada arranque): ${password}`);
   }
   const dataDir = process.env.DATA_DIR || join(root, 'data');
+  const google = googleRedirect(process.env, port);
   const { app, store, isAuthed } = createApp({
     password,
     dataDir,
@@ -427,7 +428,7 @@ export function start({ port = Number(process.env.PORT) || 3000, host = process.
     playerOAuth: {
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      redirectUri: process.env.GOOGLE_REDIRECT_URI || new URL('/jugador/google/retorno', process.env.PUBLIC_URL || `http://localhost:${port}`).href,
+      redirectUri: google.uri,
     },
   });
   const server = createServer(app);
@@ -435,6 +436,10 @@ export function start({ port = Number(process.env.PORT) || 3000, host = process.
   server.listen(port, host, () => {
     console.log(`[chocoweb] pantalla  http://localhost:${port}/pantalla`);
     console.log(`[chocoweb] control   http://localhost:${port}/control`);
+    if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+      console.log(`[chocoweb] Google    retorno ${google.uri} (de ${google.source}); debe estar tal cual en «URI de redireccionamiento autorizados»`);
+      if (/tu-proyecto/u.test(google.uri)) console.warn('[chocoweb] Google: la dirección de retorno todavía es la de ejemplo. Corrige PUBLIC_URL o GOOGLE_REDIRECT_URI en .env.');
+    }
   });
   const bye = () => {
     store.flush();

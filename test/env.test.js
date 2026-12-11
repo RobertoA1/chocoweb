@@ -43,3 +43,13 @@ test('loadEnv no pisa el entorno ni las variables en blanco, y no falla si no ha
   assert.deepEqual(loadEnv({ file: join(dir, 'no-existe'), env: none }), []);
   assert.deepEqual(none, {});
 });
+
+test('googleRedirect: GOOGLE_REDIRECT_URI manda, luego PUBLIC_URL, luego localhost con el puerto', async () => {
+  const { googleRedirect } = await import('../server/player-auth.js');
+  assert.deepEqual(googleRedirect({ GOOGLE_REDIRECT_URI: 'http://localhost:4000/jugador/google/retorno', PUBLIC_URL: 'https://x.app' }, 3000),
+    { uri: 'http://localhost:4000/jugador/google/retorno', source: 'GOOGLE_REDIRECT_URI' });
+  assert.deepEqual(googleRedirect({ PUBLIC_URL: 'https://x.app/' }, 3000),
+    { uri: 'https://x.app/jugador/google/retorno', source: 'PUBLIC_URL' });
+  assert.deepEqual(googleRedirect({}, 3100),
+    { uri: 'http://localhost:3100/jugador/google/retorno', source: 'localhost' });
+});

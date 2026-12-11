@@ -11,6 +11,16 @@ export const GOOGLE_FLOW_COOKIE = 'chocoweb_google_flow';
 const random = () => randomBytes(32).toString('base64url');
 const decode = (value) => JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
 
+// La dirección de retorno que se le manda a Google: `GOOGLE_REDIRECT_URI` si está, si no `/jugador/google/retorno` sobre
+// `PUBLIC_URL`, y si tampoco, sobre `http://localhost:<puerto>`. Google la compara letra por letra con las registradas
+// (esquema, host, puerto y ruta), así que `source` dice de dónde salió para poder corregirla.
+export function googleRedirect(env, port) {
+  const explicit = env.GOOGLE_REDIRECT_URI;
+  if (explicit) return { uri: explicit, source: 'GOOGLE_REDIRECT_URI' };
+  if (env.PUBLIC_URL) return { uri: new URL('/jugador/google/retorno', env.PUBLIC_URL).href, source: 'PUBLIC_URL' };
+  return { uri: new URL('/jugador/google/retorno', `http://localhost:${port}`).href, source: 'localhost' };
+}
+
 export function createPlayerAuth({ secret, clientId, clientSecret, redirectUri, fetcher = fetch }) {
   const sign = (body) => createHmac('sha256', secret).update('jugador:').update(body).digest();
   const seal = (kind, value, ttl) => {
