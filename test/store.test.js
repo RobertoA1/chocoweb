@@ -582,3 +582,43 @@ test('draw.rerollPlayer cambia solo un cupo sin repetir y draw.confirm pasa a fi
   s.apply('draw.close', { placements: [{ place: 1, participantIds: [after[0]] }] });
   assert.equal(s.state.draw.phase, 'result');
 });
+
+test('las actividades pueden repetirse: haberla jugado no la saca del azar', () => {
+  const s = fresh();
+  s.state.games.forEach((g) => (g.played = true));
+  s.apply('draw.game', { gameId: 'random' });
+  assert.equal(s.state.draw.game.id, 1, 'con todo jugado igual sale una actividad');
+  s.apply('draw.cancel');
+  s.apply('draw.game', { gameId: 'random' });
+  assert.equal(s.state.draw.game.id, 1, 'y puede salir la misma otra vez');
+});
+
+test('la regla opcional evita solo la inmediata anterior, al sortear y al preparar', () => {
+  const s = fresh();
+  s.apply('settings.set', { avoidLastGame: true });
+  s.apply('draw.game', { gameId: 'random' });
+  const first = s.state.draw.game.id;
+  assert.equal(s.state.lastGameId, first);
+  s.apply('draw.cancel');
+  s.apply('draw.game', { gameId: 'random' });
+  assert.notEqual(s.state.draw.game.id, first, 'no repite la anterior');
+  assert.equal(s.state.lastGameId, s.state.draw.game.id);
+  s.apply('draw.cancel');
+  s.apply('draw.prepare', { gameId: 'random' });
+  assert.notEqual(s.state.draft.gameId, s.state.lastGameId, 'preparar también la evita');
+  s.apply('draw.game', { gameId: first }); // a mano sí se puede elegir cualquiera
+  assert.equal(s.state.draw.game.id, first);
+  s.apply('leaderboard.reset');
+  assert.equal(s.state.lastGameId, null, 'reiniciar los puntajes olvida la última');
+});
+
+test('un estado viejo con la regla de no repetir jugadas se limpia sin cambiar el azar', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'chocoweb-'));
+  const saved = fixtureStore({ dir, rng: () => 0 });
+  saved.state.settings.avoidRepeatGames = true;
+  saved.flush();
+  const back = fixtureStore({ dir, rng: () => 0 });
+  assert.equal('avoidRepeatGames' in back.state.settings, false);
+  assert.equal(back.state.settings.avoidLastGame, false, 'sin regla: pueden repetirse, hasta seguidas');
+  assert.equal(back.state.lastGameId, null);
+});

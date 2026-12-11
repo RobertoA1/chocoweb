@@ -766,6 +766,59 @@ input[type="radio"] {
   .seg--rate .btn:nth-child(n + 4) { margin-top: -1px; }
   .seg--rate .btn:nth-child(4) { margin-left: 0; }
 }
+/* Barras de la música (volumen y tiempo): una caja de 1px, un relleno liso (`--p`, lo pone control.js) y un control
+   transparente encima con un tirador cuadrado. Sin degradados ni sombras, como el resto de /control. */
+.meter {
+  --p: 0%;
+  position: relative;
+  display: block;
+  height: 2.2rem;
+  max-width: 40rem;
+  border: 1px solid var(--line-strong);
+  background: var(--ground);
+}
+.meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p);
+  background: var(--line);
+}
+.meter-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.meter-input::-webkit-slider-runnable-track { height: 100%; background: transparent; border: 0; }
+.meter-input::-moz-range-track { height: 100%; background: transparent; border: 0; }
+.meter-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 0.9rem;
+  height: 2.2rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--cursor);
+}
+.meter-input::-moz-range-thumb {
+  width: 0.9rem;
+  height: 2.2rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--cursor);
+}
+.meter-input:focus-visible { outline: 2px solid var(--changed); outline-offset: 2px; }
+.meter-input:disabled { cursor: not-allowed; }
+.meter-input:disabled::-webkit-slider-thumb { background: var(--line-strong); }
+.meter-input:disabled::-moz-range-thumb { background: var(--line-strong); }
+.meter:has(.meter-input:disabled) .meter-fill { background: transparent; }
+.field b { color: var(--ink); font-weight: 400; }
+.song-next { margin: 0.5rem 0 0.75rem; color: var(--ink-2); min-height: 1.3em; }
 .time-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.75rem; }
 
 .prize-photos {

@@ -1,6 +1,9 @@
 import { copyFileSync, constants, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadEnv } from '../server/env.js';
+
+loadEnv();
 
 const defaultDir = fileURLToPath(new URL('../data/', import.meta.url));
 const dir = resolve(process.env.DATA_DIR || defaultDir);

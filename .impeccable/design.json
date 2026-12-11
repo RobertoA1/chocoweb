@@ -671,6 +671,14 @@
       "description": "Línea ámbar de 1px y texto ámbar sobre cacao.",
       "html": "<div class=\"ds-s\"><div class=\"ds-n\"><span>Estás viendo datos de ejemplo.</span><button class=\"ds-nb\">Ir a Datos</button></div></div>",
       "css": "*{box-sizing:border-box}.ds-s{--ground:oklch(14.5% 0.012 55);--ink:oklch(98.5% 0.004 85);--ink-2:oklch(86% 0.008 75);--ink-3:oklch(72% 0.01 70);--line:oklch(34% 0.016 55);--line-strong:oklch(52% 0.016 55);--cursor:oklch(98.5% 0.004 85);--on-cursor:oklch(14.5% 0.012 55);--on-cursor-2:oklch(36% 0.014 55);--changed:oklch(84% 0.15 78);--on-changed:oklch(18% 0.03 60);background:var(--ground);color:var(--ink);font-family:'VT323',ui-monospace,monospace;padding:12px}.ds-n{display:flex;gap:1rem;align-items:center;padding:.6rem 1rem;border-bottom:1px solid var(--changed);color:var(--changed)}.ds-nb{background:transparent;color:var(--changed);border:1px solid var(--changed);border-radius:0;font:inherit;padding:.3rem .75rem;cursor:pointer}.ds-nb:hover{background:var(--changed);color:var(--on-changed)}"
+    },
+    {
+      "name": "Barra de nivel",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Volumen y posición de la música en /control: caja de 1px, relleno liso hasta el tirador y tirador cuadrado blanco. Sin degradados, radios ni sombras.",
+      "html": "<div class=\"ds-s\"><label class=\"ds-f\"><span>Nivel de la música de fondo: <b>60 %</b></span><span class=\"ds-m\"><i></i><u></u></span></label></div>",
+      "css": "*{box-sizing:border-box}.ds-s{--ground:oklch(14.5% 0.012 55);--ink:oklch(98.5% 0.004 85);--ink-2:oklch(86% 0.008 75);--line:oklch(34% 0.016 55);--line-strong:oklch(52% 0.016 55);--cursor:oklch(98.5% 0.004 85);background:var(--ground);color:var(--ink);font-family:'VT323',ui-monospace,monospace;padding:12px}.ds-f{display:grid;gap:.4rem;color:var(--ink-2);max-width:26rem}.ds-f b{color:var(--ink);font-weight:400}.ds-m{position:relative;display:block;height:2.2rem;border:1px solid var(--line-strong);background:var(--ground)}.ds-m i{position:absolute;inset:0 auto 0 0;width:60%;background:var(--line)}.ds-m u{position:absolute;top:0;bottom:0;left:calc(60% - .45rem);width:.9rem;background:var(--cursor)}"
     }
   ],
   "narrative": {
@@ -695,7 +703,8 @@
       "El botón primario Iniciar sesión con Google usa Press Start 2P y muestra debajo Entra con tu correo UNITRU en VT323. Aparece desde la primera carga.",
       "El contador se interrumpe de vez en cuando con pequeñas obras de teatro pixel (copa, pulso con ambulancia, zancudo, protesta, Claude morado, Papá Noel, clase) con tintes de personaje que solo existen dentro de sus dibujos.",
       "El carrusel horizontal muestra la actividad elegida por el servidor; las ruletas de jugadores siguen bajando. El leaderboard añade retratos y trofeos pixel a los tres primeros.",
-      "Las actividades solo llegan a la sala cuando se transmiten; los resultados y el leaderboard muestran los puntos que decidió el operador."
+      "Las actividades solo llegan a la sala cuando se transmiten; los resultados y el leaderboard muestran los puntos que decidió el operador.",
+      "La música de fondo no se corta nunca en seco: entre dos canciones hay un fundido de 2 segundos, al terminar una actividad baja de volumen despacio, y /control la maneja con barras de nivel cuadradas (volumen y posición)."
     ],
     "rules": [
       {

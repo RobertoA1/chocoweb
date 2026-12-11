@@ -1,7 +1,7 @@
 import { connect } from '/js/socket.js';
 import { prizeImageUrl } from '/js/prize-display.js';
 import { $, $$, html, mount, dayText, split, pad2, toLocalInput, esc, activityIcon } from '/js/dom.js';
-import { SONG_LIST, SONG_RATES, formatTime, parseTime, songPosition, songTitle, songUrl, wrapPosition } from '/js/song.js';
+import { SONG_FADE, SONG_LIST, SONG_LOW, SONG_RATES, formatTime, parseTime, songNow, songTitle, songUrl } from '/js/song.js';
 import { SCENES, SCENE_LABEL, SPIN, DUELS, DUEL_KINDS, DUEL, FIGHT_STYLES, FIGHT_STYLE_KEYS, DEFAULT_POINTS_BY_PLACE, ACTIVITY_ICONS, ACTIVITY_ICON_KEYS, normalizeActivityIcon, activityTypeKey, activityTypeLabel, hex, modeText, playersSettleMs, teamLetter, secondsUntil } from '/js/shared.js';
 
 const TABS = [
@@ -29,7 +29,10 @@ const ui = {
   filter: '',
   timer: null,
   songs: { tracks: null, at: 0 }, // lo que hay en la carpeta musica-fondo
-  lengths: new Map(), // duración de cada canción, leída de sus metadatos
+  lengths: new Map(), // duración de las canciones que el servidor no pudo medir, leída de sus metadatos
+  scrubbing: false, // se está arrastrando la barra de tiempo
+  holdUntil: 0, // hasta cuándo no se repinta el panel de música (se está moviendo una barra)
+  liveTrack: null, // la canción que mostró el último repintado de música (cambia sola al pasar a la siguiente)
 };
 
 const panel = $('#panel');
@@ -62,8 +65,8 @@ const sock = connect({
       say('Hay cambios guardados por otra sesión. Guarda o descarta lo tuyo para verlos.', false);
       return;
     }
-    if (ui.tab === 'musica' && document.activeElement?.matches?.('[data-seek]')) {
-      updateSongReadout(); // no se pisa lo que alguien está escribiendo
+    if (ui.tab === 'musica' && musicBusy()) {
+      updateSongReadout(); // no se pisa lo que alguien está escribiendo o arrastrando
       return;
     }
     renderPanel();
@@ -183,7 +186,9 @@ function renderPanel() {
   clearTimeout(ui.timer);
   const fn = PANELS[ui.tab];
   panel.dataset.panel = ui.tab;
+  const kept = document.activeElement?.closest?.('[data-keep]')?.dataset.keep;
   mount(panel, fn());
+  if (kept) $(`[data-keep="${kept}"]`, panel)?.focus({ preventScroll: true });
   panel.setAttribute('aria-labelledby', `tab-${ui.tab}`);
   ui.dirty = false;
   afterRender();
@@ -191,6 +196,7 @@ function renderPanel() {
 
 function afterRender() {
   updateReadout();
+  if (ui.tab === 'musica') paintMusicMeters();
   if (ui.tab === 'sorteo') {
     const d = state.draw;
     if (d) {
@@ -445,10 +451,10 @@ function panelSorteo() {
     </div>` : ''}
     <div class="section activity-rules">
       <h3>Reglas del sorteo</h3>
-      <label class="check"><input type="checkbox" data-setting="avoidRepeatGames" ${settings.avoidRepeatGames ? 'checked' : ''}>Al azar, no repetir actividades ya jugadas</label>
+      <label class="check"><input type="checkbox" data-setting="avoidLastGame" ${settings.avoidLastGame ? 'checked' : ''}>Al azar, no repetir la actividad inmediata anterior</label>
       <label class="check"><input type="checkbox" data-setting="avoidRepeatPlayers" ${settings.avoidRepeatPlayers ? 'checked' : ''}>No repetir participantes que ya jugaron en otra actividad</label>
       <label class="check"><input type="checkbox" data-setting="duels" ${settings.duels !== false ? 'checked' : ''}>Desempates: a veces (${Math.round(DUEL.chance * 100)} %) dos candidatos se disputan un cupo en un duelo</label>
-      <p class="help">Dentro de una misma actividad sorteada nadie se repite. En un desempate el perdedor no participa.</p>
+      <p class="help">Las actividades pueden salir más de una vez; la regla de arriba solo evita que salga dos veces seguidas. Dentro de una misma actividad sorteada nadie se repite. En un desempate el perdedor no participa.</p>
       ${d?.game.format === 'draw' && d.phase === 'players' ? html`<div class="pick"><select data-pick="duel" aria-label="Duelo">${html`<option value="random" ${ui.duelSel === 'random' ? 'selected' : ''}>Duelo al azar</option>${DUEL_KINDS.map((k) => html`<option value="${k}" ${ui.duelSel === k ? 'selected' : ''}>${DUELS[k].label}</option>`)}`}</select><button class="btn" data-act="draw-tie" ${playersLanded ? '' : 'disabled'}>Sortear otra vez con desempate</button></div>` : ''}
     </div>`;
 }
@@ -660,7 +666,7 @@ function panelDatos() {
 
 const SONG_WORD = { playing: 'Sonando', paused: 'En pausa', stopped: 'Detenida' };
 
-// La lista de la carpeta y la duración de cada canción no vienen en el estado: se piden aquí, sin tocar el audio de la sala.
+// La lista de la carpeta no viene en el estado: se pide aquí, sin tocar el audio de la sala.
 async function loadSongs() {
   if (Date.now() - ui.songs.at < 8000) return;
   ui.songs.at = Date.now();
@@ -669,12 +675,13 @@ async function loadSongs() {
     const { tracks } = await reply.json();
     const before = JSON.stringify(ui.songs.tracks);
     ui.songs.tracks = Array.isArray(tracks) ? tracks : [];
-    if (before !== JSON.stringify(ui.songs.tracks) && ui.tab === 'musica' && !document.activeElement?.matches?.('[data-seek]')) renderPanel();
+    if (before !== JSON.stringify(ui.songs.tracks) && ui.tab === 'musica' && !musicBusy()) renderPanel();
   } catch {
     ui.songs.tracks ??= [];
   }
 }
 
+// Cuando el servidor no pudo medir una canción, se le pregunta al navegador (solo sus metadatos).
 function probeLength(name) {
   if (!name || ui.lengths.has(name)) return;
   ui.lengths.set(name, null);
@@ -689,61 +696,138 @@ function probeLength(name) {
   probe.src = songUrl(name);
 }
 
+// Lo que suena ahora, calculado como lo hacen las pantallas (songNow). null si no hay canción o está detenida.
+function liveSong() {
+  const { song } = state;
+  const live = song.status === 'stopped' ? null : songNow(song, sock.now());
+  if (live && live.dur === null) probeLength(live.track);
+  return live;
+}
+
+const lengthOf = (live) => live?.dur ?? ui.lengths.get(live?.track) ?? null;
+const rateText = (rate) => String(rate).replace('.', ',');
+const percent = (value) => `${Math.round(value * 100)} %`;
+
+// ¿Alguien está moviendo una barra o escribiendo un tiempo? Entonces el panel no se repinta debajo de su mano.
+function musicBusy() {
+  return ui.scrubbing || Date.now() < ui.holdUntil || Boolean(document.activeElement?.matches?.('[data-seek]'));
+}
+
 function songReadout() {
   const { song } = state;
   if (!song.track) return 'Todavía no sonó ninguna canción.';
-  const length = ui.lengths.get(song.track);
-  const at = wrapPosition(songPosition(song, sock.now()), length);
-  return `${formatTime(at)}${length ? ` de ${formatTime(length)}` : ''} · velocidad ${String(song.rate).replace('.', ',')}×`;
+  const live = liveSong();
+  if (!live) return `Última: ${songTitle(song.track)}`;
+  const length = lengthOf(live);
+  return `${formatTime(live.pos)}${length ? ` de ${formatTime(length)}` : ''} · velocidad ${rateText(song.rate)}×`;
 }
 
+function nextReadout() {
+  const live = liveSong();
+  if (!live) return '';
+  if (live.toNext === null) return 'No se conoce lo que dura esta canción: da vueltas hasta que pases a otra.';
+  return `Siguiente: ${songTitle(live.next)} · en ${formatTime(live.toNext)}`;
+}
+
+// El relleno de una barra (un <i> detrás del control, para no usar degradados).
+function paintMeter(meter, fraction) {
+  meter.style.setProperty('--p', `${Math.round(Math.min(1, Math.max(0, fraction)) * 1000) / 10}%`);
+}
+
+// Lo que cambia solo con el reloj: el tiempo, el siguiente, las barras y el título al pasar a otra canción.
 function updateSongReadout() {
-  const el = $('[data-song-pos]');
-  if (el && state) el.textContent = songReadout();
+  if (!state) return;
+  const live = liveSong();
+  if (ui.tab === 'musica' && (live?.track ?? null) !== ui.liveTrack && !musicBusy()) {
+    renderPanel(); // pasó a la siguiente canción: el título, el cursor de la lista y el largo de la barra cambian
+    return;
+  }
+  const pos = $('[data-song-pos]');
+  if (pos) pos.textContent = songReadout();
+  const next = $('[data-song-next]');
+  if (next) next.textContent = nextReadout();
+  for (const title of $$('[data-song-title]')) title.textContent = live ? songTitle(live.track) : state.song.track ? songTitle(state.song.track) : 'Sin canción';
+  const bar = $('[data-seek-range]');
+  if (bar && live && !ui.scrubbing) {
+    const length = lengthOf(live);
+    if (length && Number(bar.max) !== Math.floor(length)) bar.max = String(Math.floor(length));
+    const at = Math.min(live.pos, length ?? live.pos);
+    bar.value = String(Math.floor(at));
+    bar.setAttribute('aria-valuetext', `${formatTime(at)}${length ? ` de ${formatTime(length)}` : ''}`);
+    paintMeter(bar.parentElement, length ? at / length : 0);
+    const label = $('[data-seek-time]');
+    if (label) label.textContent = `${formatTime(at)} / ${length ? formatTime(length) : '—'}`;
+  }
 }
 setInterval(updateSongReadout, 500);
 
 function songBrief() {
   const { song } = state;
   return song.track
-    ? html`<p class="help">Música de fondo: <b>${songTitle(song.track)}</b> · ${SONG_WORD[song.status].toLowerCase()}. <button class="btn btn-sm btn-quiet" type="button" data-act="tab" data-tab="musica">Controles de música</button></p>`
+    ? html`<p class="help">Música de fondo: <b data-song-title>${songTitle(liveSong()?.track ?? song.track)}</b> · ${SONG_WORD[song.status].toLowerCase()}${song.lowered && song.status !== 'stopped' ? ', con el volumen bajo' : ''}. <button class="btn btn-sm btn-quiet" type="button" data-act="tab" data-tab="musica">Controles de música</button></p>`
     : '';
 }
 
 function panelMusica() {
   const { song } = state;
   loadSongs();
-  probeLength(song.track);
+  const live = liveSong();
+  ui.liveTrack = live?.track ?? null;
   const tracks = ui.songs.tracks;
   const stopped = song.status === 'stopped';
+  const length = lengthOf(live);
+  const lowered = song.lowered && !stopped;
+  const lowPercent = Math.round(SONG_LOW * 100);
   return html`${head('Música de fondo')}
     <section class="section">
       <h3>Ahora</h3>
-      <ol class="dump"><li class="row ${song.status === 'playing' ? 'is-cursor' : ''}"><span class="addr">ahora</span><span class="what"><b>${song.track ? songTitle(song.track) : 'Sin canción'}</b><small data-song-pos>${songReadout()}</small></span><span class="tag">${SONG_WORD[song.status]}</span></li></ol>
+      <ol class="dump"><li class="row ${song.status === 'playing' ? 'is-cursor' : ''}"><span class="addr">ahora</span><span class="what"><b data-song-title>${live ? songTitle(live.track) : song.track ? songTitle(song.track) : 'Sin canción'}</b><small data-song-pos>${songReadout()}</small></span><span class="tag">${SONG_WORD[song.status]}</span></li></ol>
+      <p class="song-next" data-song-next>${nextReadout()}</p>
       <div class="toolbar">
         <button class="btn btn-primary" type="button" data-act="song-toggle">${song.status === 'playing' ? 'Pausar' : song.status === 'paused' ? 'Reanudar' : 'Reproducir'}</button>
+        <button class="btn" type="button" data-act="song-change" ${tracks?.length || song.queue.length ? '' : 'disabled'}>${stopped ? 'Empezar con otra al azar' : 'Pasar a la siguiente'}</button>
         <button class="btn" type="button" data-act="song-stop" ${stopped ? 'disabled' : ''}>Detener</button>
-        <button class="btn" type="button" data-act="song-change" ${tracks?.length ? '' : 'disabled'}>Cambiar por otra al azar</button>
       </div>
-      <p class="help">Cuando una actividad empieza a jugarse suena una canción al azar de la carpeta; al cerrarla o cancelarla se detiene. La música 8-bit de la sala espera mientras haya una canción, sonando o en pausa. La música y los efectos se silencian desde el menú de la izquierda.</p>
+      <p class="help">Una vez que empieza, la música sigue sola: cuando una canción termina entra otra al azar, con un fundido de ${SONG_FADE} segundos (una sale mientras la otra entra). Al terminar una actividad baja de volumen, despacio, y sube cuando empieza la siguiente. Solo «Detener» la apaga. La música 8-bit de la sala espera mientras haya una canción, sonando o en pausa. La música y los efectos se silencian desde el menú de la izquierda.</p>
+    </section>
+    <section class="section">
+      <h3>Volumen</h3>
+      <label class="field"><span>Nivel de la música de fondo: <b data-vol-text>${percent(song.volume)}</b></span>
+        <span class="meter"><i class="meter-fill" aria-hidden="true"></i><input class="meter-input" type="range" min="0" max="100" step="1" value="${Math.round(song.volume * 100)}" data-volume data-keep="volume" aria-label="Volumen de la música de fondo"></span>
+      </label>
+      <div class="toolbar">
+        <button class="btn" type="button" data-act="song-level" ${stopped ? 'disabled' : ''}>${lowered ? 'Subir al nivel normal' : 'Bajar ahora'}</button>
+        <span class="tag" data-song-low ${lowered ? '' : 'hidden'}>bajada al ${lowPercent} %</span>
+      </div>
+      <p class="help">Al cerrar o cancelar una actividad la música baja sola al ${lowPercent} % de este nivel, y vuelve a su nivel cuando empieza otra. Con esos botones lo haces a mano.</p>
     </section>
     <section class="section">
       <h3>Mover a un tiempo</h3>
+      <label class="field"><span>Posición de la canción: <b data-seek-time>${live ? `${formatTime(live.pos)} / ${length ? formatTime(length) : '—'}` : '0:00 / —'}</b></span>
+        <span class="meter"><i class="meter-fill" aria-hidden="true"></i><input class="meter-input" type="range" min="0" max="${Math.floor(length ?? 0)}" step="1" value="${Math.floor(live?.pos ?? 0)}" data-seek-range data-keep="seekbar" aria-label="Posición de la canción" ${stopped || !length ? 'disabled' : ''}></span>
+      </label>
       <div class="pick">
-        <label class="field"><span>Minutos y segundos (por ejemplo 1:30)</span><input type="text" data-seek inputmode="numeric" autocomplete="off" placeholder="0:00" ${stopped ? 'disabled' : ''}></label>
+        <label class="field"><span>Tiempo exacto, en minutos y segundos (por ejemplo 1:30)</span><input type="text" data-seek inputmode="numeric" autocomplete="off" placeholder="0:00" ${stopped ? 'disabled' : ''}></label>
         <button class="btn" type="button" data-act="song-seek" ${stopped ? 'disabled' : ''}>Ir</button>
       </div>
     </section>
     <section class="section">
       <h3>Velocidad</h3>
-      <div class="seg seg--rate" role="group" aria-label="Velocidad de la canción">${SONG_RATES.map((rate) => html`<button class="btn" type="button" data-act="song-rate" data-rate="${rate}" aria-pressed="${song.rate === rate}" ${stopped ? 'disabled' : ''}>${String(rate).replace('.', ',')}×</button>`)}</div>
+      <div class="seg seg--rate" role="group" aria-label="Velocidad de la canción">${SONG_RATES.map((rate) => html`<button class="btn" type="button" data-act="song-rate" data-rate="${rate}" aria-pressed="${song.rate === rate}" ${stopped ? 'disabled' : ''}>${rateText(rate)}×</button>`)}</div>
     </section>
     <section class="section">
       <h3>Canciones de la carpeta${tracks ? ` (${tracks.length})` : ''}</h3>
       ${tracks === null ? html`<p class="help">Leyendo la carpeta…</p>`
-        : tracks.length ? html`<ol class="dump">${tracks.map((t, i) => html`<li class="row has-ops is-song ${song.track === t.name && !stopped ? 'is-cursor' : ''}"><span class="addr">${hex(i + 1)}</span><span class="what"><b>${songTitle(t.name)}</b><small>${t.name}</small></span><span class="ops"><button class="btn btn-sm" type="button" data-act="song-track" data-track="${t.name}">${song.track === t.name && !stopped ? 'Desde el inicio' : 'Reproducir'}</button></span></li>`)}</ol>`
+        : tracks.length ? html`<ol class="dump">${tracks.map((t, i) => html`<li class="row has-ops is-song ${live?.track === t.name ? 'is-cursor' : ''}"><span class="addr">${hex(i + 1)}</span><span class="what"><b>${songTitle(t.name)}</b><small>${t.name}${t.duration ? ` · ${formatTime(t.duration)}` : ''}</small></span><span class="ops"><button class="btn btn-sm" type="button" data-act="song-track" data-track="${t.name}">${live?.track === t.name ? 'Desde el inicio' : 'Reproducir'}</button></span></li>`)}</ol>`
           : html`<p class="empty">La carpeta public/musica-fondo/ no tiene canciones. Copia archivos mp3, ogg, m4a o wav ahí; no hace falta reiniciar.</p>`}
     </section>`;
+}
+
+// Las barras se pintan después de montar el panel: su relleno es una propiedad de CSS que se calcula aquí.
+function paintMusicMeters() {
+  const volume = $('[data-volume]');
+  if (volume) paintMeter(volume.parentElement, Number(volume.value) / 100);
+  updateSongReadout();
 }
 
 const PANELS = {
@@ -839,6 +923,25 @@ async function seekSong() {
   if (await run('song.seek', { seconds }, `Canción en ${formatTime(seconds)}.`)) input.value = '';
 }
 
+// El volumen se manda mientras se arrastra (como mucho cuatro veces por segundo) y una última vez al soltar.
+let volumeTimer = 0;
+let volumeSentAt = 0;
+let volumePending = null;
+function sendVolume(value, final = false) {
+  volumePending = value;
+  const fire = () => {
+    volumeTimer = 0;
+    volumeSentAt = Date.now();
+    run('song.volume', { value: volumePending });
+  };
+  if (final) {
+    clearTimeout(volumeTimer);
+    fire();
+  } else if (!volumeTimer) {
+    volumeTimer = setTimeout(fire, Math.max(0, 250 - (Date.now() - volumeSentAt)));
+  }
+}
+
 // ---------- eventos ----------
 
 document.addEventListener('submit', (e) => {
@@ -877,7 +980,8 @@ document.addEventListener('click', async (e) => {
     case 'bet-cancel': return void (await run('bets.cancel', { id }, 'Apuesta cancelada. Se devolvieron los puntos.'));
     case 'song-toggle': return void (await run(state.song.status === 'playing' ? 'song.pause' : 'song.play', {}));
     case 'song-stop': return void (await run('song.stop', {}, 'Canción detenida.'));
-    case 'song-change': return void (await run('song.change', {}, 'Otra canción al azar.'));
+    case 'song-change': return void (await run('song.change', {}, 'Pasó a la siguiente canción.'));
+    case 'song-level': return void (await run('song.volume', { lowered: !state.song.lowered }));
     case 'song-track': return void (await run('song.play', { track: b.dataset.track }, `Suena ${songTitle(b.dataset.track)}.`));
     case 'song-rate': return void (await run('song.rate', { rate: Number(b.dataset.rate) }));
     case 'song-seek': return void (await seekSong());
@@ -996,6 +1100,22 @@ document.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.matches('[data-volume]')) {
+    ui.holdUntil = Date.now() + 1200;
+    paintMeter(t.parentElement, Number(t.value) / 100);
+    $('[data-vol-text]').textContent = percent(Number(t.value) / 100);
+    sendVolume(Number(t.value) / 100);
+    return;
+  }
+  if (t.matches('[data-seek-range]')) {
+    ui.scrubbing = true;
+    ui.holdUntil = Date.now() + 1200;
+    const length = Number(t.max);
+    paintMeter(t.parentElement, length ? Number(t.value) / length : 0);
+    $('[data-seek-time]').textContent = `${formatTime(Number(t.value))} / ${formatTime(length)}`;
+    return;
+  }
   if (e.target.closest('form[data-form]')) ui.dirty = true;
   if (e.target.matches('[data-filter]')) {
     ui.filter = e.target.value;
@@ -1007,8 +1127,24 @@ document.addEventListener('input', (e) => {
   }
 });
 
+// Soltar la barra de tiempo (aunque no haya cambiado de lugar) devuelve el panel a su ritmo normal.
+document.addEventListener('pointerup', () => setTimeout(() => { ui.scrubbing = false; }, 80));
+document.addEventListener('focusout', (e) => {
+  if (e.target.matches?.('[data-seek-range]')) ui.scrubbing = false;
+});
+
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.matches('[data-volume]')) {
+    sendVolume(Number(t.value) / 100, true);
+    return;
+  }
+  if (t.matches('[data-seek-range]')) {
+    const seconds = Number(t.value);
+    ui.holdUntil = Date.now() + 1200;
+    run('song.seek', { seconds }, `Canción en ${formatTime(seconds)}.`).finally(() => { ui.scrubbing = false; });
+    return;
+  }
   if (t.matches('[data-photo]')) {
     uploadPrizePhoto(t);
     return;

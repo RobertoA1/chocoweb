@@ -7,8 +7,8 @@ import { DrawError, pickGame, pickDraw, DUEL_CHANCE, secureRng } from './draw.js
 import { prizeDisplay } from '../public/js/prize-display.js';
 import { activeMarket, finishMarket, gameOptions, marketSummary, normalizeEmail, optionId, restoreMarket, totalPoints } from './bets.js';
 import { parseRoster } from './roster.js';
-import { trackNames } from './music.js';
-import { SONG_RATE, SONG_SEEK_MAX, SONG_STATUSES, quietSong, songPosition } from '../public/js/song.js';
+import { listTracks } from './music.js';
+import { SONG_RATE, SONG_SEEK_MAX, SONG_STATUSES, SONG_TRACKS_MAX, buildQueue, formatTime, quietSong, songNow } from '../public/js/song.js';
 
 export class CmdError extends Error {}
 
@@ -73,44 +73,109 @@ function cancelGameMarket(state, roundId) {
 }
 
 // ---- música de fondo (ver public/js/song.js) ----
-// Cada cambio sube `seq`: las pantallas saltan al punto exacto en vez de esperar a despegarse.
-function playSong(store, track, { rate = 1 } = {}) {
+// El servidor decide el orden una sola vez (la cola) y cada pantalla calcula el resto con songNow. Cada cambio que
+// hace alguien (empezar, pausar, mover, cambiar) vuelve a anclar el punto y sube `seq`: las pantallas saltan al
+// punto exacto en vez de esperar a despegarse. Que una canción pase a la siguiente por sí sola no toca el estado.
+
+// Las canciones de la carpeta ahora mismo, como las guarda el estado: { name, dur }. La biblioteca puede dar
+// nombres sueltos o { name, duration }.
+function libraryOf(store) {
+  const out = [];
+  const seen = new Set();
+  for (const item of store.library() ?? []) {
+    const name = typeof item === 'string' ? item : item?.name;
+    if (typeof name !== 'string' || !name || name.length > 200 || seen.has(name)) continue;
+    seen.add(name);
+    const dur = Number(typeof item === 'string' ? NaN : item.duration);
+    out.push({ name, dur: Number.isFinite(dur) && dur > 0 ? dur : null });
+    if (out.length >= SONG_TRACKS_MAX) break;
+  }
+  return out;
+}
+
+// Empieza una cola nueva: por `first` si está en la carpeta o, si no, por una al azar que no sea `avoid` (la que
+// sonó antes) mientras haya otra. Devuelve false si la carpeta está vacía.
+function startSong(store, { first = null, avoid = null, rate } = {}) {
+  const tracks = libraryOf(store);
+  if (!tracks.length) return false;
+  let start = first === null ? -1 : tracks.findIndex((t) => t.name === first);
+  if (start < 0) {
+    const all = tracks.map((_, k) => k);
+    const pool = all.filter((k) => tracks[k].name !== avoid);
+    const from = pool.length ? pool : all;
+    start = from[store.rng(from.length)];
+  }
   const song = store.state.song;
-  Object.assign(song, { track, status: 'playing', pos: 0, at: store.now(), rate, seq: song.seq + 1 });
+  Object.assign(song, {
+    track: tracks[start].name, tracks, queue: buildQueue(tracks.length, start, (n) => store.rng(n)), i: 0,
+    status: 'playing', pos: 0, at: store.now(), rate: rate ?? song.rate, seq: song.seq + 1, lowered: false,
+  });
+  return true;
+}
+
+// Fija dónde va la canción ahora (en qué lugar de la cola y en qué segundo) y aplica lo que cambia el operador.
+function anchorSong(store, patch = {}) {
+  const song = store.state.song;
+  const now = store.now();
+  const live = songNow(song, now);
+  if (live && song.queue.length) Object.assign(song, { i: live.index % song.queue.length, track: live.track, pos: live.pos, at: now });
+  Object.assign(song, patch, { seq: song.seq + 1 });
+  return live;
 }
 
 function stopSong(store) {
   const song = store.state.song;
   if (song.status === 'stopped') return;
-  Object.assign(song, { status: 'stopped', pos: 0, at: store.now(), seq: song.seq + 1 });
+  Object.assign(song, { status: 'stopped', pos: 0, at: store.now(), seq: song.seq + 1, lowered: false });
 }
 
-// Al azar entre las canciones de la carpeta, sin repetir la que ya sonaba mientras haya otra.
-function randomTrack(store) {
-  const library = store.library();
-  const others = library.filter((name) => name !== store.state.song.track);
-  const pool = others.length ? others : library;
-  return pool.length ? pool[store.rng(pool.length)] : null;
-}
-
-// Cuando una actividad empieza a jugarse (lucha confirmada o actividad abierta publicada) suena una canción al azar.
-// Si la carpeta está vacía, la sala sigue con su música de espera.
+// Cuando una actividad empieza a jugarse (lucha confirmada o actividad abierta publicada) la música sube a su nivel;
+// si no sonaba ninguna, empieza una al azar. Si la carpeta está vacía, la sala sigue con su música de espera.
 function startActivitySong(store) {
-  const track = randomTrack(store);
-  if (track) playSong(store, track);
+  const song = store.state.song;
+  song.lowered = false;
+  if (song.status === 'stopped') startSong(store, { avoid: song.track, rate: 1 });
+}
+
+// La actividad vuelve a estar en juego sin empezar otra (deshacer un cierre): la música solo recupera su nivel.
+function raiseSong(store) {
+  store.state.song.lowered = false;
+}
+
+// Cuando una actividad termina (se cierra, se cancela o se sortea otra) la música no se detiene: baja de volumen.
+function lowerSong(store) {
+  const song = store.state.song;
+  if (song.status !== 'stopped') song.lowered = true;
 }
 
 function normalizeSong(raw) {
   const base = quietSong();
   if (!raw || typeof raw !== 'object') return base;
   const rate = Number(raw.rate);
+  const volume = Number(raw.volume);
+  let tracks = Array.isArray(raw.tracks) && raw.tracks.length <= SONG_TRACKS_MAX && raw.tracks.every((t) => t && typeof t.name === 'string' && t.name && t.name.length <= 200)
+    ? raw.tracks.map((t) => ({ name: t.name, dur: Number.isFinite(t.dur) && t.dur > 0 ? t.dur : null }))
+    : [];
+  let queue = tracks.length && Array.isArray(raw.queue) && raw.queue.length <= 2000 && raw.queue.every((k) => Number.isInteger(k) && k >= 0 && k < tracks.length)
+    ? raw.queue.slice()
+    : [];
+  let track = typeof raw.track === 'string' && raw.track ? raw.track.slice(0, 200) : null;
+  if (!queue.length) {
+    // Un estado de antes de la cola (una sola canción) o dañado: queda esa canción sola, que da vueltas.
+    tracks = track ? [{ name: track, dur: null }] : [];
+    queue = track ? [0] : [];
+  }
+  const i = queue.length && Number.isInteger(raw.i) && raw.i >= 0 ? raw.i % queue.length : 0;
+  if (queue.length) track = tracks[queue[i]].name;
   const song = {
-    track: typeof raw.track === 'string' && raw.track ? raw.track.slice(0, 200) : null,
+    track, tracks, queue, i,
     status: SONG_STATUSES.includes(raw.status) ? raw.status : 'stopped',
     pos: Number.isFinite(raw.pos) && raw.pos >= 0 ? Math.min(raw.pos, SONG_SEEK_MAX) : 0,
     at: Number.isFinite(raw.at) ? Math.trunc(raw.at) : 0,
     rate: Number.isFinite(rate) ? Math.min(SONG_RATE.max, Math.max(SONG_RATE.min, rate)) : 1,
     seq: Number.isInteger(raw.seq) && raw.seq >= 0 ? raw.seq : 0,
+    volume: Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1,
+    lowered: raw.lowered === true,
   };
   if (!song.track) song.status = 'stopped';
   return song;
@@ -118,7 +183,7 @@ function normalizeSong(raw) {
 
 // `theme` y las horas mandan los colores navideños de /pantalla (ver public/js/palette.js).
 const SETTING_DEFAULTS = {
-  avoidRepeatGames: true,
+  avoidLastGame: false,
   avoidRepeatPlayers: false,
   music: true,
   sfx: true,
@@ -154,6 +219,7 @@ function seedState() {
     settings: { ...SETTING_DEFAULTS, duels: true },
     draw: null,
     draft: null,
+    lastGameId: null,
     song: quietSong(),
     leaderboard: { top: 5 },
     prizes: initialPrizes(),
@@ -164,7 +230,7 @@ function seedState() {
 }
 
 export class Store extends EventEmitter {
-  constructor({ dir, initialState, timers = true, rng = secureRng, now = () => Date.now(), library = trackNames } = {}) {
+  constructor({ dir, initialState, timers = true, rng = secureRng, now = () => Date.now(), library = listTracks } = {}) {
     super();
     this.rng = rng;
     this.library = library;
@@ -228,6 +294,8 @@ export class Store extends EventEmitter {
     s.log ||= [];
     s.prizes ||= [];
     s.settings = { ...SETTING_DEFAULTS, ...s.settings };
+    delete s.settings.avoidRepeatGames; // la regla de no repetir actividades ya jugadas se quitó: ver avoidLastGame
+    s.lastGameId ??= null;
     if (!THEMES.includes(s.settings.theme)) s.settings.theme = SETTING_DEFAULTS.theme;
     const from = toMinutes(s.settings.nightFrom);
     const to = toMinutes(s.settings.nightTo);
@@ -423,6 +491,7 @@ export class Store extends EventEmitter {
       result: null,
     };
     this.state.draft = null;
+    this.state.lastGameId = game.id;
     this.state.scene = 'sorteo';
     return true;
   }
@@ -724,7 +793,7 @@ const COMMANDS = {
 
   'settings.set'(p) {
     const s = this.state.settings;
-    if (p.avoidRepeatGames !== undefined) s.avoidRepeatGames = bool(p.avoidRepeatGames);
+    if (p.avoidLastGame !== undefined) s.avoidLastGame = bool(p.avoidLastGame);
     if (p.avoidRepeatPlayers !== undefined) s.avoidRepeatPlayers = bool(p.avoidRepeatPlayers);
     if (p.music !== undefined) s.music = bool(p.music);
     if (p.sfx !== undefined) s.sfx = bool(p.sfx);
@@ -754,7 +823,7 @@ const COMMANDS = {
     let game;
     let chosenBy;
     if (gameId === null || gameId === undefined || gameId === 'random') {
-      game = pickGame(games, { avoidRepeat: settings.avoidRepeatGames, rng: this.rng });
+      game = pickGame(games, { avoidId: settings.avoidLastGame ? this.state.lastGameId : null, rng: this.rng });
       chosenBy = 'random';
     } else {
       game = games.find((g) => g.id === Number(gameId));
@@ -788,7 +857,7 @@ const COMMANDS = {
     const { games, settings } = this.state;
     let game;
     if (gameId === null || gameId === undefined || gameId === 'random') {
-      game = pickGame(games, { avoidRepeat: settings.avoidRepeatGames, rng: this.rng });
+      game = pickGame(games, { avoidId: settings.avoidLastGame ? this.state.lastGameId : null, rng: this.rng });
     } else {
       game = games.find((g) => g.id === gameId);
       if (!game) throw new CmdError('Juego no encontrado.');
@@ -813,6 +882,7 @@ const COMMANDS = {
       winner: null,
       result: null,
     };
+    this.state.lastGameId = game.id;
     this.state.scene = 'sorteo';
   },
 
@@ -901,7 +971,7 @@ const COMMANDS = {
     const hadPublicDraw = Boolean(d);
     this.state.draft = null;
     if (hadPublicDraw) {
-      stopSong(this);
+      lowerSong(this);
       cancelGameMarket(this.state, d.roundId);
       this.state.draw = null;
       this.state.scene = returnScene && SCENES.includes(returnScene) ? returnScene : 'contador';
@@ -916,7 +986,7 @@ const COMMANDS = {
     try {
       COMMANDS['draw.prepare'].call(this, { gameId });
       cancelGameMarket(this.state, previousDraw?.roundId);
-      stopSong(this);
+      lowerSong(this);
     } catch (err) {
       this.state.draw = previousDraw;
       this.state.draft = previousDraft;
@@ -1004,7 +1074,7 @@ const COMMANDS = {
     }
     if (game) game.played = true;
     d.phase = 'result';
-    stopSong(this);
+    lowerSong(this);
     d.winner = {
       type: first.team === null ? 'player' : 'team',
       team: first.team,
@@ -1050,6 +1120,7 @@ const COMMANDS = {
       d.result = { ...d.result, closeId: null, closedAt: null };
     }
     this.state.scene = 'sorteo';
+    raiseSong(this);
     return label;
   },
 
@@ -1063,13 +1134,13 @@ const COMMANDS = {
 
   // ---- música de fondo: lo que hace el operador desde /control ----
 
-  // Sin pista: reanuda si está en pausa, repite la última si estaba detenida o elige una al azar. Con pista: esa, desde el inicio.
+  // Sin pista: reanuda si está en pausa o, si estaba detenida, empieza una cola nueva al azar (sin empezar por la
+  // última que sonó). Con pista: empieza por esa y sigue al azar.
   'song.play'({ track } = {}) {
     const song = this.state.song;
-    const library = this.library();
     if (track !== undefined && track !== null) {
-      if (!library.includes(track)) throw new CmdError('Esa canción no está en la carpeta musica-fondo.');
-      playSong(this, track, { rate: song.rate });
+      if (!libraryOf(this).some((t) => t.name === track)) throw new CmdError('Esa canción no está en la carpeta musica-fondo.');
+      startSong(this, { first: track });
       return;
     }
     if (song.status === 'playing') return;
@@ -1077,51 +1148,68 @@ const COMMANDS = {
       Object.assign(song, { status: 'playing', at: this.now(), seq: song.seq + 1 });
       return;
     }
-    const again = song.track && library.includes(song.track) ? song.track : randomTrack(this);
-    if (!again) throw new CmdError('La carpeta musica-fondo no tiene canciones.');
-    playSong(this, again, { rate: song.rate });
+    if (!startSong(this, { avoid: song.track })) throw new CmdError('La carpeta musica-fondo no tiene canciones.');
   },
 
   'song.pause'() {
-    const song = this.state.song;
-    if (song.status !== 'playing') throw new CmdError('No hay una canción sonando.');
-    const now = this.now();
-    Object.assign(song, { status: 'paused', pos: songPosition(song, now), at: now, seq: song.seq + 1 });
+    if (this.state.song.status !== 'playing') throw new CmdError('No hay una canción sonando.');
+    anchorSong(this, { status: 'paused' });
   },
 
+  // Detenerla es lo único que apaga la música: terminar una actividad solo baja el volumen.
   'song.stop'() {
     if (this.state.song.status === 'stopped') throw new CmdError('La canción ya está detenida.');
     stopSong(this);
   },
 
+  // Mueve la canción que suena a un segundo de ella (no más allá de su final).
   'song.seek'({ seconds } = {}) {
     const song = this.state.song;
     if (song.status === 'stopped') throw new CmdError('Reproduce una canción antes de moverla.');
     const to = Number(seconds);
     if (!Number.isFinite(to) || to < 0 || to > SONG_SEEK_MAX) throw new CmdError('Escribe un tiempo válido, por ejemplo 1:30.');
-    Object.assign(song, { pos: to, at: this.now(), seq: song.seq + 1 });
+    const live = songNow(song, this.now());
+    if (live?.dur && to > live.dur) throw new CmdError(`Esa canción dura ${formatTime(live.dur)}.`);
+    anchorSong(this, { pos: to });
   },
 
   'song.rate'({ rate } = {}) {
-    const song = this.state.song;
     const next = Number(rate);
     if (!Number.isFinite(next) || next < SONG_RATE.min || next > SONG_RATE.max) {
       throw new CmdError(`La velocidad va de ${SONG_RATE.min}× a ${SONG_RATE.max}×.`);
     }
-    const now = this.now();
-    Object.assign(song, { pos: songPosition(song, now), at: now, rate: next, seq: song.seq + 1 });
+    anchorSong(this, { rate: next });
   },
 
-  // Otra canción: la pedida o, sin pedir ninguna, una al azar distinta de la actual. Empieza a sonar desde el inicio.
+  // Pasa a otra canción con el fundido de siempre: la pedida o, sin pedir ninguna, la que anuncia «Siguiente».
+  // Si no sonaba nada, empieza una cola al azar.
   'song.change'({ track } = {}) {
-    const library = this.library();
+    const song = this.state.song;
     if (track !== undefined && track !== null) {
-      if (!library.includes(track)) throw new CmdError('Esa canción no está en la carpeta musica-fondo.');
-    } else {
-      track = randomTrack(this);
-      if (!track) throw new CmdError('La carpeta musica-fondo no tiene canciones.');
+      if (!libraryOf(this).some((t) => t.name === track)) throw new CmdError('Esa canción no está en la carpeta musica-fondo.');
+      startSong(this, { first: track });
+      return;
     }
-    playSong(this, track, { rate: this.state.song.rate });
+    if (song.status === 'stopped' || !song.queue.length) {
+      if (!startSong(this, { avoid: song.track })) throw new CmdError('La carpeta musica-fondo no tiene canciones.');
+      return;
+    }
+    const live = songNow(song, this.now());
+    const to = (live.index + 1) % song.queue.length;
+    Object.assign(song, { i: to, track: song.tracks[song.queue[to]].name, pos: 0, at: this.now(), status: 'playing', seq: song.seq + 1 });
+  },
+
+  // El nivel de la música: `value` de 0 a 1 es el que fija el operador y `lowered` dice si está en su nivel bajo
+  // (donde queda sola al terminar una actividad) o en el normal. No mueve la canción.
+  'song.volume'({ value, lowered } = {}) {
+    const song = this.state.song;
+    if (value === undefined && lowered === undefined) throw new CmdError('Indica el volumen.');
+    if (value !== undefined) {
+      const level = Number(value);
+      if (!Number.isFinite(level) || level < 0 || level > 1) throw new CmdError('El volumen va de 0 a 100 %.');
+      song.volume = Math.round(level * 100) / 100;
+    }
+    if (lowered !== undefined) song.lowered = bool(lowered);
   },
 
   'leaderboard.set'({ top }) {
@@ -1138,6 +1226,7 @@ const COMMANDS = {
     this.state.games.forEach((g) => (g.played = false));
     this.state.log = [];
     this.state.draw = null;
+    this.state.lastGameId = null;
   },
 
   'points.undo'() {

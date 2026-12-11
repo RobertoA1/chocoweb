@@ -2,11 +2,14 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { CmdError, Store } from '../server/store.js';
 import { createSupabase, PHOTO_KEY, PHOTO_LIMIT, PHOTO_TYPES } from '../server/supabase.js';
+import { loadEnv } from '../server/env.js';
+
+loadEnv();
 
 const [command, path = join(process.env.DATA_DIR || 'data', 'state.json')] = process.argv.slice(2);
 
 try {
-  if (command !== 'importar') throw new CmdError('Uso: node --env-file=.env scripts/supabase.js importar [ruta a state.json]');
+  if (command !== 'importar') throw new CmdError('Uso: node scripts/supabase.js importar [ruta a state.json]');
   const supabase = createSupabase({
     url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY,
   });

@@ -70,15 +70,17 @@ test('el azar se reparte: cada persona sale en una fracción razonable', () => {
   }
 });
 
-test('pickGame respeta los jugados y falla cuando ya salieron todos', () => {
+test('pickGame deja repetir actividades y, si se pide, evita solo la inmediata anterior', () => {
   const games = [
     { id: 1, played: true },
-    { id: 2, played: false },
+    { id: 2, played: true },
     { id: 3, played: true },
   ];
-  for (let i = 0; i < 100; i++) assert.equal(pickGame(games).id, 2);
-  assert.throws(() => pickGame(games.map((g) => ({ ...g, played: true }))), DrawError);
-  assert.ok(pickGame(games.map((g) => ({ ...g, played: true })), { avoidRepeat: false }));
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) seen.add(pickGame(games).id);
+  assert.deepEqual([...seen].sort(), [1, 2, 3], 'haber jugado una actividad no la quita del azar');
+  for (let i = 0; i < 200; i++) assert.notEqual(pickGame(games, { avoidId: 2 }).id, 2);
+  assert.equal(pickGame([{ id: 7 }], { avoidId: 7 }).id, 7, 'si es la única, se repite');
   assert.throws(() => pickGame([]), DrawError);
 });
 

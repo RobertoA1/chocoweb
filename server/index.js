@@ -11,6 +11,7 @@ import { COOKIE, createAuth, createLimiter, parseCookies } from './auth.js';
 import { createPlayerAuth, GOOGLE_FLOW_COOKIE, PLAYER_COOKIE, PLAYER_TTL } from './player-auth.js';
 import { normalizeEmail } from './bets.js';
 import { MUSIC_DIR, listTracks } from './music.js';
+import { loadEnv } from './env.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(root, 'public');
@@ -444,4 +445,8 @@ export function start({ port = Number(process.env.PORT) || 3000, host = process.
   return { server, store };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) start();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const loaded = loadEnv();
+  if (loaded.length) console.log(`[chocoweb] .env cargado: ${loaded.join(', ')}`); // solo los nombres, nunca los valores
+  start();
+}

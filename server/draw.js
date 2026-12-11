@@ -16,12 +16,12 @@ export function shuffle(list, rng = secureRng) {
   return a;
 }
 
-export function pickGame(games, { avoidRepeat = true, rng = secureRng } = {}) {
+// Las actividades pueden repetirse. Con `avoidId` (la última que se transmitió) se evita la inmediata anterior,
+// salvo que sea la única que hay.
+export function pickGame(games, { avoidId = null, rng = secureRng } = {}) {
   if (!games.length) throw new DrawError('No hay juegos cargados. Agrégalos en Datos.');
-  const pool = avoidRepeat ? games.filter((g) => !g.played) : games;
-  if (!pool.length) {
-    throw new DrawError('Ya salieron todos los juegos. Elige uno a mano o reinicia los jugados.');
-  }
+  const others = avoidId === null ? games : games.filter((g) => g.id !== avoidId);
+  const pool = others.length ? others : games;
   return pool[rng(pool.length)];
 }
 

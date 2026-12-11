@@ -36,7 +36,7 @@ npm test                                  # node --test "test/*.test.js"; todas 
 .claude/skills/impeccable/scripts/impeccable detect --json public   # debe imprimir []
 ```
 
-Variables: `CONTROL_PASSWORD` (si falta, el servidor inventa una y la imprime), `PORT` (3000), `HOST`, `DATA_DIR` (`./data`, ahí vive `state.json`), `SESSION_SECRET`, `TRUST_PROXY`. `data/`, `*.log` y `.impeccable/review|live|build` están en `.gitignore`.
+Variables: `CONTROL_PASSWORD` (si falta, el servidor inventa una y la imprime), `PORT` (3000), `HOST`, `DATA_DIR` (`./data`, ahí vive `state.json`), `SESSION_SECRET`, `TRUST_PROXY`. `npm start`, `npm run dev` y los scripts de `scripts/` cargan un `.env` de la raíz si existe (`server/env.js`; una variable que ya venga del entorno gana, las pruebas y Vercel no lo leen). `data/`, `*.log` y `.impeccable/review|live|build` están en `.gitignore`.
 
 Para Vercel, sigue la sección de despliegue del README. `api/chocoweb.js` atiende las tres vistas y `server/supabase.js` guarda el estado por versión. El navegador consulta el estado por HTTP en producción. Las fotos se guardan en el bucket privado de Supabase y el avance al Top 5 usa la hora guardada del cierre.
 
@@ -51,16 +51,18 @@ server/
   draw.js     Sorteo: sin repetidos, equipos, presentes, desempate (pickDraw)
   store.js    Estado, comandos (scene.set, draw.game, draw.players, draw.winner, ...) y persistencia
   roster.js   Lee la lista inicial de participantes (`participants.import`)
-  music.js    Lee la carpeta `public/musica-fondo/` (nombres y versión de cada canción)
+  music.js    Lee la carpeta `public/musica-fondo/` (nombre, versión y duración de cada canción)
+  audio-duration.js  Lee la duración de un mp3/ogg/opus/m4a/wav/flac/aac de sus cabeceras (null si no puede)
+  env.js      Carga `.env` (solo `npm start`, `npm run dev` y los scripts; las pruebas no lo leen)
 public/
   pantalla.html, js/screen.js, css/screen.css   Orquesta /pantalla (escenas, reloj, sorteo)
   js/shared.js     Constantes y tiempos que usan el servidor Y las pantallas (SPIN, DUELS, DUEL, ...)
   js/reel.js       La ruleta (solo baja; puesto empatado y segundo giro)
   js/fx.js         Transiciones entre escenas
   js/sound.js      WebAudio: dos canales (música, efectos), ducking, música de duelo y el circuito de la canción de fondo
-  js/song.js       Cuentas de la canción de fondo: posición, vueltas, tiempo, qué bajar o quitar de la copia (datos puros)
+  js/song.js       Cuentas de la canción de fondo: `songNow` (cuál suena y cuál sigue), cola al azar, fundido, volumen, tiempo, qué bajar o quitar de la copia (datos puros)
   js/song-library.js  La copia de las canciones en IndexedDB y su puesta al día contra `/musica-fondo/lista.json`
-  js/song-player.js   Pone a sonar `state.song` y la mantiene en su punto
+  js/song-player.js   Pone a sonar `state.song` en dos canales (uno entra mientras el otro sale) y lo mantiene en su punto
   musica-fondo/    Las canciones (mp3, ogg, m4a, wav, opus, flac); la carpeta se lee al momento, sin reiniciar
   js/palette.js    Colores navideños de /pantalla: pino de tarde, azul de noche, hora de la noche y contraste (datos puros)
   js/score.js      Partituras de calma, tensa y fiesta (datos puros)
@@ -87,7 +89,7 @@ test/         draw, store, server, score y skits (node:test)
 4. **El WebSocket de `/pantalla` es de solo lectura.** `/control` y su socket exigen la cookie y un origen válido.
 5. **Un jugador no se repite dentro de una partida.** La regla vive en `server/draw.js`.
 6. **Las ruletas de jugadores solo bajan.** El carrusel del sorteo de actividades avanza horizontalmente, pero muestra una actividad que el servidor ya eligió.
-7. **Los ajustes de sala persisten** en `DATA_DIR/state.json` (`settings.music`, `sfx`, `duels`, `noel`, `surprises`, `theme`, `nightFrom`, `nightTo`, `avoidRepeatGames`, `avoidRepeatPlayers`), igual que `song` (la canción de fondo: pista, estado, posición, velocidad). Si una prueba los deja apagados, el siguiente script no oirá nada.
+7. **Los ajustes de sala persisten** en `DATA_DIR/state.json` (`settings.music`, `sfx`, `duels`, `noel`, `surprises`, `theme`, `nightFrom`, `nightTo`, `avoidLastGame`, `avoidRepeatPlayers`), igual que `song` (la canción de fondo: cola, estado, posición, velocidad, volumen). Las actividades pueden repetirse; `avoidLastGame` (apagada) solo evita la última transmitida (`state.lastGameId`). Si una prueba los deja apagados, el siguiente script no oirá nada.
 8. **Cada animación nueva tiene ruta de movimiento reducido** y no corre en la vista previa de `/control` (`?preview=1`).
 
 ### Duelos de desempate
@@ -123,8 +125,9 @@ test/         draw, store, server, score y skits (node:test)
 ### Participantes y canción de fondo
 
 - **Los participantes llegan por lista, no por Google.** `participants.import` (texto `nombre, correo` por línea, ver `server/roster.js`) crea o renombra por correo y es todo o nada. `/jugador` busca por el correo del Google verificado (`findPlayer` en `server/index.js`); no hay registro de nombres. Un perfil viejo con `googleSub` se encuentra igual, porque guardó su correo.
-- **El servidor elige la canción** (`rng` del store, sin repetir la anterior) cuando una actividad empieza a jugarse: `draw.confirm` y `draw.publish`. La detienen `draw.close`, `draw.cancel` y `draw.redraw`. Los comandos `song.*` son los del operador. Todo cambio sube `song.seq` y las pantallas saltan al punto exacto; sin cambios solo corrigen si se despegan más de `SONG_DRIFT`.
-- **La posición no se manda, se calcula:** `songPosition(song, sock.now())` en `public/js/song.js`. No agregues un reloj propio de la canción en la pantalla.
+- **El servidor decide el orden una sola vez y las pantallas lo calculan.** `song = { track, tracks, queue, i, status, pos, at, rate, seq, volume, lowered }`: `tracks` es la carpeta en ese momento con la duración de cada una (`dur`), `queue` el orden al azar (varias vueltas mezcladas, nunca la misma dos veces seguidas; `buildQueue`) y `i`/`pos`/`at` dónde iba en un instante. `songNow(song, sock.now())` (en `public/js/song.js`) dice cuál suena, en qué segundo y cuál sigue, y pasa a la siguiente 2 s (`SONG_FADE`) antes de que acabe la actual: que una canción pase a otra no cambia el estado ni sube `seq`. Los comandos que mueven algo (`song.pause|seek|rate|change|play`) vuelven a anclar el punto con `anchorSong` y suben `seq`; `song.volume` (`value` 0 a 1 y `lowered`) no sube `seq`. **Las duraciones salen del servidor** (`audio-duration.js`) para que todas las pantallas corten a la vez; una canción sin duración da vueltas y no avanza sola.
+- **La música no se detiene al terminar una actividad: baja.** `draw.confirm` y `draw.publish` suben el nivel (`lowered=false`) y, solo si no sonaba nada, empiezan una canción al azar (distinta de la anterior); `draw.close`, `draw.cancel` y `draw.redraw` ponen `lowered=true` (`SONG_LOW` = 25 % del volumen; baja con constante de 3 s y sube con 1 s, en `sound.js`); `draw.undoClose` solo sube el nivel. Solo `song.stop` la apaga. Una canción en pausa sigue en pausa aunque cambie la actividad.
+- **La posición no se manda, se calcula:** `songNow(song, sock.now())` en `public/js/song.js`. No agregues un reloj propio de la canción en la pantalla. El fundido son dos `<audio>` con su ganancia (`sound.song.slots()`, `fadeIn`, `fadeOut`, curvas de potencia constante `fadeInCurve`/`fadeOutCurve`); el reproductor carga la siguiente en el canal libre 12 s antes.
 - **Mientras `song.status` sea `playing` o `paused` y el archivo se pueda leer, la música 8-bit calla** (`sound.song.setActive`). Si el archivo falla, vuelve sola. La canción pasa por el canal «Música»: `settings.music` y el gesto del navegador la gobiernan.
 - **Las canciones viven en `public/musica-fondo/`; el repositorio no trae ninguna** (las pone el organizador, que decide si las commitea para Vercel). `lista.json` se arma al pedirlo (en Vercel, en el build: `scripts/vercel-assets.js`). Cada pantalla las guarda en IndexedDB y se pone al día con `planSync`.
 
