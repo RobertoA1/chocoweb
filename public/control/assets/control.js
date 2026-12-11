@@ -1,6 +1,7 @@
 import { connect } from '/js/socket.js';
 import { prizeImageUrl } from '/js/prize-display.js';
 import { $, $$, html, mount, dayText, split, pad2, toLocalInput, esc, activityIcon } from '/js/dom.js';
+import { SONG_LIST, SONG_RATES, formatTime, parseTime, songPosition, songTitle, songUrl, wrapPosition } from '/js/song.js';
 import { SCENES, SCENE_LABEL, SPIN, DUELS, DUEL_KINDS, DUEL, FIGHT_STYLES, FIGHT_STYLE_KEYS, DEFAULT_POINTS_BY_PLACE, ACTIVITY_ICONS, ACTIVITY_ICON_KEYS, normalizeActivityIcon, activityTypeKey, activityTypeLabel, hex, modeText, playersSettleMs, teamLetter, secondsUntil } from '/js/shared.js';
 
 const TABS = [
@@ -9,6 +10,7 @@ const TABS = [
   ['sorteo', 'Actividades'],
   ['leaderboard', 'Leaderboard'],
   ['premios', 'Premios Sistemas'],
+  ['musica', 'Música'],
   ['datos', 'Datos'],
 ];
 const FORM_PANELS = new Set(['contador', 'premios', 'datos']);
@@ -26,6 +28,8 @@ const ui = {
   transmitUntil: 0,
   filter: '',
   timer: null,
+  songs: { tracks: null, at: 0 }, // lo que hay en la carpeta musica-fondo
+  lengths: new Map(), // duración de cada canción, leída de sus metadatos
 };
 
 const panel = $('#panel');
@@ -58,6 +62,10 @@ const sock = connect({
       say('Hay cambios guardados por otra sesión. Guarda o descarta lo tuyo para verlos.', false);
       return;
     }
+    if (ui.tab === 'musica' && document.activeElement?.matches?.('[data-seek]')) {
+      updateSongReadout(); // no se pisa lo que alguien está escribiendo
+      return;
+    }
     renderPanel();
   },
 });
@@ -76,8 +84,8 @@ function say(text, error = false) {
 
 async function run(name, payload, okText) {
   try {
-    await sock.command(name, payload);
-    if (okText) say(okText);
+    const result = await sock.command(name, payload);
+    if (okText) say(typeof okText === 'function' ? okText(result) : okText);
     return true;
   } catch (err) {
     say(err.message, true);
@@ -399,6 +407,7 @@ function panelSorteo() {
         <label class="field prepare-teams"><span>Equipos</span><input type="number" data-prepare="teams" min="2" max="8" value="${selected.teams}"></label>
         <label class="field prepare-teams"><span>Por equipo</span><input type="number" data-prepare="perTeam" min="1" max="8" value="${selected.perTeam}"></label>
       </div>` : ''}
+      ${d && d.phase !== 'result' ? songBrief() : ''}
       ${draft ? html`<p class="notice-inline">Preparado: ${activity.name}. La sala sigue viendo ${SCENE_LABEL[state.scene]}.</p><p id="transmit-help" class="help">Para transmitirlo, pulsa dos veces Actividades / Sorteo en “Mostrar en pantalla”.</p><button class="btn btn-quiet" data-act="draw-cancel">Descartar borrador</button>` : ''}
       ${summary}
     </div>
@@ -617,7 +626,13 @@ function panelDatos() {
   return html`${head('Datos')}
     <section class="section">
       <h3>Participantes (${participants.length})</h3>
-      <p class="help">Los participantes aparecen al iniciar sesión con Google y registrar su nombre en /jugador.</p>
+      <p class="help">Todos los de la lista participan, entren o no a /jugador. Al iniciar sesión con Google, cada persona encuentra su perfil por el correo y ve los puntos que ya tiene.</p>
+      <form data-form="roster" class="stack">
+        <label for="roster-text">Lista inicial: una persona por línea, con su correo @unitru.edu.pe</label>
+        <textarea id="roster-text" name="text" rows="6" spellcheck="false" autocomplete="off" placeholder="Ana Pérez Ríos, aperez@unitru.edu.pe&#10;Quezada Rodríguez, Roberto Enrique, rquezada@unitru.edu.pe"></textarea>
+        <p class="help">Cargar la lista otra vez no borra a nadie: quien repite su correo conserva sus puntos y solo cambia de nombre. Una línea con error cancela toda la carga.</p>
+        <div class="actions"><button class="btn btn-primary" type="submit">Cargar lista</button></div>
+      </form>
       ${participants.length ? html`<ol class="dump">${participants.map((p) => html`<li class="row ${p.present ? '' : 'is-dim'}">
         <span class="addr">${hex(p.id)}</span><span class="what"><b>${p.name}</b>${p.email ? html`<small>${p.email}</small>` : ''}</span>
         <label class="check"><input type="checkbox" data-present="${p.id}" ${p.present ? 'checked' : ''}>Presente</label>
@@ -641,12 +656,103 @@ function panelDatos() {
     </section>`;
 }
 
+// ---- música de fondo ----
+
+const SONG_WORD = { playing: 'Sonando', paused: 'En pausa', stopped: 'Detenida' };
+
+// La lista de la carpeta y la duración de cada canción no vienen en el estado: se piden aquí, sin tocar el audio de la sala.
+async function loadSongs() {
+  if (Date.now() - ui.songs.at < 8000) return;
+  ui.songs.at = Date.now();
+  try {
+    const reply = await fetch(SONG_LIST, { cache: 'no-cache' });
+    const { tracks } = await reply.json();
+    const before = JSON.stringify(ui.songs.tracks);
+    ui.songs.tracks = Array.isArray(tracks) ? tracks : [];
+    if (before !== JSON.stringify(ui.songs.tracks) && ui.tab === 'musica' && !document.activeElement?.matches?.('[data-seek]')) renderPanel();
+  } catch {
+    ui.songs.tracks ??= [];
+  }
+}
+
+function probeLength(name) {
+  if (!name || ui.lengths.has(name)) return;
+  ui.lengths.set(name, null);
+  const probe = new Audio();
+  probe.preload = 'metadata';
+  probe.addEventListener('loadedmetadata', () => {
+    ui.lengths.set(name, Number.isFinite(probe.duration) ? probe.duration : null);
+    probe.removeAttribute('src');
+    updateSongReadout();
+  });
+  probe.addEventListener('error', () => ui.lengths.delete(name));
+  probe.src = songUrl(name);
+}
+
+function songReadout() {
+  const { song } = state;
+  if (!song.track) return 'Todavía no sonó ninguna canción.';
+  const length = ui.lengths.get(song.track);
+  const at = wrapPosition(songPosition(song, sock.now()), length);
+  return `${formatTime(at)}${length ? ` de ${formatTime(length)}` : ''} · velocidad ${String(song.rate).replace('.', ',')}×`;
+}
+
+function updateSongReadout() {
+  const el = $('[data-song-pos]');
+  if (el && state) el.textContent = songReadout();
+}
+setInterval(updateSongReadout, 500);
+
+function songBrief() {
+  const { song } = state;
+  return song.track
+    ? html`<p class="help">Música de fondo: <b>${songTitle(song.track)}</b> · ${SONG_WORD[song.status].toLowerCase()}. <button class="btn btn-sm btn-quiet" type="button" data-act="tab" data-tab="musica">Controles de música</button></p>`
+    : '';
+}
+
+function panelMusica() {
+  const { song } = state;
+  loadSongs();
+  probeLength(song.track);
+  const tracks = ui.songs.tracks;
+  const stopped = song.status === 'stopped';
+  return html`${head('Música de fondo')}
+    <section class="section">
+      <h3>Ahora</h3>
+      <ol class="dump"><li class="row ${song.status === 'playing' ? 'is-cursor' : ''}"><span class="addr">ahora</span><span class="what"><b>${song.track ? songTitle(song.track) : 'Sin canción'}</b><small data-song-pos>${songReadout()}</small></span><span class="tag">${SONG_WORD[song.status]}</span></li></ol>
+      <div class="toolbar">
+        <button class="btn btn-primary" type="button" data-act="song-toggle">${song.status === 'playing' ? 'Pausar' : song.status === 'paused' ? 'Reanudar' : 'Reproducir'}</button>
+        <button class="btn" type="button" data-act="song-stop" ${stopped ? 'disabled' : ''}>Detener</button>
+        <button class="btn" type="button" data-act="song-change" ${tracks?.length ? '' : 'disabled'}>Cambiar por otra al azar</button>
+      </div>
+      <p class="help">Cuando una actividad empieza a jugarse suena una canción al azar de la carpeta; al cerrarla o cancelarla se detiene. La música 8-bit de la sala espera mientras haya una canción, sonando o en pausa. La música y los efectos se silencian desde el menú de la izquierda.</p>
+    </section>
+    <section class="section">
+      <h3>Mover a un tiempo</h3>
+      <div class="pick">
+        <label class="field"><span>Minutos y segundos (por ejemplo 1:30)</span><input type="text" data-seek inputmode="numeric" autocomplete="off" placeholder="0:00" ${stopped ? 'disabled' : ''}></label>
+        <button class="btn" type="button" data-act="song-seek" ${stopped ? 'disabled' : ''}>Ir</button>
+      </div>
+    </section>
+    <section class="section">
+      <h3>Velocidad</h3>
+      <div class="seg seg--rate" role="group" aria-label="Velocidad de la canción">${SONG_RATES.map((rate) => html`<button class="btn" type="button" data-act="song-rate" data-rate="${rate}" aria-pressed="${song.rate === rate}" ${stopped ? 'disabled' : ''}>${String(rate).replace('.', ',')}×</button>`)}</div>
+    </section>
+    <section class="section">
+      <h3>Canciones de la carpeta${tracks ? ` (${tracks.length})` : ''}</h3>
+      ${tracks === null ? html`<p class="help">Leyendo la carpeta…</p>`
+        : tracks.length ? html`<ol class="dump">${tracks.map((t, i) => html`<li class="row has-ops is-song ${song.track === t.name && !stopped ? 'is-cursor' : ''}"><span class="addr">${hex(i + 1)}</span><span class="what"><b>${songTitle(t.name)}</b><small>${t.name}</small></span><span class="ops"><button class="btn btn-sm" type="button" data-act="song-track" data-track="${t.name}">${song.track === t.name && !stopped ? 'Desde el inicio' : 'Reproducir'}</button></span></li>`)}</ol>`
+          : html`<p class="empty">La carpeta public/musica-fondo/ no tiene canciones. Copia archivos mp3, ogg, m4a o wav ahí; no hace falta reiniciar.</p>`}
+    </section>`;
+}
+
 const PANELS = {
   contador: panelContador,
   itinerario: panelItinerario,
   sorteo: panelSorteo,
   leaderboard: panelLeaderboard,
   premios: panelPremios,
+  musica: panelMusica,
   datos: panelDatos,
 };
 
@@ -713,6 +819,9 @@ async function submitForm(form) {
       placements,
       participantIds: d.game.format === 'open' ? participantIds : undefined,
     }, 'Actividad cerrada y puntos sumados.');
+  } else if (kind === 'roster') {
+    ok = await run('participants.import', { text: $('[name="text"]', form).value }, ({ added, renamed, same } = {}) =>
+      `Lista cargada: ${added} nuevos, ${renamed} con otro nombre, ${same} sin cambios.`);
   } else if (kind === 'prizes') {
     const items = $$('.erow', form).map((r) => ({ id: rowId(r), title: val(r, 'title'), winner: val(r, 'winner'), runnerUp: val(r, 'runnerUp') }));
     ok = await run('prizes.set', { items }, 'Premios guardados.');
@@ -721,6 +830,13 @@ async function submitForm(form) {
     ui.dirty = false;
     renderPanel();
   }
+}
+
+async function seekSong() {
+  const input = $('[data-seek]');
+  const seconds = parseTime(input?.value);
+  if (seconds === null) return say('Escribe el tiempo como minutos:segundos, por ejemplo 1:30.', true);
+  if (await run('song.seek', { seconds }, `Canción en ${formatTime(seconds)}.`)) input.value = '';
 }
 
 // ---------- eventos ----------
@@ -759,6 +875,12 @@ document.addEventListener('click', async (e) => {
     case 'bet-open': return void (await run('bets.open', { kind: 'game' }, 'Apuesta abierta.'));
     case 'bet-lock': return void (await run('bets.lock', { id }, 'Apuesta cerrada.'));
     case 'bet-cancel': return void (await run('bets.cancel', { id }, 'Apuesta cancelada. Se devolvieron los puntos.'));
+    case 'song-toggle': return void (await run(state.song.status === 'playing' ? 'song.pause' : 'song.play', {}));
+    case 'song-stop': return void (await run('song.stop', {}, 'Canción detenida.'));
+    case 'song-change': return void (await run('song.change', {}, 'Otra canción al azar.'));
+    case 'song-track': return void (await run('song.play', { track: b.dataset.track }, `Suena ${songTitle(b.dataset.track)}.`));
+    case 'song-rate': return void (await run('song.rate', { rate: Number(b.dataset.rate) }));
+    case 'song-seek': return void (await seekSong());
     case 'tab': return selectTab(b.dataset.tab);
     case 'scene': return void (await requestScene(b.dataset.scene));
     case 'clear-start': return void (await run('event.set', { startsAt: null }, 'Hora de inicio quitada.'));
@@ -865,6 +987,13 @@ function addRow(kind, tpl) {
   list.lastElementChild.querySelector('input')?.focus();
   ui.dirty = true;
 }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches('[data-seek]')) {
+    e.preventDefault();
+    seekSong();
+  }
+});
 
 document.addEventListener('input', (e) => {
   if (e.target.closest('form[data-form]')) ui.dirty = true;

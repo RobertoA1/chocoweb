@@ -101,13 +101,14 @@ Pedido: «los colores principales sean los de navidad. Pero que sean oscuros» p
 - La arena usa personajes pixelados más grandes, con herramientas y movimientos de la actividad. El operador puede elegir el estilo. La vista previa y el movimiento reducido conservan la composición fija.
 - Al terminar la actividad, la victoria destaca el nombre y los puntos de cada ganador, incluso si jugó en equipo. El servidor pasa a ambas vistas al Top 5 individual tras la tabla de puestos.
 - El itinerario cuenta hasta la hora del bloque en la fecha local del evento. Al cambiar varias veces de escena durante una transición, la pantalla muestra la última selección.
-- La vista móvil `/jugador` usa la paleta navideña y las dos tipografías. El jugador se identifica con Google y guarda su nombre una vez. El saldo enlaza a las apuestas de actividades, donde se muestra un aviso si no hay una ronda en curso.
-- La entrada de jugador muestra desde la primera carga el botón pixelado de Google y la indicación del correo UNITRU debajo, incluso si los datos del evento tardan en responder.
+- La vista móvil `/jugador` usa la paleta navideña y las dos tipografías. El jugador se identifica con Google y el servidor lo encuentra por su correo en la lista de participantes: no hay paso de registro de nombre, y un correo que no está en la lista ve un aviso. El saldo enlaza a las apuestas de actividades, donde se muestra un aviso si no hay una ronda en curso.
+- La entrada de jugador muestra desde la primera carga el botón de Google y la indicación del correo institucional debajo, incluso si los datos del evento tardan en responder.
 - En Vercel, el proyector y la vista previa consultan por HTTP el mismo estado de Supabase. Las marcas de tiempo del servidor indican dónde se retoma la animación y cuándo aparece el Top 5.
 - El acceso del operador vuelve a `/control` con una petición `GET` después de enviar el formulario. Si la entrada falla o la base de datos no responde, el aviso se muestra en el formulario.
 
 ## Open decisions
 
 - Una mecánica adicional de entrega para los «Premios Sistemas».
-- Fecha de inicio, itinerario, juegos y participantes reales: los carga el operador. Los datos de ejemplo se marcan como tales.
+- Fecha de inicio, itinerario, juegos y participantes reales: los carga el operador. Los participantes entran por lista (nombre y correo UNITRU), no por inscripción en Google. Los datos de ejemplo se marcan como tales.
+- Música de fondo (ronda 11): cuando una actividad empieza a jugarse, el servidor elige una canción de `public/musica-fondo/` y suena igual en todas las pantallas; la música 8-bit espera mientras haya una. `/control` la pausa, detiene, mueve a un tiempo, acelera y cambia. Se pidió que cada pantalla la tenga precargada y que, si la carpeta cambia, se ponga al día (quitar las que ya no están, bajar las nuevas). No se pidió volumen propio ni que la lista de canciones se vea en `/pantalla`; solo un contador discreto `canciones 3/8` en el pie mientras se bajan.
 - Referencia «combate de pureya»: no se conoce; se interpretó como un desempate por duelo pixel. Pendiente de confirmar con el usuario.

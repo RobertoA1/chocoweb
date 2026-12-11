@@ -71,7 +71,7 @@ Si `/healthz` devuelve `503`, abre **Logs** en el proyecto de Vercel y busca el 
 
 Si los logs muestran `401 (42501)`, copia la clave **Secret** (`sb_secret_…`) de **Supabase → Project Settings → API Keys** en `SUPABASE_SECRET_KEY` de **Vercel → Production**. Vuelve a desplegar para aplicar el cambio. En el SQL Editor puedes ejecutar [la comprobación de permisos](supabase/verificar-permisos.sql). Si faltan permisos u objetos, vuelve a ejecutar la [migración](supabase/migrations/20261211000000_chocoweb.sql) en ese proyecto. El servidor prepara el estado inicial en una base vacía y guarda los perfiles en `chocoweb_state`.
 
-La página de `/jugador` muestra el botón **Iniciar sesión con Google** con la indicación «Entra con tu correo UNITRU» debajo. Puedes abrir el acceso con Google mientras se recupera la conexión con los datos del evento. Para cargar el perfil y el saldo, Supabase tiene que estar disponible.
+La página de `/jugador` muestra el botón **Iniciar sesión con Google** con la indicación «Entra con tu correo institucional» debajo. Puedes abrir el acceso con Google mientras se recupera la conexión con los datos del evento. Para cargar el perfil y el saldo, Supabase tiene que estar disponible. Google no crea participantes: solo entra quien ya está en la lista inicial (ver «Antes del evento»).
 
 [Importar un repositorio a Vercel](https://vercel.com/docs/git/vercel-for-github) · [Claves de API en Supabase](https://supabase.com/docs/guides/api/api-keys)
 
@@ -80,10 +80,11 @@ La página de `/jugador` muestra el botón **Iniciar sesión con Google** con la
 Una instalación nueva conserva el catálogo inicial y arranca sin participantes, fecha ni itinerario. Configura el evento desde el panel:
 
 1. **Contador**: nombre del evento y hora de inicio.
-2. **Datos > Participantes**: comprueba quién se inscribió con Google y marca las ausencias.
+2. **Datos > Participantes**: pega la lista inicial, una persona por línea con su correo `@unitru.edu.pe` (`Ana Pérez Ríos, aperez@unitru.edu.pe`; el orden y el separador dan igual, el correo es lo que ancla la línea). Todos los de la lista participan, entren o no a `/jugador`. Si una línea falla (sin correo, correo de otro dominio, sin nombre), no entra ninguna y el aviso dice cuál. Cargar otra lista no borra a nadie: quien repite su correo conserva sus puntos y solo cambia de nombre. Aquí también marcas las ausencias.
 3. **Datos > Itinerario**: horas, bloques y la actividad vinculada (o «por sortear»).
 4. **Datos > Actividades**: nombre, tipo, instrucciones, participación abierta o por sorteo, formato individual o por equipos y cantidad de jugadores.
 5. **Premios Sistemas**: elige una categoría y carga una foto para cada finalista en la parte superior. Guarda una categoría nueva antes de subir sus fotos.
+6. **Música de fondo**: copia las canciones en `public/musica-fondo/` (mp3, ogg, m4a, wav, opus o flac). El repositorio no trae ninguna; pon solo música que puedas usar en el evento. Abre `/pantalla` con unos minutos de margen: cada pantalla baja todas las canciones una vez y las guarda en el navegador (el pie muestra `canciones 3/8` mientras avanza). Después una recarga ya no las pide.
 
 Abre `/pantalla` en el equipo del proyector y ponla a pantalla completa (F11). Si quieres sonido, enciende `música` y `efectos` en el pie de la pantalla (teclas `M` y `E`; se pueden usar por separado o juntos): el navegador no deja sonar nada sin un gesto, así que la preferencia se guarda pero hay que volver a tocar tras recargar. Si el equipo tiene desactivadas las animaciones del sistema, las ruletas no giran y no hay transiciones entre escenas. Para forzarlas abre `/pantalla?motion=full`.
 
@@ -111,6 +112,8 @@ El azar sale del servidor (`crypto.randomInt`). Las pantallas solo animan el res
 
 **Sonido en sala** (panel de la izquierda): «Música» y «Efectos» permiten o silencian cada canal en todas las pantallas abiertas. No pueden encenderlos: cada `/pantalla` los activa con sus propios botones.
 
+**Música de fondo** (pestaña Música): cuando una actividad empieza a jugarse (al confirmar a los participantes o al publicar una actividad abierta), el servidor elige una canción al azar de `public/musica-fondo/`, sin repetir la anterior mientras haya otra, y suena en todas las pantallas en el mismo punto. Al cerrar, cancelar o sortear otra actividad se detiene. Desde la pestaña puedes pausar y reanudar, detener, ir a un tiempo (`1:30`), cambiar la velocidad (0,5× a 2×), poner otra canción al azar o elegir una de la lista. La canción da vueltas si termina antes que la actividad. Mientras haya una canción, sonando o en pausa, la música 8-bit de la sala espera; los efectos siguen. La canción usa el canal «Música»: si está apagado o en silencio, no suena. Si agregas o quitas archivos de la carpeta no hace falta reiniciar: cada `/pantalla` abierta se pone al día sola en un par de minutos (baja las nuevas y borra de su memoria las que quitaste). En Vercel las canciones se despliegan con el repositorio, así que cambiarlas pide subir los cambios; con unos 100 MB en total basta.
+
 **Premios Sistemas**: al seleccionar una carta se muestran las dos fotos con sus nombres debajo, en orden aleatorio y sin indicar los puestos. Pulsa **Revelar en pantalla**, arriba de las categorías, para iniciar el redoble sincronizado y mostrar la foto y el nombre del ganador. Las categorías, ganadores y segundos puestos se editan en el formulario de abajo.
 
 **Color de la pantalla** (panel de la izquierda): «Auto» sigue la hora, «Tarde» y «Noche» fijan el color de toda la sala, y las dos horas («Empieza a oscurecer» y «Ya es de noche») marcan entre qué momentos pasa de uno a otro (17:30 y 19:30 por defecto, en la zona horaria del evento). Solo se ve con «Navidad» encendida.
@@ -134,7 +137,7 @@ Este ensayo corre en la misma computadora, sin desplegar la aplicación. Para co
 
 ## Saldo y apuestas
 
-`/jugador` muestra el saldo y el enlace **Apuestas de actividades**. En esa vista puedes apostar cuando hay una ronda abierta. Si no la hay, aparece un aviso y puedes consultar tus apuestas anteriores. Cada persona empieza con 1.000 puntos y puede hacer una apuesta por ronda. Después de confirmar a los participantes o publicar una actividad abierta, usa **Abrir apuestas** desde `/control`. Al cerrar la actividad se devuelve la apuesta a quienes acertaron y se distribuye el pozo de los perdedores en proporción al monto apostado. Cancelar la apuesta devuelve los puntos.
+`/jugador` busca a quien inició sesión por su correo en la lista de participantes y muestra su nombre, su saldo y el enlace **Apuestas de actividades**. Si el correo no está en la lista, avisa que hay que pedir que lo agreguen. En esa vista puedes apostar cuando hay una ronda abierta. Si no la hay, aparece un aviso y puedes consultar tus apuestas anteriores. Cada persona empieza con 1.000 puntos y puede hacer una apuesta por ronda. Después de confirmar a los participantes o publicar una actividad abierta, usa **Abrir apuestas** desde `/control`. Al cerrar la actividad se devuelve la apuesta a quienes acertaron y se distribuye el pozo de los perdedores en proporción al monto apostado. Cancelar la apuesta devuelve los puntos.
 
 ## Limpiar y restaurar datos de prueba
 
@@ -149,6 +152,7 @@ Con el servidor apagado, `node scripts/datos-locales.js limpiar` crea un respald
 - Entre escenas hay una transición al azar (`polvo`, `escalera`, `lluvia`, `volcado`, `barras`, `consola`, `tubo` y `dvd`) que no repite la anterior. Para ensayar una abre `/pantalla?fx=consola`.
 - **`dvd`**: Burpy, la babosa de fuego de Bajoterra (naranja, con antenas, ojos grandes y brillantes y una llama en la barriga), rebota por la pantalla como el logo de un reproductor. Cambia de color en cada pared y el contador de rebotes sube en hexadecimal. Termina siempre en una esquina (el recorrido se calcula para que llegue, nunca es suerte), suena un jingle de logro de 8 bits, aparece «LOGRO DESBLOQUEADO» y recién ahí cambia la escena. Dura entre 7 y 8 segundos, por eso es rara (pesa 0,6 frente a 1 de las otras), no se sortea cuando la escena que viene es el **Sorteo** y no corre en la vista previa de `/control`. Para verla abre `/pantalla?fx=dvd` y cambia de escena.
 - El sonido es WebAudio sin archivos y tiene dos canales que se encienden por separado. **Música**: espera tranquila de 76 BPM, que baja mientras giran las ruletas. En la escena **Sorteo** suena música alegre de fiesta (132 BPM, do mayor, estilo juego de mesa de consola), que se calla durante un duelo, porque cada duelo trae su propia música dramática (vaqueros con guitarra y silbido, samurái con koto y taiko, tanques con marcha militar, magos con arpa y coro, bolas de nieve con cascabeles y campanas, sumo con taikos). Prioridad: cuenta final > fiesta > calma. **Efectos**: transiciones, cambios del contador, ruletas (un clic por cada fila que pasa, que sube de tono al frenar), mascota, duelos y el tictac de los segundos.
+- **Canción de fondo**: archivos de `public/musica-fondo/`, no síntesis. Pasa por el mismo circuito que lo demás (el canal «Música», el silencio de la sala y el límite de volumen), baja casi a la mitad mientras giran las ruletas y se calla en un duelo. No suena en la vista previa de `/control`.
 - **Cuenta final**: cuando faltan 5 minutos o menos para la hora de inicio, la música pasa a ser tensa y rápida (de 128 a 172 BPM) y cada segundo suena como efecto. Al llegar a cero suena una fanfarria y vuelve la calma. Para ensayarlo en `/control` pon la hora de inicio unos 5 minutos hacia adelante.
 - **Mascota**: una criatura pixel naranja cruza el pie de la pantalla de vez en cuando (más seguido y corriendo en la cuenta final). A veces lleva gorro de Navidad. No sale con movimiento reducido. Para verla enseguida abre `/pantalla?mascot=now`.
 - **Navidad**: nieve y una guirnalda de luces pixel en el borde de arriba, gorro en la mascota y regalos que caen. Se apaga con «Navidad» en `/control > Ambiente` (o `?noel=0`).
@@ -168,6 +172,8 @@ Con el servidor apagado, `node scripts/datos-locales.js limpiar` crea un respald
 ```
 server/        Express, sesiones y reglas del sorteo
   draw.js      Elección de juego y jugadores (sin repetidos) y desempate
+  roster.js    Lee la lista inicial de participantes (nombre y correo UNITRU por línea)
+  music.js     Lee la carpeta public/musica-fondo/ (lista y versión de cada canción)
   store.js     Estado, comandos y persistencia
   supabase.js  Estado compartido y fotos privadas en producción
 api/           Función que atiende las rutas de Vercel
@@ -175,7 +181,11 @@ supabase/      Migración de PostgreSQL y Storage
 public/        Lo que se sirve al navegador, sin paso de build
   pantalla.html, js/screen.js, css/screen.css, css/duel.css
   js/fx.js      Transiciones de pixeles entre escenas
-  js/sound.js   Música y efectos 8-bit (WebAudio)
+  js/sound.js   Música y efectos 8-bit (WebAudio) y el circuito de la canción de fondo
+  js/song.js    Cuentas de la canción de fondo (posición, vueltas, tiempo, qué bajar o quitar); datos puros, se prueban con npm test
+  js/song-library.js La copia de las canciones en el navegador (IndexedDB) y su puesta al día
+  js/song-player.js  Pone a sonar la canción que dice el servidor y la mantiene en su punto
+  musica-fondo/ Las canciones (las pones tú; ver LEEME.md)
   js/score.js   Partituras (calma, tensa, fiesta): qué suena en cada paso (se prueba con npm test)
   js/mascot.js  Las mascotas (Claude y Codex) y la pelea
   js/sprites.js Los dibujos pixel en ASCII
@@ -205,7 +215,7 @@ PRODUCT.md     Qué es el producto y para quién
 npm test
 ```
 
-Cubren el sorteo (sin repetidos, equipos, presentes, reparto parejo y desempates), los borradores, el cierre por puestos, las reversiones, el itinerario, el Top 5, el reparto de apuestas y el acceso con Google mediante un proveedor simulado. También prueban la sincronización, los ajustes de sonido, las partituras, los duelos y sucesos, el rebote de Burpy y la paleta navideña. Dos instancias del servidor conectadas a un Supabase simulado ejercitan el cierre, las actualizaciones concurrentes y la publicación de fotos.
+Cubren la lista inicial de participantes, el acceso con Google por correo, la canción de fondo (posición, pausa, velocidad, cambio, cuándo empieza y cuándo se detiene, la carpeta y su lista) y el sorteo (sin repetidos, equipos, presentes, reparto parejo y desempates), los borradores, el cierre por puestos, las reversiones, el itinerario, el Top 5, el reparto de apuestas y el acceso con Google mediante un proveedor simulado. También prueban la sincronización, los ajustes de sonido, las partituras, los duelos y sucesos, el rebote de Burpy y la paleta navideña. Dos instancias del servidor conectadas a un Supabase simulado ejercitan el cierre, las actualizaciones concurrentes y la publicación de fotos.
 
 ## Seguridad
 

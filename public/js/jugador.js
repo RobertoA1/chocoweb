@@ -96,9 +96,8 @@ async function refresh() {
     theme(data.look);
     $('#login').hidden = data.authenticated;
     $('#logout').hidden = !data.authenticated;
-    const ready = data.authenticated && !data.needsName;
+    const ready = data.authenticated && !data.unlisted;
     const first = $('#balance').hidden;
-    $('#profile').hidden = !data.needsName;
     $('#balance').hidden = !ready;
     $('#player-nav').hidden = !ready;
     if (!data.authenticated) {
@@ -107,10 +106,15 @@ async function refresh() {
       say(errors[errorCode] ?? (data.google ? '' : errors.config), Boolean(errors[errorCode] || !data.google));
     } else if (ready) {
       $('#points').textContent = data.points.toLocaleString('es-PE');
+      if (data.name) $('#player-name').textContent = data.name;
       $('#open-bets').hidden = betsPage;
       $('#back-balance').hidden = !betsPage;
       if (betsPage) render(data);
       if (first || status.dataset.network) say();
+    } else if (data.unlisted) {
+      markets.replaceChildren();
+      lastRender = '';
+      say(`${data.email} no está en la lista de participantes. Avisa a quien organiza el evento para que te agregue.`, true);
     } else if (status.textContent === 'Consultando tu perfil…' || status.dataset.network) say();
     delete status.dataset.network;
   } catch {
@@ -119,31 +123,6 @@ async function refresh() {
     say('No pudimos cargar tus datos. Volveremos a intentarlo.', true);
   }
 }
-
-$('#name-entry').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (pending) return;
-  const form = event.currentTarget;
-  pending = true;
-  const button = $('button', form);
-  button.disabled = true;
-  try {
-    const response = await fetch('/jugador/nombre', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: new FormData(form).get('name') }),
-    });
-    const data = await response.json();
-    if (!response.ok && response.status !== 409) throw new Error(data.error ?? 'No se pudo guardar el nombre.');
-    form.reset();
-    say();
-  } catch (error) {
-    say(error.message, true);
-  } finally {
-    pending = false;
-    button.disabled = false;
-    refresh();
-  }
-});
 
 markets.addEventListener('submit', async (event) => {
   const form = event.target;

@@ -11,6 +11,8 @@ import { createArena } from './arena.js';
 import { TENSE_FROM } from './score.js';
 import { paletteAt, nightProgress, minuteOfDay, toMinutes, DEFAULT_FROM, DEFAULT_TO } from './palette.js';
 import sound from './sound.js';
+import { createSongLibrary } from './song-library.js';
+import { createSongPlayer } from './song-player.js';
 
 const params = new URLSearchParams(location.search);
 const preview = params.get('preview') === '1';
@@ -92,6 +94,7 @@ function secondsToStart(now) {
 }
 
 let finalStretch = false;
+let songPlayer = null; // la canción de fondo de la actividad (solo en la pantalla real, no en la vista previa)
 
 function tickClock() {
   if (!sock) return;
@@ -102,6 +105,7 @@ function tickClock() {
   if (preview) return;
   sound.setScene(current.name);
   sound.duck(duckLevel(now));
+  songPlayer?.update(state?.song, now);
   // Faltan 5 minutos o menos: la música se pone tensa, los segundos suenan y la mascota corre.
   const left = secondsToStart(now);
   sound.setCountdown(left);
@@ -1214,6 +1218,16 @@ if (!preview) {
       btn.setAttribute('aria-pressed', String(st[ch] !== 'off'));
     }
   });
+  // Canciones de fondo: se bajan una vez, se guardan en este navegador y se ponen al día solas. El pie cuenta cuántas van.
+  const songsNote = $('#songs');
+  const library = createSongLibrary({
+    onChange({ total, have }) {
+      songsNote.hidden = !total || have >= total;
+      songsNote.textContent = `canciones ${have}/${total}`;
+    },
+  });
+  songPlayer = createSongPlayer({ sound, library });
+  library.start();
   const flip = (ch) => (sound.status(ch) === 'wait' ? sound.unlock() : sound.toggle(ch));
   for (const [ch, { btn }] of Object.entries(CH)) btn.addEventListener('click', () => flip(ch));
   addEventListener('keydown', (e) => {

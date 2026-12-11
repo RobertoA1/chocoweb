@@ -5,7 +5,10 @@ import { SCENES, MAX_SLOTS, DUEL_KINDS, FIGHT_STYLE_KEYS, DEFAULT_POINTS_BY_PLAC
 import { THEMES, DEFAULT_FROM, DEFAULT_TO, toMinutes } from '../public/js/palette.js';
 import { DrawError, pickGame, pickDraw, DUEL_CHANCE, secureRng } from './draw.js';
 import { prizeDisplay } from '../public/js/prize-display.js';
-import { activeMarket, finishMarket, gameOptions, marketSummary, optionId, restoreMarket, totalPoints } from './bets.js';
+import { activeMarket, finishMarket, gameOptions, marketSummary, normalizeEmail, optionId, restoreMarket, totalPoints } from './bets.js';
+import { parseRoster } from './roster.js';
+import { trackNames } from './music.js';
+import { SONG_RATE, SONG_SEEK_MAX, SONG_STATUSES, quietSong, songPosition } from '../public/js/song.js';
 
 export class CmdError extends Error {}
 
@@ -69,6 +72,50 @@ function cancelGameMarket(state, roundId) {
   if (market?.kind === 'game' && market.targetId === roundId) finishMarket(state, market);
 }
 
+// ---- música de fondo (ver public/js/song.js) ----
+// Cada cambio sube `seq`: las pantallas saltan al punto exacto en vez de esperar a despegarse.
+function playSong(store, track, { rate = 1 } = {}) {
+  const song = store.state.song;
+  Object.assign(song, { track, status: 'playing', pos: 0, at: store.now(), rate, seq: song.seq + 1 });
+}
+
+function stopSong(store) {
+  const song = store.state.song;
+  if (song.status === 'stopped') return;
+  Object.assign(song, { status: 'stopped', pos: 0, at: store.now(), seq: song.seq + 1 });
+}
+
+// Al azar entre las canciones de la carpeta, sin repetir la que ya sonaba mientras haya otra.
+function randomTrack(store) {
+  const library = store.library();
+  const others = library.filter((name) => name !== store.state.song.track);
+  const pool = others.length ? others : library;
+  return pool.length ? pool[store.rng(pool.length)] : null;
+}
+
+// Cuando una actividad empieza a jugarse (lucha confirmada o actividad abierta publicada) suena una canción al azar.
+// Si la carpeta está vacía, la sala sigue con su música de espera.
+function startActivitySong(store) {
+  const track = randomTrack(store);
+  if (track) playSong(store, track);
+}
+
+function normalizeSong(raw) {
+  const base = quietSong();
+  if (!raw || typeof raw !== 'object') return base;
+  const rate = Number(raw.rate);
+  const song = {
+    track: typeof raw.track === 'string' && raw.track ? raw.track.slice(0, 200) : null,
+    status: SONG_STATUSES.includes(raw.status) ? raw.status : 'stopped',
+    pos: Number.isFinite(raw.pos) && raw.pos >= 0 ? Math.min(raw.pos, SONG_SEEK_MAX) : 0,
+    at: Number.isFinite(raw.at) ? Math.trunc(raw.at) : 0,
+    rate: Number.isFinite(rate) ? Math.min(SONG_RATE.max, Math.max(SONG_RATE.min, rate)) : 1,
+    seq: Number.isInteger(raw.seq) && raw.seq >= 0 ? raw.seq : 0,
+  };
+  if (!song.track) song.status = 'stopped';
+  return song;
+}
+
 // `theme` y las horas mandan los colores navideños de /pantalla (ver public/js/palette.js).
 const SETTING_DEFAULTS = {
   avoidRepeatGames: true,
@@ -107,6 +154,7 @@ function seedState() {
     settings: { ...SETTING_DEFAULTS, duels: true },
     draw: null,
     draft: null,
+    song: quietSong(),
     leaderboard: { top: 5 },
     prizes: initialPrizes(),
     selectedPrizeId: null,
@@ -116,9 +164,10 @@ function seedState() {
 }
 
 export class Store extends EventEmitter {
-  constructor({ dir, initialState, timers = true, rng = secureRng, now = () => Date.now() } = {}) {
+  constructor({ dir, initialState, timers = true, rng = secureRng, now = () => Date.now(), library = trackNames } = {}) {
     super();
     this.rng = rng;
+    this.library = library;
     this.now = now;
     this.file = dir ? join(dir, 'state.json') : null;
     this.timer = null;
@@ -192,6 +241,7 @@ export class Store extends EventEmitter {
     } else if (!['left', 'right'].includes(s.selectedPrizeWinnerSide)) {
       s.selectedPrizeWinnerSide = this.rng(2) === 0 ? 'left' : 'right';
     }
+    s.song = normalizeSong(s.song);
     s.leaderboard ||= { top: 10 };
     s.games ||= [];
     s.draft ??= null;
@@ -316,22 +366,6 @@ export class Store extends EventEmitter {
       publicState.draw = publicDraw;
     }
     return publicState;
-  }
-
-  registerPlayer(identity, name) {
-    const { sub, email } = identity;
-    const previous = this.state.participants.find((p) => p.googleSub === sub);
-    if (previous) return previous;
-    const fullName = typeof name === 'string' ? name.normalize('NFC').trim().replace(/[^\S\r\n]+/gu, ' ') : '';
-    if (fullName.length > 60 || !/^\p{L}[\p{L}\p{M}.'’\-]*(?: \p{L}[\p{L}\p{M}.'’\-]*)+$/u.test(fullName)) {
-      throw new CmdError('Escribe tus nombres y apellidos, hasta 60 caracteres.');
-    }
-    if (this.state.participants.length >= LIMITS.participants) throw new CmdError('Se alcanzó el límite de participantes.');
-    const person = { id: this.#id(), name: fullName, email, googleSub: sub, present: true, points: 0, played: false };
-    this.state.participants.push(person);
-    this.#changed();
-    this.flush();
-    return person;
   }
 
   playerView(participantId) {
@@ -591,11 +625,41 @@ const COMMANDS = {
     p.present = bool(present);
   },
 
+  // La lista inicial: una línea por persona con su correo UNITRU. Quien ya está (mismo correo) conserva sus
+  // puntos y solo cambia de nombre; nadie se quita desde aquí. Todo o nada: si una línea falla, no entra ninguna.
+  'participants.import'({ text } = {}) {
+    if (typeof text !== 'string' || !text.trim()) throw new CmdError('Pega la lista: un nombre y un correo UNITRU por línea.');
+    if (text.length > 200_000) throw new CmdError('La lista es demasiado larga.');
+    const { people, errors } = parseRoster(text);
+    if (errors.length) {
+      const shown = errors.slice(0, 4).join(' ');
+      throw new CmdError(errors.length > 4 ? `${shown} Y ${errors.length - 4} más.` : shown);
+    }
+    if (!people.length) throw new CmdError('No encontré ningún correo @unitru.edu.pe en la lista.');
+    const known = new Map(this.state.participants.map((p) => [normalizeEmail(p.email), p]));
+    const fresh = people.filter((person) => !known.has(person.email));
+    if (this.state.participants.length + fresh.length > LIMITS.participants) {
+      throw new CmdError(`La lista pasa el límite de ${LIMITS.participants} participantes.`);
+    }
+    let renamed = 0;
+    for (const person of people) {
+      const current = known.get(person.email);
+      if (!current) continue;
+      if (current.name !== person.name) {
+        current.name = person.name;
+        renamed += 1;
+      }
+    }
+    for (const person of fresh) {
+      this.state.participants.push({ id: this.state.nextId++, name: person.name, email: person.email, present: true, points: 0, played: false });
+    }
+    return { added: fresh.length, renamed, same: people.length - fresh.length - renamed };
+  },
+
   'participants.remove'({ id }) {
     if (activeMarket(this.state)) throw new CmdError('Cancela o liquida la apuesta antes de quitar participantes.');
     const i = this.state.participants.findIndex((x) => x.id === id);
     if (i < 0) throw new CmdError('Participante no encontrado.');
-    if (this.state.participants[i].googleSub) throw new CmdError('Marca a este participante como ausente. Su perfil de Google se conserva.');
     this.state.participants.splice(i, 1);
   },
 
@@ -811,6 +875,7 @@ const COMMANDS = {
     d.fightingStartedAt = this.now();
     d.seq += 1;
     this.state.scene = 'sorteo';
+    startActivitySong(this);
   },
 
   'draw.publish'({ participantIds } = {}) {
@@ -826,6 +891,7 @@ const COMMANDS = {
     d.fightStyle = activityFightStyle(d.game);
     d.publishedAt = this.now();
     this.state.scene = 'sorteo';
+    startActivitySong(this);
   },
 
   'draw.cancel'() {
@@ -835,6 +901,7 @@ const COMMANDS = {
     const hadPublicDraw = Boolean(d);
     this.state.draft = null;
     if (hadPublicDraw) {
+      stopSong(this);
       cancelGameMarket(this.state, d.roundId);
       this.state.draw = null;
       this.state.scene = returnScene && SCENES.includes(returnScene) ? returnScene : 'contador';
@@ -849,6 +916,7 @@ const COMMANDS = {
     try {
       COMMANDS['draw.prepare'].call(this, { gameId });
       cancelGameMarket(this.state, previousDraw?.roundId);
+      stopSong(this);
     } catch (err) {
       this.state.draw = previousDraw;
       this.state.draft = previousDraft;
@@ -936,6 +1004,7 @@ const COMMANDS = {
     }
     if (game) game.played = true;
     d.phase = 'result';
+    stopSong(this);
     d.winner = {
       type: first.team === null ? 'player' : 'team',
       team: first.team,
@@ -990,6 +1059,69 @@ const COMMANDS = {
     if ((type === 'team') !== (d.game.mode === 'teams')) throw new CmdError('El ganador debe coincidir con el formato de la actividad.');
     const winner = type === 'team' ? { team } : { participantIds: [participantId] };
     COMMANDS['draw.close'].call(this, { placements: [{ place: 1, ...winner }] });
+  },
+
+  // ---- música de fondo: lo que hace el operador desde /control ----
+
+  // Sin pista: reanuda si está en pausa, repite la última si estaba detenida o elige una al azar. Con pista: esa, desde el inicio.
+  'song.play'({ track } = {}) {
+    const song = this.state.song;
+    const library = this.library();
+    if (track !== undefined && track !== null) {
+      if (!library.includes(track)) throw new CmdError('Esa canción no está en la carpeta musica-fondo.');
+      playSong(this, track, { rate: song.rate });
+      return;
+    }
+    if (song.status === 'playing') return;
+    if (song.status === 'paused') {
+      Object.assign(song, { status: 'playing', at: this.now(), seq: song.seq + 1 });
+      return;
+    }
+    const again = song.track && library.includes(song.track) ? song.track : randomTrack(this);
+    if (!again) throw new CmdError('La carpeta musica-fondo no tiene canciones.');
+    playSong(this, again, { rate: song.rate });
+  },
+
+  'song.pause'() {
+    const song = this.state.song;
+    if (song.status !== 'playing') throw new CmdError('No hay una canción sonando.');
+    const now = this.now();
+    Object.assign(song, { status: 'paused', pos: songPosition(song, now), at: now, seq: song.seq + 1 });
+  },
+
+  'song.stop'() {
+    if (this.state.song.status === 'stopped') throw new CmdError('La canción ya está detenida.');
+    stopSong(this);
+  },
+
+  'song.seek'({ seconds } = {}) {
+    const song = this.state.song;
+    if (song.status === 'stopped') throw new CmdError('Reproduce una canción antes de moverla.');
+    const to = Number(seconds);
+    if (!Number.isFinite(to) || to < 0 || to > SONG_SEEK_MAX) throw new CmdError('Escribe un tiempo válido, por ejemplo 1:30.');
+    Object.assign(song, { pos: to, at: this.now(), seq: song.seq + 1 });
+  },
+
+  'song.rate'({ rate } = {}) {
+    const song = this.state.song;
+    const next = Number(rate);
+    if (!Number.isFinite(next) || next < SONG_RATE.min || next > SONG_RATE.max) {
+      throw new CmdError(`La velocidad va de ${SONG_RATE.min}× a ${SONG_RATE.max}×.`);
+    }
+    const now = this.now();
+    Object.assign(song, { pos: songPosition(song, now), at: now, rate: next, seq: song.seq + 1 });
+  },
+
+  // Otra canción: la pedida o, sin pedir ninguna, una al azar distinta de la actual. Empieza a sonar desde el inicio.
+  'song.change'({ track } = {}) {
+    const library = this.library();
+    if (track !== undefined && track !== null) {
+      if (!library.includes(track)) throw new CmdError('Esa canción no está en la carpeta musica-fondo.');
+    } else {
+      track = randomTrack(this);
+      if (!track) throw new CmdError('La carpeta musica-fondo no tiene canciones.');
+    }
+    playSong(this, track, { rate: this.state.song.rate });
   },
 
   'leaderboard.set'({ top }) {

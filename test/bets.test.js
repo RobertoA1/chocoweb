@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fixtureStore } from './fixtures.js';
-import { RESULT_TIMING } from '../public/js/shared.js';
+import { PRIZE_TIMING, RESULT_TIMING } from '../public/js/shared.js';
 
 test('una apuesta descuenta, reparte el pozo de perdedores y se revierte con el cierre', () => {
   const store = fixtureStore({ rng: () => 0 });
@@ -45,14 +45,18 @@ test('una apuesta descuenta, reparte el pozo de perdedores y se revierte con el 
 });
 
 test('los premios solo se revelan y no admiten apuestas', () => {
-  const store = fixtureStore();
+  let now = Date.now();
+  const store = fixtureStore({ now: () => now });
   const [prize] = store.state.prizes;
   assert.throws(() => store.apply('prizes.reveal', { id: prize.id, revealed: true }), /Selecciona/);
   store.apply('prizes.select', { id: prize.id });
   assert.throws(() => store.apply('bets.open', { kind: 'prize' }), /Actividades/);
   assert.equal(store.view().prizes[0].display.name, undefined);
   store.apply('prizes.reveal', { id: prize.id, revealed: true });
+  assert.equal(store.view().prizes[0].display.name, undefined, 'el nombre espera al redoble');
   assert.equal(store.playerView(1).points, 1000);
+  now += PRIZE_TIMING.roll;
+  assert.equal(store.advanceDuePresentation(), true);
   assert.equal(store.view().prizes[0].display.name, prize.winner);
 });
 
@@ -85,7 +89,7 @@ test('al terminar el resultado el servidor cambia a Top 5 sin cambiar el límite
     const timeout = setTimeout(() => resolve(false), 200);
     store.once('change', () => { clearTimeout(timeout); resolve(true); });
   });
-  store.scheduleResult();
+  store.schedulePresentation();
   assert.equal(await changed, true);
   assert.equal(store.view().scene, 'leaderboard');
   assert.equal(store.view({ control: true }).leaderboard.fromResult, true);

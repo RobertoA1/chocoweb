@@ -83,7 +83,9 @@ export function connectHttp({ role, preview, onState, onStatus }) {
           const reply = await result.json().catch(() => null);
           throw new Error(reply?.error ?? 'No se pudo confirmar la acción.');
         }
+        const reply = await result.json().catch(() => null);
         await refresh().catch(() => setStatus('closed'));
+        return reply?.result;
       };
       const job = next.then(send);
       next = job.catch(() => {});

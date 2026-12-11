@@ -36,7 +36,7 @@ export function connect({ role, preview = false, onState, onStatus }) {
         if (!p) return;
         pending.delete(msg.id);
         clearTimeout(p.timer);
-        msg.ok ? p.resolve() : p.reject(new Error(msg.error || 'No se pudo completar la acción.'));
+        msg.ok ? p.resolve(msg.result) : p.reject(new Error(msg.error || 'No se pudo completar la acción.'));
       }
     };
     ws.onclose = () => {

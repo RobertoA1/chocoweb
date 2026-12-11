@@ -185,10 +185,65 @@ test('exige juego y rechaza si no alcanzan los presentes', () => {
   assert.throws(() => s.apply('draw.players'), /Primero sortea un juego/);
 });
 
-test('el panel no puede importar participantes fuera de Google', () => {
+test('la lista inicial crea a todos presentes, con su correo y sin puntos propios', () => {
   const s = new Store();
-  assert.throws(() => s.apply('participants.import', { mode: 'replace', text: 'Ana Pérez' }), /Comando desconocido/);
-  assert.equal(s.state.participants.length, 0);
+  const out = s.apply('participants.import', {
+    text: 'nombre, correo\nAna Pérez Ríos, APEREZ@unitru.edu.pe\nQuezada Rodríguez, Roberto Enrique, rquezada@unitru.edu.pe\n\nluis@unitru.edu.pe\tLuis Soto',
+  });
+  assert.deepEqual(out, { added: 3, renamed: 0, same: 0 });
+  assert.deepEqual(s.state.participants.map((p) => [p.name, p.email, p.present, p.points, p.played]), [
+    ['Ana Pérez Ríos', 'aperez@unitru.edu.pe', true, 0, false],
+    ['Quezada Rodríguez, Roberto Enrique', 'rquezada@unitru.edu.pe', true, 0, false],
+    ['Luis Soto', 'luis@unitru.edu.pe', true, 0, false],
+  ]);
+  assert.equal(new Set(s.state.participants.map((p) => p.id)).size, 3);
+  assert.equal(s.view().participants[0].email, undefined);
+  assert.equal(s.view({ control: true }).participants[0].email, 'aperez@unitru.edu.pe');
+});
+
+test('cargar la lista otra vez conserva puntos y apuestas, y solo cambia el nombre de quien repite su correo', () => {
+  const s = new Store();
+  s.apply('participants.import', { text: 'Ana Pérez, ana@unitru.edu.pe\nBeto Ruiz, beto@unitru.edu.pe' });
+  const [ana] = s.state.participants;
+  ana.points = 150;
+  ana.betDelta = -40;
+  const out = s.apply('participants.import', { text: 'Ana María Pérez, Ana@UNITRU.edu.pe\nBeto Ruiz, beto@unitru.edu.pe\nCleo Díaz, cleo@unitru.edu.pe' });
+  assert.deepEqual(out, { added: 1, renamed: 1, same: 1 });
+  assert.equal(s.state.participants.length, 3);
+  assert.equal(s.state.participants[0].id, ana.id);
+  assert.equal(s.state.participants[0].name, 'Ana María Pérez');
+  assert.equal(s.state.participants[0].points, 150);
+  assert.equal(s.state.participants[0].betDelta, -40);
+});
+
+test('una línea con error cancela toda la carga y dice cuál es', () => {
+  const s = new Store();
+  const bad = (text, pattern) => {
+    assert.throws(() => s.apply('participants.import', { text }), pattern);
+    assert.equal(s.state.participants.length, 0);
+  };
+  bad('Ana Pérez, ana@unitru.edu.pe\nBeto Ruiz, beto@gmail.com', /Línea 2: beto@gmail\.com no es un correo @unitru\.edu\.pe/);
+  bad('Ana Pérez, ana@unitru.edu.pe\nBeto Ruiz', /Línea 2: falta el correo/);
+  bad('ana@unitru.edu.pe', /Línea 1: falta el nombre/);
+  bad('Ana, ana@unitru.edu.pe, otra@unitru.edu.pe', /Línea 1: hay más de un correo/);
+  bad('   \n  ', /Pega la lista/);
+  bad(undefined, /Pega la lista/);
+});
+
+test('la lista respeta el límite de participantes y no repite dentro de la misma carga', () => {
+  const s = new Store();
+  const lines = Array.from({ length: 501 }, (_, i) => `Persona ${i + 1}, p${i + 1}@unitru.edu.pe`);
+  assert.throws(() => s.apply('participants.import', { text: lines.join('\n') }), /límite de 500/);
+  s.apply('participants.import', { text: 'Ana, ana@unitru.edu.pe\nAna Pérez, ana@unitru.edu.pe' });
+  assert.deepEqual(s.state.participants.map((p) => p.name), ['Ana Pérez']);
+});
+
+test('el operador puede quitar a alguien de la lista', () => {
+  const s = fresh();
+  const id = s.state.participants[0].id;
+  s.apply('participants.remove', { id });
+  assert.ok(!s.state.participants.some((p) => p.id === id));
+  assert.throws(() => s.apply('participants.remove', { id }), /no encontrado/);
 });
 
 test('el itinerario valida horas y conserva la actividad actual al reordenar', () => {
@@ -342,13 +397,17 @@ test('puntos manuales y límites', () => {
 });
 
 test('premios: no se revela uno sin ganador', () => {
-  const s = fresh();
+  let now = Date.now();
+  const s = fixtureStore({ rng: () => 0, now: () => now });
   s.apply('prizes.set', { items: [{ title: 'Mejor proyecto', winner: '' }] });
   const id = s.state.prizes[0].id;
   s.apply('prizes.select', { id });
   assert.throws(() => s.apply('prizes.reveal', { id, revealed: true }), /sin ganador|no tiene ganador/);
   s.apply('prizes.set', { items: [{ id, title: 'Mejor proyecto', winner: 'Equipo X' }] });
   s.apply('prizes.reveal', { id, revealed: true });
+  assert.equal(s.state.prizes[0].revealed, false, 'se revela cuando termina el redoble');
+  now += 5000;
+  assert.equal(s.advanceDuePresentation(), true);
   assert.equal(s.state.prizes[0].revealed, true);
 });
 

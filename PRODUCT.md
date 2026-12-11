@@ -48,7 +48,7 @@ Confirmado:
 
 Sin definir (no inventar):
 - Una mecánica adicional de entrega para los «Premios Sistemas». Las apuestas pertenecen a las actividades.
-- Fecha y hora del inicio e itinerario, a cargo del operador. La lista de participantes se forma con las inscripciones de Google. Se conserva el catálogo de actividades.
+- Fecha y hora del inicio e itinerario, a cargo del operador. La lista de participantes la entrega el organizador con sus correos @unitru.edu.pe y el operador la carga en `/control`; Google solo inicia sesión en quien ya está. Se conserva el catálogo de actividades. Las canciones de fondo las pone el organizador en `public/musica-fondo/`.
 - Si quien ya jugó puede salir en otros juegos. Por defecto sí puede, con una opción para excluirlo.
 - Qué referencia exacta quiso el usuario con «el combate de pureya entre números cuando quedaban empatados». Se interpretó como un desempate entre dos candidatos resuelto con un duelo corto y animado; si era otra mecánica, se ajusta.
 

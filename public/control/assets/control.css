@@ -403,6 +403,7 @@ input[type="radio"] {
 .row .award { color: var(--changed); }
 .row.is-cursor .award { color: var(--on-cursor); }
 .row.has-ops { grid-template-columns: 3.4rem minmax(0, 1fr) auto auto; }
+.row.has-ops.is-song { grid-template-columns: 3.4rem minmax(0, 1fr) auto; }
 .row .ops { display: flex; gap: 0.4rem; }
 .row .pts { font-family: var(--font-game); font-size: 0.8rem; min-width: 2.5rem; text-align: right; }
 .activity-stats span {
@@ -758,6 +759,13 @@ input[type="radio"] {
 .seg .btn + .btn { margin-left: -1px; }
 .seg .btn[aria-pressed="true"] { background: var(--cursor); border-color: var(--cursor); color: var(--on-cursor); }
 .seg .btn[aria-pressed="true"]:hover:not(:disabled) { background: oklch(88% 0.004 85); border-color: oklch(88% 0.004 85); }
+/* Velocidad de la canción: seis opciones; en pantallas angostas, dos filas de tres. */
+.seg--rate { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 36rem; }
+@media (max-width: 560px) {
+  .seg--rate { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .seg--rate .btn:nth-child(n + 4) { margin-top: -1px; }
+  .seg--rate .btn:nth-child(4) { margin-left: 0; }
+}
 .time-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.75rem; }
 
 .prize-photos {

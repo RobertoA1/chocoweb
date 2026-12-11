@@ -43,26 +43,27 @@ test('Supabase rechaza claves públicas y envía la credencial de servidor segú
   assert.deepEqual((await createSupabase({ url, key: legacy, fetcher }).read()).data, { apikey: legacy, Authorization: 'Bearer ' + legacy });
 });
 
-test('el primer jugador se inscribe en una base vacía y vuelve al saldo en otra sesión', async (t) => {
+test('la lista inicial se carga desde el control y otra instancia le da su saldo a quien inicia sesión', async (t) => {
   const fixture = await fakeSupabase();
   t.after(fixture.close);
   const first = await boot(t, fixture);
   const second = await boot(t, fixture);
   const auth = createPlayerAuth({ secret });
-  const identity = { sub: 'unitru-primer-ingreso', email: 'prueba@unitru.edu.pe' };
-  const cookie = () => PLAYER_COOKIE + '=' + auth.issue(identity);
-  const initial = cookie();
+  const session = (email) => PLAYER_COOKIE + '=' + auth.issue({ sub: 'sub-' + email, email });
   assert.equal(fixture.row, null);
-  const pending = await (await first.get('/jugador/estado', initial)).json();
-  assert.equal(pending.needsName, true);
+  const unlisted = await (await first.get('/jugador/estado', session('prueba@unitru.edu.pe'))).json();
+  assert.deepEqual({ unlisted: unlisted.unlisted, email: unlisted.email, name: unlisted.name }, { unlisted: true, email: 'prueba@unitru.edu.pe', name: undefined });
   assert.deepEqual(fixture.row.data.participants, []);
-  assert.equal((await first.post('/jugador/nombre', { name: 'Ana María Ramos Pérez' }, initial)).status, 200);
-  const returning = await (await second.get('/jugador/estado?vista=apuestas', cookie())).json();
-  assert.deepEqual({ needsName: returning.needsName, name: returning.name, points: returning.points, markets: returning.markets }, {
-    needsName: undefined, name: 'Ana María Ramos Pérez', points: 1000, markets: [],
+  assert.equal((await first.post('/jugador/nombre', { name: 'Ana María Ramos Pérez' }, session('prueba@unitru.edu.pe'))).status, 404);
+  const loaded = await first.command('participants.import', { text: 'Ana María Ramos Pérez, prueba@unitru.edu.pe\nBeto Ruiz, beto@unitru.edu.pe' });
+  assert.equal(loaded.status, 200);
+  assert.deepEqual((await loaded.json()).result, { added: 2, renamed: 0, same: 0 });
+  const returning = await (await second.get('/jugador/estado?vista=apuestas', session('prueba@unitru.edu.pe'))).json();
+  assert.deepEqual({ unlisted: returning.unlisted, name: returning.name, points: returning.points, markets: returning.markets }, {
+    unlisted: undefined, name: 'Ana María Ramos Pérez', points: 1000, markets: [],
   });
-  assert.equal((await second.post('/jugador/nombre', { name: 'Otro Nombre' }, cookie())).status, 409);
-  assert.equal(fixture.row.data.participants.length, 1);
+  assert.equal((await (await second.get('/jugador/estado', session('otra@unitru.edu.pe'))).json()).unlisted, true);
+  assert.equal(fixture.row.data.participants.length, 2);
 });
 
 test('instancias distintas comparten las escenas, el resultado y el Top 5', async (t) => {
@@ -143,7 +144,7 @@ test('durante una caída de Supabase se muestra Google y control conserva el for
   });
   const page = await (await get('/jugador')).text();
   assert.match(page, /<section id="login" class="player-section">/);
-  assert.match(page, /href="\/jugador\/google"[^>]*>Iniciar sesión con Google<\/a>\s+<p[^>]+>Entra con tu correo UNITRU\./);
+  assert.match(page, /href="\/jugador\/google"[\s\S]*<span>Iniciar sesión con Google<\/span>\s*<\/a>\s*<p[^>]+>Entra con tu correo institucional\./);
   const state = await get('/jugador/estado');
   assert.equal(state.status, 200);
   assert.deepEqual(await state.json(), { authenticated: false, google: true, unavailable: true });
@@ -181,7 +182,7 @@ test('dos operaciones concurrentes de jugador y control no se pisan', async (t) 
   const b = await boot(t, fixture);
   const identity = { sub: 'google-test', email: 'prueba@unitru.edu.pe' };
   const player = PLAYER_COOKIE + '=' + createPlayerAuth({ secret }).issue(identity);
-  const enrollment = await a.post('/jugador/nombre', { name: 'Ana Ramos' }, player);
+  const enrollment = await a.command('participants.import', { text: 'Ana Ramos, prueba@unitru.edu.pe' });
   assert.equal(enrollment.status, 200);
   const [market] = start.state.markets;
   const { points } = await (await b.get('/jugador/estado', player)).json();

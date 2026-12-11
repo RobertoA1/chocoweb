@@ -8,7 +8,7 @@ Chocoweb conduce un evento de un solo día (Premios Sistemas):
 
 - `/pantalla` es pública y solo muestra. Va en un proyector, en una sala a media luz, vista desde lejos.
 - `/control` pide contraseña y es el control remoto. Todo lo que se hace ahí aparece en `/pantalla` en vivo, sin recargar.
-- `/jugador` permite consultar el saldo y apostar puntos con un correo institucional autenticado por Google. Cada persona registra su nombre completo una vez.
+- `/jugador` permite consultar el saldo y apostar puntos con un correo institucional autenticado por Google. No registra a nadie: encuentra a la persona por su correo en la lista inicial de participantes que el operador carga en `/control`, y un correo que no está en la lista no entra.
 - Hay contador hasta el inicio, itinerario, sorteo con ruletas de tragamonedas (primero el juego, luego los jugadores), leaderboard, "Premios Sistemas", mascotas, Navidad, sorpresas y duelos de desempate.
 
 El idioma de la interfaz, los documentos y los commits es **español**.
@@ -50,12 +50,18 @@ server/
   auth.js     Cookie de sesión firmada (HMAC) y límite de intentos
   draw.js     Sorteo: sin repetidos, equipos, presentes, desempate (pickDraw)
   store.js    Estado, comandos (scene.set, draw.game, draw.players, draw.winner, ...) y persistencia
+  roster.js   Lee la lista inicial de participantes (`participants.import`)
+  music.js    Lee la carpeta `public/musica-fondo/` (nombres y versión de cada canción)
 public/
   pantalla.html, js/screen.js, css/screen.css   Orquesta /pantalla (escenas, reloj, sorteo)
   js/shared.js     Constantes y tiempos que usan el servidor Y las pantallas (SPIN, DUELS, DUEL, ...)
   js/reel.js       La ruleta (solo baja; puesto empatado y segundo giro)
   js/fx.js         Transiciones entre escenas
-  js/sound.js      WebAudio: dos canales (música, efectos), ducking, música de duelo
+  js/sound.js      WebAudio: dos canales (música, efectos), ducking, música de duelo y el circuito de la canción de fondo
+  js/song.js       Cuentas de la canción de fondo: posición, vueltas, tiempo, qué bajar o quitar de la copia (datos puros)
+  js/song-library.js  La copia de las canciones en IndexedDB y su puesta al día contra `/musica-fondo/lista.json`
+  js/song-player.js   Pone a sonar `state.song` y la mantiene en su punto
+  musica-fondo/    Las canciones (mp3, ogg, m4a, wav, opus, flac); la carpeta se lee al momento, sin reiniciar
   js/palette.js    Colores navideños de /pantalla: pino de tarde, azul de noche, hora de la noche y contraste (datos puros)
   js/score.js      Partituras de calma, tensa y fiesta (datos puros)
   js/duel-score.js Partitura dramática de cada duelo (datos puros)
@@ -81,7 +87,7 @@ test/         draw, store, server, score y skits (node:test)
 4. **El WebSocket de `/pantalla` es de solo lectura.** `/control` y su socket exigen la cookie y un origen válido.
 5. **Un jugador no se repite dentro de una partida.** La regla vive en `server/draw.js`.
 6. **Las ruletas de jugadores solo bajan.** El carrusel del sorteo de actividades avanza horizontalmente, pero muestra una actividad que el servidor ya eligió.
-7. **Los ajustes de sala persisten** en `DATA_DIR/state.json` (`settings.music`, `sfx`, `duels`, `noel`, `surprises`, `theme`, `nightFrom`, `nightTo`, `avoidRepeatGames`, `avoidRepeatPlayers`). Si una prueba los deja apagados, el siguiente script no oirá nada.
+7. **Los ajustes de sala persisten** en `DATA_DIR/state.json` (`settings.music`, `sfx`, `duels`, `noel`, `surprises`, `theme`, `nightFrom`, `nightTo`, `avoidRepeatGames`, `avoidRepeatPlayers`), igual que `song` (la canción de fondo: pista, estado, posición, velocidad). Si una prueba los deja apagados, el siguiente script no oirá nada.
 8. **Cada animación nueva tiene ruta de movimiento reducido** y no corre en la vista previa de `/control` (`?preview=1`).
 
 ### Duelos de desempate
@@ -114,6 +120,14 @@ test/         draw, store, server, score y skits (node:test)
 - Música: cuenta final (tensa) > escena Sorteo (fiesta) > calma. Mientras suena la música de un duelo, la de la sala se calla.
 - Las partituras son datos puros (sin WebAudio) para poder probarlas; `sound.js` las convierte en osciladores.
 
+### Participantes y canción de fondo
+
+- **Los participantes llegan por lista, no por Google.** `participants.import` (texto `nombre, correo` por línea, ver `server/roster.js`) crea o renombra por correo y es todo o nada. `/jugador` busca por el correo del Google verificado (`findPlayer` en `server/index.js`); no hay registro de nombres. Un perfil viejo con `googleSub` se encuentra igual, porque guardó su correo.
+- **El servidor elige la canción** (`rng` del store, sin repetir la anterior) cuando una actividad empieza a jugarse: `draw.confirm` y `draw.publish`. La detienen `draw.close`, `draw.cancel` y `draw.redraw`. Los comandos `song.*` son los del operador. Todo cambio sube `song.seq` y las pantallas saltan al punto exacto; sin cambios solo corrigen si se despegan más de `SONG_DRIFT`.
+- **La posición no se manda, se calcula:** `songPosition(song, sock.now())` en `public/js/song.js`. No agregues un reloj propio de la canción en la pantalla.
+- **Mientras `song.status` sea `playing` o `paused` y el archivo se pueda leer, la música 8-bit calla** (`sound.song.setActive`). Si el archivo falla, vuelve sola. La canción pasa por el canal «Música»: `settings.music` y el gesto del navegador la gobiernan.
+- **Las canciones viven en `public/musica-fondo/`; el repositorio no trae ninguna** (las pone el organizador, que decide si las commitea para Vercel). `lista.json` se arma al pedirlo (en Vercel, en el build: `scripts/vercel-assets.js`). Cada pantalla las guarda en IndexedDB y se pone al día con `planSync`.
+
 ## Diseño en tres líneas
 
 Negro cacao en lo básico (verde pino de tarde y azul de noche con Navidad, ver arriba), texto blanco, dos voces pixel (Press Start 2P para lo que se juega, VT323 para lo que se lee, solo peso 400). Cero sombras, degradados, radios, vidrio, kickers ni iconos Unicode; pasos (`steps()`) salvo las ruletas y el carrusel de actividades. El ámbar `changed` significa "esto cambió"; los acentos de actividad (`juego`, `dinámica`, `reto`) y del podio se limitan a esos elementos. La terracota es solo de sprites (igual que el oro, el morado de Thanos y el rojo de objeto de los sucesos); el rojo y el verde de Navidad son decoración; verde y rojo de estado solo indican estado. Todo está explicado en `DESIGN.md`: léelo antes de cambiar un color, una fuente o una animación.
@@ -145,6 +159,6 @@ Cosas que muerden:
 ## Abierto (no inventes)
 
 - **Premios Sistemas:** se conservan las categorías y los resultados del Excel. Se suben las fotos del ganador y del segundo puesto en `/control`. Al elegir una categoría se proyecta una foto. El botón superior revela el nombre y la foto del ganador. Las apuestas son solo para actividades.
-- **Datos reales:** el operador carga la fecha y el itinerario desde `/control`. El jugador se inscribe desde `/jugador`. El catálogo de actividades se conserva. Para limpiar o restaurar un ensayo con respaldo, usa `scripts/datos-locales.js`.
+- **Datos reales:** el operador carga la fecha, el itinerario y la lista de participantes (nombre y correo UNITRU por línea) desde `/control`. Las canciones de fondo las pone el organizador en `public/musica-fondo/`. El catálogo de actividades se conserva. Para limpiar o restaurar un ensayo con respaldo, usa `scripts/datos-locales.js`.
 - **Quien ya jugó, ¿puede salir en otros juegos?** Por defecto sí; hay una opción para excluirlo.
 - **«El combate de pureya»:** el usuario pidió un desempate "tipo el combate de pureya entre números". No se conoce la referencia; se interpretó como un duelo pixel entre los dos candidatos. Si era otra cosa, hay que preguntar.

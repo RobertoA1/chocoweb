@@ -467,6 +467,18 @@
       "control-title": {
         "displayName": "Control title",
         "purpose": "Logo, encabezado de panel y reloj del contador en /control, en Press Start 2P."
+      },
+      "player-body": {
+        "displayName": "Player body",
+        "purpose": "Texto de /jugador (saldo, avisos, apuestas), en VT323, sobre una raíz de 16px."
+      },
+      "player-balance": {
+        "displayName": "Player balance",
+        "purpose": "La cifra del saldo en /jugador, en VT323."
+      },
+      "player-title-small": {
+        "displayName": "Player title small",
+        "purpose": "Marca chocoweb/jugador en pantallas de menos de 26rem, en Press Start 2P."
       }
     },
     "shadows": [],

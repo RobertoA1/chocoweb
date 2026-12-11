@@ -90,6 +90,21 @@ typography:
     fontSize: "1.2rem"
     fontWeight: 400
     lineHeight: 1.4
+  player-body:
+    fontFamily: "VT323, ui-monospace, Menlo, Consolas, monospace"
+    fontSize: "1.25rem"
+    fontWeight: 400
+    lineHeight: 1.3
+  player-balance:
+    fontFamily: "VT323, ui-monospace, Menlo, Consolas, monospace"
+    fontSize: "1.6rem"
+    fontWeight: 400
+    lineHeight: 1.2
+  player-title-small:
+    fontFamily: "Press Start 2P, VT323, ui-monospace, Menlo, Consolas, monospace"
+    fontSize: "0.65rem"
+    fontWeight: 400
+    lineHeight: 1.5
 rounded:
   none: "0"
 spacing:
@@ -258,7 +273,7 @@ Al enviar el acceso de `/control`, el navegador vuelve al panel por `GET`. Si ha
 
 `/jugador` usa las mismas líneas rectas y tipografías del panel. Con Navidad sigue la paleta verde pino de tarde y azul de noche de la sala, con guirnalda y nieve pixeladas; el movimiento reducido deja el marco quieto. La vista principal muestra el saldo y enlaza a las apuestas de actividades. En Apuestas, el aviso «Por ahora no hay apuestas abiertas» aparece si no hay una ronda en curso.
 
-Antes de iniciar sesión, el botón primario «Iniciar sesión con Google» se lee en Press Start 2P, con «Entra con tu correo UNITRU» debajo en VT323. El botón se muestra desde la primera carga, aunque los datos del evento tarden en llegar.
+Antes de iniciar sesión, el botón primario «Iniciar sesión con Google» se lee en VT323 (es texto que se lee, no que se juega), con «Entra con tu correo institucional» debajo. Un correo que no está en la lista de participantes ve un aviso en rojo de estado con el correo y qué hacer; el nombre de quien sí está aparece bajo «Mi saldo». El botón se muestra desde la primera carga, aunque los datos del evento tarden en llegar.
 
 ### Leaderboard
 La pantalla pública muestra las posiciones configuradas por el operador, con puntos en Press Start 2P y nombres en VT323. Los tres primeros llevan retratos y trofeos pixel, con bordes de oro, plata y bronce; el primero queda invertido, con tinta oscura legible. En `/control`, la lista permite buscar, desplegar el historial individual, ajustar puntos con un motivo y deshacer movimientos. Las correcciones permanecen en el historial.
@@ -293,6 +308,9 @@ Pestañas de texto en `/control`, la activa subrayada con una línea blanca de 2
 
 ### Botones de sonido
 Dos textos subrayados en el marco inferior de `/pantalla`, uno para la música y otro para los efectos: `música: off` y `efectos: off` por defecto, `on` en blanco, `toca aquí` en ámbar cuando la preferencia está guardada pero el navegador aún pide un gesto, y `en silencio` cuando `/control` silenció ese canal. Responden a las teclas `M` y `E`. Ocultos en la vista previa de `/control`.
+
+### Música de fondo en /control
+Pestaña «Música», en la misma gramática de filas del panel. «Ahora» es una fila (invertida mientras suena) con el título, la posición y la velocidad en VT323, más Pausar o Reanudar, Detener y «Cambiar por otra al azar». «Mover a un tiempo» es un campo `m:ss` con Intro. «Velocidad» es una fila segmentada de seis (0,5× a 2×) donde la elegida se invierte, igual que el color de la pantalla. Debajo, las canciones de la carpeta, una fila por archivo, con «Reproducir» o «Desde el inicio». En el panel Actividades, mientras corre una, una línea de ayuda dice qué suena y enlaza a esta pestaña.
 
 ### Mascota
 Un sprite de 16×8 píxeles (cuerpo rectangular, brazos cortos, ojos de ranura, cuatro patas) en terracota, de 11.2u de ancho. Camina de un lado al otro del pie de `/pantalla`, con un salto o un parpadeo al azar, cada 70 a 150 segundos (22 a 45 en la cuenta final, donde además corre casi al doble de velocidad). A veces lleva un gorro de Navidad. Vive en un carril transparente sobre el pie que recorta lo que se sale, no recibe clics y está oculta a los lectores de pantalla (`aria-hidden`). No cruza durante una transición ni mientras giran las ruletas. No aparece con movimiento reducido ni en la vista previa de `/control`. Con `?mascot=now` cruza a los 1 o 2 segundos, para ensayar.
@@ -351,6 +369,8 @@ Línea ámbar de 1px bajo la barra y texto ámbar sobre cacao, con un botón de 
 **The Reel Click Rule.** Cada fila que pasa por la ventana de una ruleta suena como un clic corto de tragamonedas (efecto, no música): empieza rápido, frena con la ruleta y sube de tono al final. Varias ruletas a la vez se espacian a un clic cada 50 ms como máximo para que no ametrallen. Vale para las ruletas de jugadores y el segundo giro tras un duelo; el carrusel de actividades no es una ruleta ni decide el resultado.
 
 **The Music Priority Rule.** Si coinciden, manda la cuenta final: tensa > fiesta > calma. Mientras giran las ruletas la música baja (la de fiesta a 0.8, las demás a 0.32). Durante un duelo manda la música del duelo (ver abajo) y la de la sala se calla; si ese canal está apagado en esa pantalla, la de la sala solo baja (fiesta a 0.38, las demás a 0.3) para que se oigan los efectos del duelo, que tienen su propio juego de sonidos (disparos, gong, cortes, motores, cañonazos, rayos, empujones) y una fanfarria al final.
+
+**The Song Rule.** Cuando una actividad empieza a jugarse suena una canción de `public/musica-fondo/`, no una síntesis. Reemplaza a la música 8-bit de la sala mientras exista (sonando o en pausa): la 8-bit se calla y, al volver, empieza otra vez desde su compás 1. Los efectos siguen. Pasa por el canal «Música»: si una pantalla o la sala lo silencia, la canción no suena. Baja a 0.55 mientras giran las ruletas y se calla en un duelo. Todas las pantallas la oyen en el mismo punto (la hora del servidor y la velocidad dicen en cuál va) y la corrigen si se despegan más de 0.7 s. Si no se puede leer (borrada, rota), la 8-bit sigue. Cada pantalla guarda todas las canciones en el navegador para que no haya espera ni red al sonar.
 
 **The Duel Score Rule.** Cada duelo tiene su propia música dramática, compuesta contra los tiempos de su guion y programada entera cuando arranca el duelo (`duel-score.js`, datos puros como `score.js`). Todas siguen el mismo arco: barrido de cortina, un golpe grave cuando cae el cartel, el motivo del duelo entrando de a poco, el latido del cara a cara, un instante sin nada antes de la señal (vaqueros y samurái), el golpe de arranque, la pelea acelerándose, el estallido del impacto seguido de un silencio de ~0.3 s (el congelado), una frase que resuelve cuando aparece el ganador, y un fundido con la cortina de salida. Cada una usa su idioma: `vaqueros` guitarra con vibrato, silbido, campanadas y caja que se acelera en mi menor que resuelve en mi mayor; `samurai` escala japonesa (la, si, do, mi, fa) con koto, shakuhachi y redoble de taiko; `tanques` marcha militar en re menor con timbal en cada cañonazo y metales; `magos` la menor armónica con arpa que se duplica de velocidad, coro y un pulso por cada paso de la esfera; `nieve` cascabeles y un motivo de campanas en do menor que acaba en do mayor; `sumo` taikos que se aceleran con el forcejeo y gritos de combate. Sale por el canal de música: con ese canal apagado, el duelo solo tiene efectos.
 

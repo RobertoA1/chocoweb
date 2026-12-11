@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { createApp } from '../server/index.js';
 
-test('Google registra el nombre una vez y las apuestas usan la identidad institucional', async () => {
+test('Google solo inicia sesión en quien ya está en la lista y las apuestas usan su correo institucional', async () => {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const kid = 'prueba';
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid, use: 'sig' };
@@ -47,16 +47,23 @@ test('Google registra el nombre una vez y las apuestas usan la identidad institu
       headers: { Cookie: token, Origin: base, 'Content-Type': 'application/json' },
       body: JSON.stringify(value),
     });
-    assert.equal((await (await get('/jugador/estado', session)).json()).needsName, true);
+    // Un correo que no está en la lista no entra: no hay registro de nombres.
+    const unlisted = await (await get('/jugador/estado', session)).json();
+    assert.deepEqual({ authenticated: unlisted.authenticated, unlisted: unlisted.unlisted, email: unlisted.email, points: unlisted.points }, {
+      authenticated: true, unlisted: true, email: 'jugador@unitru.edu.pe', points: undefined,
+    });
     assert.equal(store.state.participants.length, 0);
-    assert.equal((await post('/jugador/nombre', { name: 'Lucía' })).status, 400);
-    assert.equal((await post('/jugador/nombre', { name: 'Lucía Pérez' })).status, 200);
-    assert.equal((await post('/jugador/nombre', { name: 'Otro Nombre' })).status, 409);
+    assert.equal((await post('/jugador/nombre', { name: 'Lucía Pérez' })).status, 404);
+    assert.equal((await post('/jugador/apuesta', { marketId: 1, optionId: 'p1', stake: 5 })).status, 401);
+    // Con la lista cargada, el mismo inicio de sesión encuentra su perfil por el correo y trae sus puntos.
+    store.apply('participants.import', { text: 'Lucía Pérez Díaz, Jugador@Unitru.edu.pe\nMario Campos, alguien@unitru.edu.pe' });
     const person = store.state.participants[0];
-    assert.equal(person.name, 'Lucía Pérez');
+    person.points = 250;
+    const balance0 = await (await get('/jugador/estado', session)).json();
+    assert.deepEqual({ unlisted: balance0.unlisted, name: balance0.name, points: balance0.points }, { unlisted: undefined, name: 'Lucía Pérez Díaz', points: 1250 });
+    assert.equal(store.state.participants.length, 2);
     assert.equal(store.view().participants[0].email, undefined);
     assert.equal(store.view().participants[0].googleSub, undefined);
-    assert.throws(() => store.apply('participants.remove', { id: person.id }), /perfil de Google/);
     const loggedOut = await post('/jugador/salir', {});
     assert.equal(loggedOut.status, 303);
     assert.equal(loggedOut.headers.get('location'), '/jugador');
@@ -64,13 +71,13 @@ test('Google registra el nombre una vez y las apuestas usan la identidad institu
     assert.equal((await (await get('/jugador/estado')).json()).authenticated, false);
     const next = cookie(await login('jugador@unitru.edu.pe', 'unitru.edu.pe'));
     const balance = await (await get('/jugador/estado', next)).json();
-    assert.equal(balance.needsName, undefined);
-    assert.equal(balance.points, 1000);
+    assert.equal(balance.unlisted, undefined);
+    assert.equal(balance.points, 1250);
     assert.equal(balance.markets, undefined);
     assert.equal(balance.look.noel, true);
-    assert.equal(store.state.participants.length, 1);
+    assert.equal(store.state.participants.length, 2);
 
-    const second = store.registerPlayer({ sub: 'otra-cuenta', email: 'alguien@unitru.edu.pe' }, 'Mario Campos');
+    const second = store.state.participants[1];
     store.apply('settings.set', { duels: false });
     store.apply('draw.prepare', { gameId: 5, players: 2 });
     store.apply('scene.set', { scene: 'sorteo' });
@@ -80,7 +87,7 @@ test('Google registra el nombre una vez y las apuestas usan la identidad institu
     const [market] = store.state.markets;
     const response = await post('/jugador/apuesta', { marketId: market.id, optionId: market.options[0].id, stake: 75, participantId: second.id }, next);
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).points, 925);
+    assert.equal((await response.json()).points, 1175);
     assert.equal(store.playerView(second.id).points, 1000);
     const wagers = await (await get('/jugador/estado?vista=apuestas', next)).json();
     assert.equal(wagers.markets[0].ticket.stake, 75);
