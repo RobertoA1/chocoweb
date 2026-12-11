@@ -1761,3 +1761,251 @@ html.is-preview .props {
   white-space: pre;
   min-height: calc(var(--u) * 20);
 }
+
+/* ---- trivia ---- */
+
+.sc-trivia {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: calc(var(--u) * 2.4);
+  height: 100%;
+  align-content: start;
+}
+.tr-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u) * 3);
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: calc(var(--u) * 1.8);
+}
+.tr-meta {
+  margin: 0;
+  font-size: calc(var(--u) * 3.8);
+  color: var(--ink-2);
+}
+.tr-courses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 1.6);
+  align-self: center;
+}
+.tr-course {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 9) minmax(0, 1fr);
+  align-items: baseline;
+  gap: calc(var(--u) * 1.6);
+  padding: calc(var(--u) * 1.8) calc(var(--u) * 2.2);
+  border: 1px solid var(--line);
+  background: var(--raise);
+  font-size: calc(var(--u) * 4.2);
+  line-height: 1.15;
+}
+.tr-course .addr {
+  color: var(--ink-3);
+  font-size: calc(var(--u) * 3.2);
+}
+.tr-join {
+  margin: 0;
+  padding: calc(var(--u) * 1.8) calc(var(--u) * 2.4);
+  border: 1px solid var(--line-strong);
+  background: var(--cursor);
+  color: var(--on-cursor);
+  font-size: calc(var(--u) * 4.2);
+  text-align: center;
+}
+.tr-join b {
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 2.4);
+  font-weight: 400;
+}
+
+.tr-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+}
+.tr-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 1.6);
+}
+.tr-num {
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 2.4);
+  padding: calc(var(--u) * 0.8) calc(var(--u) * 1.4);
+  background: var(--cursor);
+  color: var(--on-cursor);
+}
+.tr-course-tag {
+  font-size: calc(var(--u) * 4.2);
+  color: var(--ink);
+}
+.tr-diff {
+  font-size: calc(var(--u) * 3.4);
+  color: var(--ink-3);
+  padding: calc(var(--u) * 0.3) calc(var(--u) * 1.2);
+  border: 1px solid var(--line);
+}
+.tr-status {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 2.4);
+}
+.tr-count {
+  font-size: calc(var(--u) * 3.6);
+  color: var(--ink-2);
+}
+.tr-clock {
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 4.8);
+  min-width: calc(var(--u) * 16);
+  text-align: right;
+  color: var(--ink);
+}
+.tr-clock.is-urgent {
+  color: var(--changed);
+}
+.tr-bar {
+  height: calc(var(--u) * 1.2);
+  border: 1px solid var(--line-strong);
+  background: var(--raise);
+  overflow: hidden;
+}
+.tr-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--ink);
+  transition: width 0.2s steps(4);
+}
+.tr-bar-fill.is-urgent {
+  background: var(--changed);
+}
+.is-reduced .tr-bar-fill {
+  transition: none;
+}
+.tr-prompt {
+  margin: 0;
+  font-size: calc(var(--u) * 5.6);
+  line-height: 1.12;
+  color: var(--ink);
+  align-self: center;
+}
+.tr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 2);
+}
+.tr-opt {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 6.4) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 1.8);
+  padding: calc(var(--u) * 2.2) calc(var(--u) * 2.4);
+  border: 1px solid var(--line-strong);
+  background: var(--raise);
+  min-height: calc(var(--u) * 15);
+}
+.tr-letter {
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 3.2);
+  color: var(--ink-2);
+  text-align: center;
+}
+.tr-opt-text {
+  font-size: calc(var(--u) * 4.2);
+  line-height: 1.15;
+}
+.tr-opt-votes {
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 2.4);
+  color: var(--ink-2);
+}
+.tr-opt.is-correct {
+  background: var(--cursor);
+  color: var(--on-cursor);
+  border-color: var(--cursor);
+}
+.tr-opt.is-correct .tr-letter,
+.tr-opt.is-correct .tr-opt-votes {
+  color: var(--on-cursor);
+}
+.tr-opt.is-dim {
+  opacity: 0.48;
+}
+.tr-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--u) * 1.4) calc(var(--u) * 3);
+  border-top: 1px solid var(--line);
+  padding-top: calc(var(--u) * 1.4);
+  font-size: calc(var(--u) * 3.6);
+  color: var(--ink-2);
+}
+.tr-foot-label {
+  color: var(--ink-3);
+}
+.tr-winner b {
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 2.4);
+  font-weight: 400;
+  color: var(--changed);
+}
+.tr-rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: calc(var(--u) * 1);
+}
+.tr-rank-row {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 10) minmax(0, 1fr) auto calc(var(--u) * 18);
+  align-items: baseline;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 2.2);
+  border: 1px solid var(--line);
+  background: var(--raise);
+  font-size: calc(var(--u) * 4.4);
+}
+.tr-rank-row .addr,
+.tr-rank-hits {
+  color: var(--ink-3);
+  font-size: calc(var(--u) * 3.4);
+}
+.tr-rank-pts {
+  font-family: var(--font-game);
+  font-size: calc(var(--u) * 2.4);
+  text-align: right;
+  color: var(--changed);
+}
+.tr-rank-row.is-cursor {
+  background: var(--cursor);
+  color: var(--on-cursor);
+  border-color: var(--cursor);
+}
+.tr-rank-row.is-cursor .addr,
+.tr-rank-row.is-cursor .tr-rank-hits,
+.tr-rank-row.is-cursor .tr-rank-pts {
+  color: var(--on-cursor);
+}
+.tr-empty {
+  margin: 0;
+  font-size: calc(var(--u) * 4.4);
+  color: var(--ink-3);
+}
+.sc-trivia.is-long .tr-prompt {
+  font-size: calc(var(--u) * 4.4);
+  line-height: 1.1;
+}
+.sc-trivia.is-long .tr-opt {
+  padding: calc(var(--u) * 1.6) calc(var(--u) * 2);
+  min-height: calc(var(--u) * 13);
+}
+.sc-trivia.is-long .tr-opt-text {
+  font-size: calc(var(--u) * 3.4);
+  line-height: 1.1;
+}

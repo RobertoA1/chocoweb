@@ -1,8 +1,10 @@
-import { $, html, mount } from './dom.js';
+import { $, html, mount, pad2 } from './dom.js';
 import { createNoel } from './noel.js';
 import { paletteAt, nightProgress, minuteOfDay } from './palette.js';
+import { TRIVIA_DIFFICULTY_LABEL, TRIVIA_OPTION_LETTERS } from './trivia-data.js';
 
 const betsPage = location.pathname === '/jugador/apuestas';
+const triviaPage = location.pathname === '/jugador/trivia';
 const canvas = $('#player-noel');
 canvas.width = matchMedia('(max-width: 600px)').matches ? 216 : 384;
 const noel = createNoel({ canvas });
@@ -28,9 +30,13 @@ reduced.addEventListener('change', () => theme(lastLook));
 
 const status = $('#status');
 const markets = $('#markets');
+const triviaBox = $('#trivia-box');
 let pending = false;
-let retryIn = 2500;
+let retryIn = triviaPage ? 1200 : 2500;
 let lastRender = '';
+let lastTriviaRender = '';
+let lastTrivia = null;
+let serverOffset = 0;
 const errorCode = new URLSearchParams(location.search).get('e');
 const errors = {
   config: 'El acceso con Google todavía está por configurar.',
@@ -75,22 +81,131 @@ function render(state) {
   })}`);
 }
 
+function renderTrivia(state) {
+  $('#points').textContent = state.points.toLocaleString('es-PE');
+  const tr = state.trivia;
+  lastTrivia = tr;
+  if (!tr) return;
+  const key = JSON.stringify([
+    tr.phase,
+    tr.questionIndex,
+    tr.endsAt,
+    tr.myAnswer,
+    tr.myScore,
+    tr.lastResult,
+    tr.ranking,
+  ]);
+  if (lastTriviaRender === key) {
+    updateTriviaClock();
+    return;
+  }
+  lastTriviaRender = key;
+
+  const q = tr.question;
+  const scoreLine = tr.myScore?.answered
+    ? `Tu trivia: +${tr.myScore.points} pts · ${tr.myScore.correct}/${tr.myScore.answered} aciertos${tr.myScore.rank ? ` · puesto #${tr.myScore.rank}` : ''}`
+    : 'Responde rápido para sumar de 15 a 30 puntos por acierto.';
+
+  if (tr.phase === 'idle') {
+    mount(triviaBox, html`
+      <section class="player-section">
+        <h2>Trivia Sistemas</h2>
+        <p class="muted">${scoreLine}</p>
+        <p>Esperando que el operador lance la siguiente pregunta. Esta pantalla se actualiza sola.</p>
+      </section>`);
+    return;
+  }
+
+  if (tr.phase === 'podium') {
+    mount(triviaBox, html`
+      <section class="player-section">
+        <h2>Ranking de Trivia</h2>
+        <p class="muted">${scoreLine}</p>
+        ${tr.ranking?.length ? html`
+          <ol class="trivia-rank-list">
+            ${tr.ranking.map((row, idx) => html`
+              <li class="${idx === 0 ? 'is-first' : ''}">
+                <span>#${idx + 1} ${row.name}</span>
+                <strong>+${row.points} pts</strong>
+              </li>`)}
+          </ol>` : html`<p class="muted">Todavía no hay puntajes en esta Trivia.</p>`}
+      </section>`);
+    return;
+  }
+
+  if (!q) return;
+  const open = tr.phase === 'question';
+  const revealed = tr.phase === 'revealed';
+  const my = tr.myAnswer;
+  const canAnswer = open && !my;
+  const leftSec = open && tr.endsAt ? Math.max(0, Math.ceil((tr.endsAt - (Date.now() + serverOffset)) / 1000)) : 0;
+
+  let feedback = '';
+  if (open && my) {
+    feedback = `Elegiste ${TRIVIA_OPTION_LETTERS[my.choice]}. Esperando el cierre del tiempo…`;
+  } else if (revealed) {
+    const rightLetter = TRIVIA_OPTION_LETTERS[q.answer];
+    if (my?.correct) feedback = `¡Correcto! Sumaste +${my.earned} puntos a tu saldo.`;
+    else if (my) feedback = `Incorrecto. Elegiste ${TRIVIA_OPTION_LETTERS[my.choice]}; la respuesta era ${rightLetter}.`;
+    else feedback = `Tiempo agotado. La respuesta correcta era ${rightLetter}.`;
+  }
+
+  mount(triviaBox, html`
+    <section class="player-section trivia-card">
+      <div class="trivia-card-head">
+        <h2>Pregunta ${pad2(tr.questionIndex + 1)}/${pad2(tr.totalQuestions)}</h2>
+        <span class="trivia-timer" data-player-timer>${open ? `${leftSec}s` : 'FIN'}</span>
+      </div>
+      <p class="muted">${q.course} · ${TRIVIA_DIFFICULTY_LABEL[q.difficulty] ?? q.difficulty}</p>
+      <p class="trivia-card-prompt">${q.prompt}</p>
+      <div class="trivia-choices">
+        ${q.options.map((opt, idx) => {
+          const isMine = my?.choice === idx;
+          const isCorrect = revealed && idx === q.answer;
+          const cls = [
+            'trivia-choice',
+            isCorrect ? 'is-correct' : '',
+            isMine ? 'is-mine' : '',
+          ].filter(Boolean).join(' ');
+          return html`<button type="button" class="${cls}" data-choice="${idx}" ${canAnswer ? '' : 'disabled'}>
+            <span class="trivia-choice-letter">${TRIVIA_OPTION_LETTERS[idx]}</span>
+            <span class="trivia-choice-text">${opt}</span>
+          </button>`;
+        })}
+      </div>
+      ${feedback ? html`<p class="trivia-feedback ${revealed && my?.correct ? 'is-ok' : ''}">${feedback}</p>` : ''}
+      <p class="muted">${scoreLine}</p>
+    </section>`);
+}
+
+function updateTriviaClock() {
+  if (!triviaPage || !lastTrivia || lastTrivia.phase !== 'question' || !lastTrivia.endsAt) return;
+  const el = $('[data-player-timer]', triviaBox);
+  if (!el) return;
+  const left = Math.max(0, Math.ceil((lastTrivia.endsAt - (Date.now() + serverOffset)) / 1000));
+  el.textContent = `${left}s`;
+  el.classList.toggle('is-urgent', left <= 5 && left > 0);
+}
+if (triviaPage) setInterval(updateTriviaClock, 250);
+
 async function refresh() {
   if (pending) return;
   try {
-    const params = new URLSearchParams(betsPage ? { vista: 'apuestas' } : {});
+    const params = new URLSearchParams(betsPage ? { vista: 'apuestas' } : triviaPage ? { vista: 'trivia' } : {});
     if (version !== null) params.set('version', version);
     const response = await fetch('/jugador/estado?' + params);
     if (pending) return;
     if (!response.ok) throw new Error('No se pudo consultar el perfil.');
-    retryIn = 2500;
+    retryIn = triviaPage ? 1200 : 2500;
     if (response.status === 204) {
       const now = Number(response.headers.get('X-Chocoweb-Time'));
+      if (now > 0) serverOffset = now - Date.now();
       if (lastLook && now > 0) theme({ ...lastLook, now });
       if (status.dataset.network) { delete status.dataset.network; say(); }
       return;
     }
     const data = await response.json();
+    if (data.look?.now > 0) serverOffset = data.look.now - Date.now();
     if (data.unavailable) retryIn = 12000;
     version = response.headers.get('X-Chocoweb-Version');
     theme(data.look);
@@ -102,14 +217,19 @@ async function refresh() {
     $('#player-nav').hidden = !ready;
     if (!data.authenticated) {
       markets.replaceChildren();
+      triviaBox.replaceChildren();
       lastRender = '';
+      lastTriviaRender = '';
       say(errors[errorCode] ?? (data.google ? '' : errors.config), Boolean(errors[errorCode] || !data.google));
     } else {
       $('#points').textContent = data.points.toLocaleString('es-PE');
       if (data.name) $('#player-name').textContent = data.name;
       $('#open-bets').hidden = betsPage;
-      $('#back-balance').hidden = !betsPage;
+      $('#open-trivia').hidden = triviaPage;
+      $('#open-trivia').textContent = data.triviaPhase === 'question' ? 'Trivia en vivo (pregunta abierta)' : 'Trivia en vivo';
+      $('#back-balance').hidden = !betsPage && !triviaPage;
       if (betsPage) render(data);
+      if (triviaPage) renderTrivia(data);
       if (first || status.dataset.network) say();
     }
     delete status.dataset.network;
@@ -143,6 +263,30 @@ markets.addEventListener('submit', async (event) => {
   } finally {
     pending = false;
     button.disabled = false;
+  }
+});
+
+triviaBox.addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-choice]');
+  if (!button || button.disabled || pending) return;
+  pending = true;
+  for (const btn of triviaBox.querySelectorAll('button[data-choice]')) btn.disabled = true;
+  try {
+    const response = await fetch('/jugador/trivia', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ choice: Number(button.dataset.choice) }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error ?? 'No se registró tu respuesta.');
+    renderTrivia(data);
+    say('Respuesta enviada.');
+  } catch (error) {
+    say(error.message, true);
+    lastTriviaRender = '';
+    refresh();
+  } finally {
+    pending = false;
   }
 });
 

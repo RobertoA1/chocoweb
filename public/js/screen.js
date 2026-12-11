@@ -1,6 +1,7 @@
 import { connect } from './socket.js';
 import { $, html, mount, clockText, dayText, startText, split, pad2, hex8, activityIcon } from './dom.js';
 import { SPIN, RESULT_TIMING, PRIZE_TIMING, DUEL, DUELS, SCENE_LABEL, activityTypeKey, activityTypeLabel, hex, modeText, teamLetter, slotsOf, playersSpinMs, playersSettleMs, secondsUntil } from './shared.js';
+import { TRIVIA_COURSES, TRIVIA_DIFFICULTY_LABEL, TRIVIA_OPTION_LETTERS } from './trivia-data.js';
 import { createReel, motionReduced } from './reel.js';
 import { createTransitions } from './fx.js';
 import { createMascots } from './mascot.js';
@@ -1127,9 +1128,160 @@ function sorteo(root) {
   };
 }
 
+// ---------- trivia ----------
+
+function trivia(root) {
+  root.innerHTML = `<section class="sc sc-trivia"></section>`;
+  const box = $('.sc-trivia', root);
+  let lastKey = '';
+  let lastPhase = null;
+  let lastTickSec = null;
+
+  function render(st) {
+    const tr = st.trivia;
+    if (!tr) return;
+    if (!preview && lastPhase === 'question' && tr.phase === 'revealed') {
+      sound.fx.reveal();
+    }
+    lastPhase = tr.phase;
+
+    const key = JSON.stringify([
+      tr.phase,
+      tr.questionIndex,
+      tr.answeredCount,
+      tr.played?.length ?? 0,
+      tr.lastResult?.revealedAt ?? null,
+      tr.ranking?.map((r) => [r.id, r.points, r.correct]) ?? [],
+    ]);
+    if (key === lastKey) return;
+    lastKey = key;
+
+    if (tr.phase === 'idle') {
+      box.classList.remove('is-long');
+      mount(box, html`
+        <header class="tr-head">
+          <h1 class="sc-title">TRIVIA SISTEMAS</h1>
+          <p class="tr-meta">${tr.totalQuestions} preguntas · ${TRIVIA_COURSES.length} cursos · ${tr.durationMode === 'fixed' ? `${tr.durationSec}s` : '20s / 30s / 40s'}</p>
+        </header>
+        <div class="tr-courses">
+          ${TRIVIA_COURSES.map((course, idx) => html`
+            <div class="tr-course">
+              <span class="addr">${hex(idx + 1, 2)}</span>
+              <span>${course}</span>
+            </div>`)}
+        </div>
+        <p class="tr-join">Entra en <b>/jugador/trivia</b> con tu correo institucional para responder y sumar puntos</p>
+      `);
+      return;
+    }
+
+    if (tr.phase === 'podium') {
+      const rows = (tr.ranking ?? []).slice(0, 8);
+      mount(box, html`
+        <header class="tr-head">
+          <h1 class="sc-title">RANKING TRIVIA</h1>
+          <p class="tr-meta">${tr.played?.length ?? 0}/${tr.totalQuestions} preguntas jugadas</p>
+        </header>
+        ${rows.length ? html`
+          <ol class="tr-rank">
+            ${rows.map((row, idx) => html`
+              <li class="tr-rank-row ${idx === 0 ? 'is-cursor' : ''}">
+                <span class="addr">${hex(idx + 1, 2)}</span>
+                <span class="tr-rank-name">${row.name}</span>
+                <span class="tr-rank-hits">${row.correct}/${row.answered} aciertos</span>
+                <span class="tr-rank-pts">+${row.points}</span>
+              </li>`)}
+          </ol>` : html`<p class="tr-empty">Todavía no hay puntajes registrados en esta Trivia.</p>`}
+      `);
+      return;
+    }
+
+    const q = tr.question;
+    if (!q) return;
+    const revealed = tr.phase === 'revealed';
+    const res = tr.lastResult;
+    const totalVotes = res?.total ?? 0;
+    const longCopy = q.prompt.length > 125 || q.options.some((opt) => opt.length > 85);
+    box.classList.toggle('is-long', longCopy);
+
+    mount(box, html`
+      <div class="tr-top">
+        <div class="tr-tags">
+          <span class="tr-num">${pad2(tr.questionIndex + 1)}/${pad2(tr.totalQuestions)}</span>
+          <span class="tr-course-tag">${q.course}</span>
+          <span class="tr-diff">${TRIVIA_DIFFICULTY_LABEL[q.difficulty] ?? q.difficulty}</span>
+        </div>
+        <div class="tr-status">
+          <span class="tr-count">${revealed ? `${res?.correctCount ?? 0}/${totalVotes} aciertos` : `${tr.answeredCount} ${tr.answeredCount === 1 ? 'respuesta' : 'respuestas'}`}</span>
+          <span class="tr-clock" data-tr-clock>${revealed ? 'FIN' : `${tr.activeDurationSec ?? tr.durationSec}s`}</span>
+        </div>
+      </div>
+      <div class="tr-bar" aria-hidden="true"><div class="tr-bar-fill" data-tr-bar></div></div>
+      <p class="tr-prompt">${q.prompt}</p>
+      <div class="tr-grid">
+        ${q.options.map((opt, idx) => {
+          const isCorrect = revealed && idx === q.answer;
+          const isWrong = revealed && idx !== q.answer;
+          const votes = res ? res.counts[idx] : null;
+          return html`
+            <div class="tr-opt ${isCorrect ? 'is-correct' : ''} ${isWrong ? 'is-dim' : ''}">
+              <span class="tr-letter">${TRIVIA_OPTION_LETTERS[idx]}</span>
+              <span class="tr-opt-text">${opt}</span>
+              ${revealed ? html`<span class="tr-opt-votes">${isCorrect ? 'OK · ' : ''}${votes}</span>` : ''}
+            </div>`;
+        })}
+      </div>
+      ${revealed ? html`
+        <div class="tr-foot">
+          ${res?.top?.length
+            ? html`<span class="tr-foot-label">Más rápidos:</span> ${res.top.slice(0, 3).map((w) => html`<span class="tr-winner">${w.name} <b>+${w.points}</b></span>`)}`
+            : html`<span class="tr-foot-label">Nadie acertó esta pregunta.</span>`}
+        </div>` : html`
+        <div class="tr-foot">
+          <span class="tr-foot-label">Responde ahora en /jugador/trivia</span>
+        </div>`}
+    `);
+  }
+
+  function tick(now) {
+    const tr = state?.trivia;
+    if (!tr || tr.phase !== 'question' || !tr.endsAt || !tr.startedAt) {
+      lastTickSec = null;
+      return;
+    }
+    const total = Math.max(1000, tr.endsAt - tr.startedAt);
+    const leftMs = Math.max(0, tr.endsAt - now);
+    const leftSec = Math.ceil(leftMs / 1000);
+    const pct = Math.min(100, Math.max(0, (leftMs / total) * 100));
+    const clockEl = $('[data-tr-clock]', box);
+    if (clockEl) {
+      clockEl.textContent = `${leftSec}s`;
+      clockEl.classList.toggle('is-urgent', leftSec <= 5 && leftSec > 0);
+    }
+    const barEl = $('[data-tr-bar]', box);
+    if (barEl) {
+      barEl.style.width = `${pct.toFixed(1)}%`;
+      barEl.classList.toggle('is-urgent', leftSec <= 5 && leftSec > 0);
+    }
+    if (!preview && leftSec > 0 && leftSec <= 5 && leftSec !== lastTickSec) {
+      lastTickSec = leftSec;
+      sound.fx.type();
+    }
+  }
+
+  return {
+    update(st) {
+      render(st);
+      tick(sock?.now() ?? Date.now());
+    },
+    tick,
+  };
+}
+
 const SCENES = {
   contador, itinerario, sorteo, leaderboard, premios,
   confesiones: (root) => createConfessionsScene(root, { now: () => sock.now(), still: () => preview || motionReduced() }),
+  trivia,
 };
 
 // Navidad y sorpresas se cambian desde /control (o con ?noel=0 / ?noel=1 para ensayar).

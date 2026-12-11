@@ -139,7 +139,7 @@ export function createApp({ password, dataDir, secret, store: injected, trustPro
     res.set('Cache-Control', 'no-store');
     next();
   });
-  app.get(['/jugador', '/jugador/apuestas'], (req, res) => page(res, 'jugador.html', (html) => {
+  app.get(['/jugador', '/jugador/apuestas', '/jugador/trivia'], (req, res) => page(res, 'jugador.html', (html) => {
     if (!playerAuth.enabled) html = html.replace('id="google" href="/jugador/google"', 'id="google" role="link" aria-disabled="true"');
     if (identityFor(req)) {
       return html.replace('<section id="login"', '<section id="login" hidden')
@@ -182,10 +182,11 @@ export function createApp({ password, dataDir, secret, store: injected, trustPro
       const person = register ? active.registerInstitutionalPlayer(identity) : active.institutionalPlayer(identity);
       if (!register && (!person?.googleSub || (person.nameFromEmail && identity.name))) return null;
       const player = active.playerView(person.id);
-      if (req.query.vista === 'apuestas') return { authenticated: true, ...player, look };
+      if (req.query.vista === 'apuestas' || req.query.vista === 'trivia') return { authenticated: true, ...player, look };
       return {
         authenticated: true, name: player.name, points: player.points, look,
         hasBets: player.markets.some((market) => market.status === 'open' || market.status === 'locked'),
+        triviaPhase: active.state.trivia?.phase ?? 'idle',
       };
     };
     let reading = await access(select, { knownVersion: identity?.sub ? knownVersion : undefined }).catch((error) => {
@@ -205,6 +206,15 @@ export function createApp({ password, dataDir, secret, store: injected, trustPro
     const { value } = await access((active) => {
       const person = active.institutionalPlayer(identity);
       return person ? active.placeBet(person.id, req.body) : null;
+    }, { write: Boolean(identity?.sub) });
+    if (!value) return res.status(401).json({ error: 'Vuelve a iniciar sesión con Google.' });
+    return res.json(value);
+  });
+  app.post('/jugador/trivia', sameSitePost, express.json({ limit: '2kb' }), async (req, res) => {
+    const identity = identityFor(req);
+    const { value } = await access((active) => {
+      const person = findPlayer(active, identity);
+      return person ? active.answerTrivia(person.id, req.body) : null;
     }, { write: Boolean(identity?.sub) });
     if (!value) return res.status(401).json({ error: 'Vuelve a iniciar sesión con Google.' });
     return res.json(value);

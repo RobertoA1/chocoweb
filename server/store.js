@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { SCENES, MAX_SLOTS, DUEL_KINDS, FIGHT_STYLE_KEYS, DEFAULT_POINTS_BY_PLACE, RESULT_TIMING, PRIZE_TIMING, activityFightStyle, slotsOf, normalizeActivityIcon } from '../public/js/shared.js';
+import { SCENES, MAX_SLOTS, DUEL_KINDS, FIGHT_STYLE_KEYS, DEFAULT_POINTS_BY_PLACE, RESULT_TIMING, PRIZE_TIMING, activityFightStyle, slotsOf, normalizeActivityIcon, triviaDurationFor } from '../public/js/shared.js';
 import { THEMES, DEFAULT_FROM, DEFAULT_TO, toMinutes } from '../public/js/palette.js';
 import { DrawError, pickGame, pickDraw, DUEL_CHANCE, secureRng } from './draw.js';
 import { PRIZE_MEDIA_FIELDS, prizeDisplay } from '../public/js/prize-display.js';
@@ -9,6 +9,8 @@ import { activeMarket, finishMarket, gameOptions, isActiveMarket, marketSummary,
 import { parseRoster } from './roster.js';
 import { listTracks, uniqueTrackName } from './music.js';
 import { SONG_RATE, SONG_SEEK_MAX, SONG_STATUSES, SONG_TRACKS_MAX, buildQueue, formatTime, quietSong, songNow } from '../public/js/song.js';
+import { TRIVIA_QUESTIONS } from '../public/js/trivia-data.js';
+import { clampDuration, initialTrivia, nextUnplayedIndex, normalizeTrivia, scoreTriviaQuestion, triviaPlayerView, triviaPublicView } from './trivia.js';
 
 export class CmdError extends Error {}
 
@@ -220,6 +222,7 @@ function seedState() {
     draft: null,
     lastGameId: null,
     song: quietSong(),
+    trivia: initialTrivia(),
     leaderboard: { top: 5 },
     prizes: initialPrizes(),
     selectedPrizeId: null,
@@ -309,6 +312,7 @@ export class Store extends EventEmitter {
       s.selectedPrizeWinnerSide = this.rng(2) === 0 ? 'left' : 'right';
     }
     s.song = normalizeSong(s.song);
+    s.trivia = normalizeTrivia(s.trivia);
     s.leaderboard ||= { top: 10 };
     s.games ||= [];
     s.draft ??= null;
@@ -369,8 +373,9 @@ export class Store extends EventEmitter {
   schedulePresentation() {
     if (!this.timers) return;
     clearTimeout(this.presentationTimer);
-    const { scene, draw, prizeRevealAt } = this.state;
-    const due = scene === 'premios' ? prizeRevealAt
+    const { scene, draw, prizeRevealAt, trivia } = this.state;
+    const due = trivia?.phase === 'question' && trivia.endsAt ? trivia.endsAt
+      : scene === 'premios' ? prizeRevealAt
       : scene === 'sorteo' && draw?.phase === 'result' ? draw.result?.advanceAt : null;
     if (!due) return;
     this.presentationTimer = setTimeout(() => {
@@ -380,6 +385,7 @@ export class Store extends EventEmitter {
   }
 
   advanceDuePresentation() {
+    if (this.advanceDueTrivia()) return true;
     const { scene, prizeRevealAt, selectedPrizeId } = this.state;
     if (scene !== 'premios') return this.advanceDueResult();
     if (!prizeRevealAt || prizeRevealAt > this.now()) return false;
@@ -393,6 +399,24 @@ export class Store extends EventEmitter {
       if (market?.prizeWinnerOption) finishMarket(this.state, market, [market.prizeWinnerOption]);
     }
     this.#changed();
+    return true;
+  }
+
+  advanceDueTrivia() {
+    const trivia = this.state.trivia;
+    if (!trivia || trivia.phase !== 'question' || !trivia.endsAt || trivia.endsAt > this.now()) return false;
+    this.revealTrivia();
+    this.#changed();
+    return true;
+  }
+
+  revealTrivia() {
+    const trivia = this.state.trivia;
+    if (!trivia || trivia.phase !== 'question') return false;
+    const { grants, question } = scoreTriviaQuestion(trivia, this.state.participants, this.now());
+    if (grants.length && question) {
+      this.award(grants, `Trivia P${trivia.questionIndex + 1}: ${question.course}`, 'trivia', { questionId: question.id });
+    }
     return true;
   }
 
@@ -412,18 +436,20 @@ export class Store extends EventEmitter {
 
   // Vista que se manda por el socket. La pantalla pública no recibe el historial de puntos.
   view({ control = false } = {}) {
-    const { log, nextId, markets, participants, selectedPrizeWinnerSide, prizeRevealAt, controlRev, uploadedTracks, ...rest } = this.state;
+    const { log, nextId, markets, participants, selectedPrizeWinnerSide, prizeRevealAt, controlRev, uploadedTracks, trivia, ...rest } = this.state;
     const people = participants.map(({ email, googleSub, nameFromEmail, betDelta, ...person }) => ({
       ...person, points: totalPoints({ ...person, betDelta }), ...(control ? { email } : {}),
     }));
     const market = activeMarket(this.state, 'game');
+    const triviaView = triviaPublicView(trivia, participants, { control });
     if (control) return {
-      ...rest, participants: people, controlRev, selectedPrizeWinnerSide, ...(prizeRevealAt ? { prizeRevealAt } : {}),
+      ...rest, trivia: triviaView, participants: people, controlRev, selectedPrizeWinnerSide, ...(prizeRevealAt ? { prizeRevealAt } : {}),
       prizes: rest.prizes.map((prize) => ({ ...prize, betEligible: prizeBetEligible(prize.title) })),
       log: log.map(({ restoreMarket: saved, ...entry }) => entry), market: market ? marketSummary(market) : null,
       prizeMarkets: markets.filter((m) => m.kind === 'prize' && isActiveMarket(m)).map(marketSummary),
     };
     const { draft, ...publicState } = rest;
+    publicState.trivia = triviaView;
     publicState.participants = people;
     publicState.prizes = rest.prizes.map((prize) => ({
       id: prize.id, title: prize.title, revealed: prize.revealed,
@@ -498,12 +524,27 @@ export class Store extends EventEmitter {
     return {
       name: person.name,
       points: totalPoints(person),
+      trivia: triviaPlayerView(this.state.trivia, participantId, this.state.participants),
       markets: [...active, ...history].map((market) => {
         const ticket = market.bets.find((bet) => bet.participantId === participantId);
         const summary = marketSummary(market);
         return { ...summary, ticket: ticket ? { optionId: ticket.optionId, stake: ticket.stake, payout: ticket.payout } : null };
       }),
     };
+  }
+
+  answerTrivia(participantId, { choice } = {}) {
+    this.advanceDueTrivia();
+    const person = this.state.participants.find((p) => p.id === participantId);
+    const trivia = this.state.trivia;
+    if (!person) throw new CmdError('Vuelve a iniciar sesión con Google.');
+    if (!trivia || trivia.phase !== 'question') throw new CmdError('No hay una pregunta abierta en este momento.');
+    if (!Number.isInteger(choice) || choice < 0 || choice > 3) throw new CmdError('Elige una alternativa válida (A, B, C o D).');
+    const key = String(participantId);
+    if (trivia.answers[key]) throw new CmdError('Ya enviaste tu respuesta para esta pregunta.');
+    trivia.answers[key] = { choice, at: this.now() };
+    this.#changed();
+    return this.playerView(participantId);
   }
 
   placeBet(participantId, { marketId, optionId: choice, stake } = {}) {
@@ -1424,5 +1465,62 @@ const COMMANDS = {
     const market = this.state.markets.find((entry) => entry.id === id);
     if (!market || !isActiveMarket(market)) throw new CmdError('La apuesta ya terminó.');
     finishMarket(this.state, market);
+  },
+
+  'trivia.config'({ durationSec } = {}) {
+    if (durationSec === 'auto' || durationSec === null || durationSec === 0) {
+      this.state.trivia.durationMode = 'auto';
+      return;
+    }
+    this.state.trivia.durationMode = 'fixed';
+    this.state.trivia.durationSec = clampDuration(durationSec);
+  },
+
+  'trivia.start'({ index } = {}) {
+    const trivia = this.state.trivia;
+    if (trivia.phase === 'question') {
+      throw new CmdError('Primero revela o cierra la pregunta en curso.');
+    }
+    const target = index === undefined || index === null ? nextUnplayedIndex(trivia) : Math.trunc(Number(index));
+    if (!Number.isInteger(target) || target < 0 || target >= TRIVIA_QUESTIONS.length) {
+      throw new CmdError('No quedan preguntas pendientes. Puedes elegir una o reiniciar la Trivia.');
+    }
+    const q = TRIVIA_QUESTIONS[target];
+    const sec = trivia.durationMode === 'fixed' ? trivia.durationSec : triviaDurationFor(q.difficulty);
+    const now = this.now();
+    trivia.questionIndex = target;
+    trivia.phase = 'question';
+    trivia.startedAt = now;
+    trivia.endsAt = now + sec * 1000;
+    trivia.answers = {};
+    trivia.lastResult = null;
+    this.state.scene = 'trivia';
+  },
+
+  'trivia.reveal'() {
+    if (this.state.trivia.phase !== 'question') throw new CmdError('No hay una pregunta activa para revelar.');
+    this.revealTrivia();
+    this.state.scene = 'trivia';
+  },
+
+  'trivia.podium'() {
+    if (this.state.trivia.phase === 'question') this.revealTrivia();
+    this.state.trivia.phase = 'podium';
+    this.state.trivia.startedAt = null;
+    this.state.trivia.endsAt = null;
+    this.state.scene = 'trivia';
+  },
+
+  'trivia.idle'() {
+    if (this.state.trivia.phase === 'question') this.revealTrivia();
+    this.state.trivia.phase = 'idle';
+    this.state.trivia.startedAt = null;
+    this.state.trivia.endsAt = null;
+    this.state.scene = 'trivia';
+  },
+
+  'trivia.reset'() {
+    const { durationSec, durationMode } = this.state.trivia;
+    this.state.trivia = initialTrivia(durationSec, durationMode);
   },
 };

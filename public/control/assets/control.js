@@ -2,7 +2,8 @@ import { connect } from '/js/socket.js';
 import { prizeImageUrl } from '/js/prize-display.js';
 import { $, $$, html, mount, dayText, split, pad2, toLocalInput, esc, activityIcon } from '/js/dom.js';
 import { SONG_FADE, SONG_LIST, SONG_LOW, SONG_RATES, SONG_UPLOAD_LIMIT, SONG_UPLOAD_TYPES, formatTime, parseTime, songNow, songTitle, songUrl } from '/js/song.js';
-import { SCENES, SCENE_LABEL, SPIN, DUELS, DUEL_KINDS, DUEL, FIGHT_STYLES, FIGHT_STYLE_KEYS, DEFAULT_POINTS_BY_PLACE, ACTIVITY_ICONS, ACTIVITY_ICON_KEYS, normalizeActivityIcon, activityTypeKey, activityTypeLabel, hex, modeText, playersSettleMs, teamLetter, secondsUntil } from '/js/shared.js';
+import { SCENES, SCENE_LABEL, SPIN, DUELS, DUEL_KINDS, DUEL, FIGHT_STYLES, FIGHT_STYLE_KEYS, DEFAULT_POINTS_BY_PLACE, ACTIVITY_ICONS, ACTIVITY_ICON_KEYS, normalizeActivityIcon, activityTypeKey, activityTypeLabel, hex, modeText, playersSettleMs, teamLetter, secondsUntil, triviaDurationFor } from '/js/shared.js';
+import { TRIVIA_COURSES, TRIVIA_DIFFICULTY_LABEL, TRIVIA_OPTION_LETTERS } from '/js/trivia-data.js';
 
 const TABS = [
   ['contador', 'Contador'],
@@ -11,6 +12,7 @@ const TABS = [
   ['leaderboard', 'Leaderboard'],
   ['premios', 'Premios Sistemas'],
   ['confesiones', 'Confesiones'],
+  ['trivia', 'Trivia'],
   ['musica', 'Música'],
   ['datos', 'Datos'],
 ];
@@ -28,6 +30,7 @@ const ui = {
   fightSel: 'random',
   transmitUntil: 0,
   filter: '',
+  triviaCourse: 'all',
   timer: null,
   songs: { tracks: null, at: 0, uploading: false },
   lengths: new Map(), // duración de las canciones que el servidor no pudo medir, leída de sus metadatos
@@ -217,6 +220,11 @@ function afterRender() {
 // ---- contador ----
 
 function updateReadout() {
+  const trClock = $('[data-trivia-clock]');
+  if (trClock && state?.trivia?.phase === 'question' && state.trivia.endsAt) {
+    const left = Math.max(0, Math.ceil((state.trivia.endsAt - sock.now()) / 1000));
+    trClock.textContent = `${left}s`;
+  }
   const el = $('[data-readout]');
   if (!el || !state) return;
   const startsAt = state.event.startsAt;
@@ -927,6 +935,115 @@ function paintMusicMeters() {
   updateSongReadout();
 }
 
+// ---- trivia ----
+
+function panelTrivia() {
+  const tr = state.trivia;
+  const questions = tr.questions ?? [];
+  const playedSet = new Set(tr.played ?? []);
+  const q = tr.question;
+  const phaseLabel = {
+    idle: 'En espera (lobby)',
+    question: 'Pregunta abierta',
+    revealed: 'Respuesta revelada',
+    podium: 'Ranking de Trivia',
+  }[tr.phase] ?? tr.phase;
+  const leftSec = tr.phase === 'question' && tr.endsAt ? Math.max(0, Math.ceil((tr.endsAt - sock.now()) / 1000)) : null;
+  const filtered = ui.triviaCourse === 'all' ? questions : questions.filter((item) => item.course === ui.triviaCourse);
+  const nextPending = questions.findIndex((_, idx) => !playedSet.has(idx));
+
+  return html`
+    ${head('Trivia (24 preguntas · 8 cursos)', 'trivia')}
+    <section class="group">
+      <div class="trivia-bar">
+        <p class="trivia-state">
+          <b>${phaseLabel}</b>
+          <span>${playedSet.size}/${tr.totalQuestions} jugadas</span>
+          ${tr.phase === 'question' ? html`<span class="trivia-clock" data-trivia-clock>${leftSec}s</span><span>${tr.answeredCount} ${tr.answeredCount === 1 ? 'respuesta' : 'respuestas'}</span>` : ''}
+          ${tr.phase === 'revealed' && tr.lastResult ? html`<span>${tr.lastResult.correctCount}/${tr.lastResult.total} aciertos</span>` : ''}
+        </p>
+        <div class="actions">
+          ${state.scene !== 'trivia' ? html`<button class="btn" data-act="scene" data-scene="trivia">Mostrar Trivia en pantalla</button>` : ''}
+          ${tr.phase === 'question'
+            ? html`<button class="btn btn-primary" data-act="trivia-reveal">Revelar respuesta ahora</button>`
+            : html`<button class="btn btn-primary" data-act="trivia-next" ${nextPending < 0 ? 'disabled' : ''}>${playedSet.size === 0 ? 'Lanzar pregunta 1' : 'Siguiente pregunta'}</button>`}
+          <button class="btn" data-act="trivia-podium" ${tr.phase === 'podium' ? 'aria-pressed="true"' : ''}>Ver ranking</button>
+          <button class="btn" data-act="trivia-idle" ${tr.phase === 'idle' ? 'aria-pressed="true"' : ''}>Pantalla de espera</button>
+          <button class="btn btn-danger" data-act="trivia-reset">Reiniciar trivia</button>
+        </div>
+      </div>
+      <div class="trivia-config">
+        <label class="field">
+          <span>Tiempo por pregunta</span>
+          <select data-trivia-duration>
+            <option value="auto" ${tr.durationMode !== 'fixed' ? 'selected' : ''}>Según dificultad (20s / 30s / 40s)</option>
+            ${[15, 20, 30, 40, 45].map((sec) => html`<option value="${sec}" ${tr.durationMode === 'fixed' && tr.durationSec === sec ? 'selected' : ''}>Fijo: ${sec} segundos</option>`)}
+          </select>
+        </label>
+        <p class="help">Fáciles: 20s · Medias: 30s · Difíciles: 40s. Cada acierto suma de 15 a 30 puntos según rapidez.</p>
+      </div>
+    </section>
+
+    ${q && (tr.phase === 'question' || tr.phase === 'revealed') ? html`
+      <section class="group trivia-live">
+        <div class="group-head">
+          <h3>Pregunta ${tr.questionIndex + 1}/${tr.totalQuestions} · ${q.course} (${TRIVIA_DIFFICULTY_LABEL[q.difficulty] ?? q.difficulty})</h3>
+        </div>
+        <p class="trivia-prompt">${q.prompt}</p>
+        <div class="trivia-opts">
+          ${q.options.map((opt, idx) => {
+            const isCorrect = idx === q.answer;
+            const count = tr.lastResult ? tr.lastResult.counts[idx] : null;
+            return html`<div class="trivia-opt ${isCorrect ? 'is-correct' : ''}">
+              <span class="addr">${TRIVIA_OPTION_LETTERS[idx]}</span>
+              <span>${opt}</span>
+              <span class="tag">${isCorrect ? 'correcta' : ''}${count !== null ? ` · ${count}` : ''}</span>
+            </div>`;
+          })}
+        </div>
+      </section>` : ''}
+
+    ${tr.ranking.length ? html`
+      <section class="group">
+        <div class="group-head"><h3>Ranking de esta Trivia (${tr.ranking.length})</h3></div>
+        <div class="list">
+          ${tr.ranking.slice(0, 10).map((row, idx) => html`
+            <div class="row ${idx === 0 ? 'is-cursor' : ''}">
+              <span class="addr">${hex(idx + 1, 2)}</span>
+              <span class="row-main"><b>${row.name}</b><small>${row.correct} aciertos de ${row.answered}</small></span>
+              <span class="pts">+${row.points}</span>
+            </div>`)}
+        </div>
+      </section>` : ''}
+
+    <section class="group">
+      <div class="group-head">
+        <h3>Banco de preguntas (${filtered.length})</h3>
+        <select data-trivia-course aria-label="Filtrar por curso">
+          <option value="all" ${ui.triviaCourse === 'all' ? 'selected' : ''}>Todos los cursos (8)</option>
+          ${TRIVIA_COURSES.map((course) => html`<option value="${course}" ${ui.triviaCourse === course ? 'selected' : ''}>${course}</option>`)}
+        </select>
+      </div>
+      <div class="list">
+        ${filtered.map((item) => {
+          const idx = item.id - 1;
+          const active = tr.questionIndex === idx && (tr.phase === 'question' || tr.phase === 'revealed');
+          const done = playedSet.has(idx);
+          return html`<div class="row has-ops is-song ${active ? 'is-cursor' : ''}">
+            <span class="addr">${pad2(item.id)}</span>
+            <span class="row-main">
+              <b>${item.prompt}</b>
+              <small>${item.course} · ${TRIVIA_DIFFICULTY_LABEL[item.difficulty] ?? item.difficulty} (${triviaDurationFor(item.difficulty)}s) · Resp: ${TRIVIA_OPTION_LETTERS[item.answer]}${done ? ' · jugada' : ''}</small>
+            </span>
+            <span class="ops">
+              <button class="btn btn-sm" data-act="trivia-start" data-index="${idx}" ${tr.phase === 'question' ? 'disabled' : ''}>${done ? 'Relanzar' : 'Lanzar'}</button>
+            </span>
+          </div>`;
+        })}
+      </div>
+    </section>`;
+}
+
 const PANELS = {
   contador: panelContador,
   itinerario: panelItinerario,
@@ -934,6 +1051,7 @@ const PANELS = {
   leaderboard: panelLeaderboard,
   premios: panelPremios,
   confesiones: panelConfesiones,
+  trivia: panelTrivia,
   musica: panelMusica,
   datos: panelDatos,
 };
@@ -1177,6 +1295,12 @@ document.addEventListener('click', async (e) => {
     case 'reset-games': return void (await run('games.resetPlayed', {}, 'Juegos marcados como no jugados.'));
     case 'prize-select': return void (await run('prizes.select', { id }, 'Categoría en pantalla.'));
     case 'prize-reveal': return void (await run('prizes.reveal', { id, revealed: b.dataset.revealed === '1' }, b.dataset.revealed === '1' ? 'Redoble iniciado.' : 'Versus en pantalla.'));
+    case 'trivia-next': return void (await run('trivia.start', {}, 'Pregunta lanzada en la sala.'));
+    case 'trivia-start': return void (await run('trivia.start', { index: Number(b.dataset.index) }, 'Pregunta lanzada en la sala.'));
+    case 'trivia-reveal': return void (await run('trivia.reveal', {}, 'Respuesta revelada y puntos acreditados.'));
+    case 'trivia-podium': return void (await run('trivia.podium', {}, 'Ranking de Trivia en pantalla.'));
+    case 'trivia-idle': return void (await run('trivia.idle', {}, 'Trivia en pantalla de espera.'));
+    case 'trivia-reset': return void (await run('trivia.reset', {}, 'Sesión de Trivia reiniciada.'));
     case 'row-remove': b.closest('.erow').remove(); ui.dirty = true; return;
     case 'it-add': return addRow('itinerary', itRow());
     case 'game-add': return addRow('games', gameRow());
@@ -1259,6 +1383,11 @@ document.addEventListener('change', (e) => {
   }
   else if (t.matches('[data-pick="duel"]')) ui.duelSel = t.value;
   else if (t.matches('[data-pick="fightStyle"]')) ui.fightSel = t.value;
+  else if (t.matches('[data-trivia-duration]')) run('trivia.config', { durationSec: t.value === 'auto' ? 'auto' : Number(t.value) }, t.value === 'auto' ? 'Tiempo según dificultad: 20s / 30s / 40s.' : `Tiempo fijo por pregunta: ${t.value}s.`);
+  else if (t.matches('[data-trivia-course]')) {
+    ui.triviaCourse = t.value;
+    renderPanel();
+  }
   else if (t.matches('[data-top]')) run('leaderboard.set', { top: Number(t.value) }, 'Posiciones en pantalla actualizadas.');
   else if (t.matches('[data-night]')) run('settings.set', { [t.dataset.night]: t.value }, 'Horas de la noche guardadas.').then((ok) => ok || renderRemote());
   else if (t.matches('[data-setting]')) run('settings.set', { [t.dataset.setting]: t.checked });
